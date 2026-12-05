@@ -9,6 +9,7 @@ export const FEATURE_PLAN_STATUS_OPTIONS: readonly {
   { value: 'InProgress', label: 'In progress' },
   { value: 'Delayed', label: 'Delayed' },
   { value: 'Completed', label: 'Completed' },
+  { value: 'Cancelled', label: 'Cancelled' },
 ];
 
 export function featurePlanStatusLabel(status: FeaturePlanStatus): string {

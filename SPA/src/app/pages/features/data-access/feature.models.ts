@@ -7,7 +7,8 @@ export type FeaturePlanStatus =
   | 'NotStarted'
   | 'InProgress'
   | 'Delayed'
-  | 'Completed';
+  | 'Completed'
+  | 'Cancelled';
 export type FeatureRecordSourceType = 'Other' | 'Code' | 'Web' | 'Mcp';
 
 /** Suggested record types; a type is free text stored in lower case. */

@@ -132,6 +132,11 @@
   background: color-mix(in srgb, var(--success) 13%, transparent);
 }
 
+.plan-status.status-Cancelled {
+  color: var(--danger);
+  background: var(--danger-surface);
+}
+
 .plan-additional-info {
   white-space: pre-wrap;
 }
