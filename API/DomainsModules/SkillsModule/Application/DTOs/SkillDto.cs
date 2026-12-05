@@ -1,3 +1,4 @@
+using IdentityModule.Shared;
 using SkillsModule.Domain;
 using SkillsModule.Domain.Models;
 
@@ -36,6 +37,7 @@ public sealed record SkillDto
 
     public static SkillDto FromStateData(
         SkillStateData stateData,
+        IReadOnlyDictionary<Guid, string> executorNames,
         bool includeAllReferences = true
     ) =>
         new()
@@ -80,7 +82,7 @@ public sealed record SkillDto
                 )
             ),
             MemoryHistory = stateData.MemoryHistory
-                .Select(SkillMemoryHistoryDto.FromModel)
+                .Select(record => SkillMemoryHistoryDto.FromModel(record, executorNames))
                 .ToList()
         };
 }
@@ -118,14 +120,19 @@ public sealed record SkillMemoryHistoryDto(
     string EventName,
     DateTime Timestamp,
     Guid MemoryId,
-    bool IsUserOriginated
+    bool IsUserOriginated,
+    string ExecutorName
 )
 {
-    public static SkillMemoryHistoryDto FromModel(MemoryHistoryRecord record) =>
+    public static SkillMemoryHistoryDto FromModel(
+        MemoryHistoryRecord record,
+        IReadOnlyDictionary<Guid, string> executorNames
+    ) =>
         new(
             record.EventName,
             record.Timestamp,
             record.AggregateId.Value,
-            record.AggregateId.Value == SharedModule.Constants.MemoryAggregateIds.User
+            record.AggregateId.Value == SharedModule.Constants.MemoryAggregateIds.User,
+            executorNames.NameOrUnknown(record.Executor.Value)
         );
 }

@@ -2,6 +2,7 @@ using ActionModule.Shared.Models;
 using EventSourcing.Core;
 using EventSourcing.Persistence.Interfaces;
 using EventSourcing.Shared.Models;
+using IdentityModule.Shared;
 using PolicyModule.Application.DTOs;
 using PolicyModule.Domain;
 using PolicyModule.Domain.Models;
@@ -22,7 +23,8 @@ public enum PolicyScope
 /// </summary>
 public sealed class GetPolicyHistoryQuery(
     StateCalculator stateCalculator,
-    IEventStore eventStore
+    IEventStore eventStore,
+    IAccountNameReader accountNameReader
 ) : PolicyQuery<PolicyHistoryDto?>(stateCalculator, eventStore)
 {
     public required PolicyScope Scope { get; set; }
@@ -69,17 +71,16 @@ public sealed class GetPolicyHistoryQuery(
             _ => general.Policies
         };
 
-        return policies is null
-            ? null
-            : Find(policies, policyId, general.MemoryHistory);
-    }
+        if (policies is null || !policies.TryGetValue(policyId, out var policy))
+            return null;
 
-    private static PolicyHistoryDto? Find(
-        Dictionary<PolicyId, Policy> policies,
-        PolicyId policyId,
-        List<MemoryHistoryRecord> history
-    ) =>
-        policies.TryGetValue(policyId, out var policy)
-            ? PolicyHistoryDto.FromModel(policy, history)
-            : null;
+        var history = general.MemoryHistory
+            .Where(record => record.PolicyId == policy.PolicyId)
+            .ToList();
+        var executorNames = await accountNameReader.GetNames(
+            history.Select(record => record.Executor.Value).Distinct().ToList()
+        );
+
+        return PolicyHistoryDto.FromModel(policy, history, executorNames);
+    }
 }

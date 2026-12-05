@@ -60,6 +60,7 @@ public readonly record struct SkillReferenceUpdatedV3(
             new MemoryHistoryRecord(
                 eventExecutionInfo.EventName,
                 eventExecutionInfo.Timestamp,
+                eventExecutionInfo.EventExecutor,
                 MemoryAggregateId
             )
         );

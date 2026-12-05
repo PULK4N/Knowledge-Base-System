@@ -30,6 +30,7 @@ public readonly record struct FeaturePlanRecordsSetV1(
             new MemoryHistoryRecord(
                 eventExecutionInfo.EventName,
                 eventExecutionInfo.Timestamp,
+                eventExecutionInfo.EventExecutor,
                 MemoryAggregateId
             )
         );

@@ -1,3 +1,5 @@
+using IdentityModule.Shared;
+
 namespace PolicyModule.Shared;
 
 public sealed record PolicyHistoryDto(
@@ -9,7 +11,8 @@ public sealed record PolicyHistoryDto(
 {
     public static PolicyHistoryDto FromModel(
         Policy policy,
-        IEnumerable<MemoryHistoryRecord> history
+        IEnumerable<MemoryHistoryRecord> history,
+        IReadOnlyDictionary<Guid, string> executorNames
     ) =>
         new(
             policy.PolicyId.Value,
@@ -17,7 +20,7 @@ public sealed record PolicyHistoryDto(
             policy.Description,
             history
                 .Where(record => record.PolicyId == policy.PolicyId)
-                .Select(PolicyMemoryHistoryDto.FromModel)
+                .Select(record => PolicyMemoryHistoryDto.FromModel(record, executorNames))
                 .ToList()
         );
 }
@@ -26,14 +29,19 @@ public sealed record PolicyMemoryHistoryDto(
     string EventName,
     DateTime Timestamp,
     Guid MemoryId,
-    bool IsUserOriginated
+    bool IsUserOriginated,
+    string ExecutorName
 )
 {
-    public static PolicyMemoryHistoryDto FromModel(MemoryHistoryRecord record) =>
+    public static PolicyMemoryHistoryDto FromModel(
+        MemoryHistoryRecord record,
+        IReadOnlyDictionary<Guid, string> executorNames
+    ) =>
         new(
             record.EventName,
             record.Timestamp,
             record.AggregateId.Value,
-            record.AggregateId.Value == SharedModule.Constants.MemoryAggregateIds.User
+            record.AggregateId.Value == SharedModule.Constants.MemoryAggregateIds.User,
+            executorNames.NameOrUnknown(record.Executor.Value)
         );
 }

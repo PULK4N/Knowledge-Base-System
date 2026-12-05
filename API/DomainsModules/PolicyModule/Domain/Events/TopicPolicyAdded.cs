@@ -42,6 +42,7 @@ public readonly record struct TopicPolicyAddedV2(
             new MemoryHistoryRecord(
                 eventExecutionInfo.EventName,
                 eventExecutionInfo.Timestamp,
+                eventExecutionInfo.EventExecutor,
                 MemoryAggregateId,
                 Policy.PolicyId
             )

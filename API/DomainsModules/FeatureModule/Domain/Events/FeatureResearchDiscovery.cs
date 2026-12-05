@@ -215,6 +215,7 @@ public readonly record struct FeatureResearchDiscoveryAddedV3(
             new MemoryHistoryRecord(
                 eventExecutionInfo.EventName,
                 eventExecutionInfo.Timestamp,
+                eventExecutionInfo.EventExecutor,
                 MemoryAggregateId
             )
         );
@@ -251,6 +252,7 @@ public readonly record struct FeatureResearchDiscoveryUpdatedV3(
             new MemoryHistoryRecord(
                 eventExecutionInfo.EventName,
                 eventExecutionInfo.Timestamp,
+                eventExecutionInfo.EventExecutor,
                 MemoryAggregateId
             )
         );
@@ -275,6 +277,7 @@ public readonly record struct FeatureResearchDiscoveryRemovedV2(
             new MemoryHistoryRecord(
                 eventExecutionInfo.EventName,
                 eventExecutionInfo.Timestamp,
+                eventExecutionInfo.EventExecutor,
                 MemoryAggregateId
             )
         );

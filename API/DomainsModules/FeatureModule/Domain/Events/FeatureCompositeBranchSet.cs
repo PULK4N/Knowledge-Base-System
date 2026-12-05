@@ -19,6 +19,7 @@ public readonly record struct FeatureCompositeBranchSetV1(
         state.MemoryHistory.Add(new MemoryHistoryRecord(
             eventExecutionInfo.EventName,
             eventExecutionInfo.Timestamp,
+            eventExecutionInfo.EventExecutor,
             MemoryAggregateId
         ));
         return state;

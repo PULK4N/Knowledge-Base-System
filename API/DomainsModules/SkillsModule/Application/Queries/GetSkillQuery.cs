@@ -3,12 +3,17 @@ using ActionModule.Shared.Models;
 using EventSourcing.Core;
 using EventSourcing.Persistence.Interfaces;
 using EventSourcing.Shared.Models;
+using IdentityModule.Shared;
 using SkillsModule.Application.DTOs;
 using SkillsModule.Domain;
 
 namespace SkillsModule.Application.Queries;
 
-public sealed class GetSkillQuery(StateCalculator stateCalculator, IEventStore eventStore)
+public sealed class GetSkillQuery(
+    StateCalculator stateCalculator,
+    IEventStore eventStore,
+    IAccountNameReader accountNameReader
+)
     : Query<SkillDto?>
 {
     public required Guid SkillId { get; set; }
@@ -39,10 +44,11 @@ public sealed class GetSkillQuery(StateCalculator stateCalculator, IEventStore e
             return null;
 
         var stateInfo = stateCalculator.Calculate(eventsToReplay, [ ]);
-
-        return SkillDto.FromStateData(
-            (SkillStateData)stateInfo.StateData,
-            IncludeAllReferences
+        var state = (SkillStateData)stateInfo.StateData;
+        var executorNames = await accountNameReader.GetNames(
+            state.MemoryHistory.Select(record => record.Executor.Value).Distinct().ToList()
         );
+
+        return SkillDto.FromStateData(state, executorNames, IncludeAllReferences);
     }
 }

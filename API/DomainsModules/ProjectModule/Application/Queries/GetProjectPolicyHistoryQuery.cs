@@ -2,6 +2,7 @@ using ActionModule.Shared.Models;
 using EventSourcing.Core;
 using EventSourcing.Persistence.Interfaces;
 using EventSourcing.Shared.Models;
+using IdentityModule.Shared;
 using ProjectModule.Domain;
 
 namespace ProjectModule.Application.Queries;
@@ -12,7 +13,8 @@ namespace ProjectModule.Application.Queries;
 /// </summary>
 public sealed class GetProjectPolicyHistoryQuery(
     StateCalculator stateCalculator,
-    IEventStore eventStore
+    IEventStore eventStore,
+    IAccountNameReader accountNameReader
 ) : ProjectQuery<PolicyHistoryDto?>(stateCalculator, eventStore)
 {
     public required Guid ProjectId { get; set; }
@@ -32,13 +34,21 @@ public sealed class GetProjectPolicyHistoryQuery(
             projectId
         );
 
-        return project is null
+        if (project is null
             || project.IsDeleted
             || !project.Policies.TryGetValue(
                 PolicyModule.Shared.PolicyId.FromDatabaseGuid(PolicyId),
                 out var policy
-            )
-            ? null
-            : PolicyHistoryDto.FromModel(policy, project.MemoryHistory);
+            ))
+            return null;
+
+        var history = project.MemoryHistory
+            .Where(record => record.PolicyId == policy.PolicyId)
+            .ToList();
+        var executorNames = await accountNameReader.GetNames(
+            history.Select(record => record.Executor.Value).Distinct().ToList()
+        );
+
+        return PolicyHistoryDto.FromModel(policy, history, executorNames);
     }
 }

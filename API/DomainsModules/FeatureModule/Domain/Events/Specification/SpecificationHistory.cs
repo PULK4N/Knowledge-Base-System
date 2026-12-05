@@ -14,6 +14,7 @@ internal static class SpecificationHistory
             new MemoryHistoryRecord(
                 eventExecutionInfo.EventName,
                 eventExecutionInfo.Timestamp,
+                eventExecutionInfo.EventExecutor,
                 memoryAggregateId
             )
         );

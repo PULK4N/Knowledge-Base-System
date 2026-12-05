@@ -3,11 +3,13 @@ using IdentityModule.Application.DTOs;
 using IdentityModule.Application.Persistence;
 using IdentityModule.Domain;
 using IdentityModule.Persistence.Models;
+using IdentityModule.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace IdentityModule.Persistence;
 
-public sealed class AccountListRepository(IIdentityModuleDbContext dbContext) : IAccountListRepository
+public sealed class AccountListRepository(IIdentityModuleDbContext dbContext)
+    : IAccountListRepository, IAccountNameReader
 {
     public Task<List<AgentDto>> ListAgents(CancellationToken cancellationToken = default) =>
         dbContext.AccountListEntries
@@ -18,6 +20,24 @@ public sealed class AccountListRepository(IIdentityModuleDbContext dbContext) : 
             .Select(entry => new AgentDto(entry.AccountId, entry.UserName, entry.DisplayName,
                 entry.IsAdministrator, entry.Permissions))
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, string>> GetNames(
+        IReadOnlyCollection<Guid> accountIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (accountIds.Count == 0)
+            return new Dictionary<Guid, string>();
+
+        var entries = await dbContext.AccountListEntries
+            .AsNoTracking()
+            .Where(entry => accountIds.Contains(entry.AccountId))
+            .Select(entry => new { entry.AccountId, entry.UserName, entry.DisplayName })
+            .ToListAsync(cancellationToken);
+
+        return entries.ToDictionary(
+            entry => entry.AccountId,
+            entry => string.IsNullOrWhiteSpace(entry.DisplayName) ? entry.UserName : entry.DisplayName);
+    }
 
     /// <summary>
     /// Replaces the row of every account received with its latest state, so replaying the same

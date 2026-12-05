@@ -20,7 +20,7 @@ public sealed record FeatureReviewerRemovedV1(
         var reviewer = state.Reviewers.Single(item => item.Id == reviewerId);
         state.Reviewers.Remove(reviewer);
         state.MemoryHistory.Add(new MemoryHistoryRecord(
-            eventExecutionInfo.EventName, eventExecutionInfo.Timestamp, MemoryAggregateId));
+            eventExecutionInfo.EventName, eventExecutionInfo.Timestamp, eventExecutionInfo.EventExecutor, MemoryAggregateId));
         return state;
     }
 }
