@@ -24,6 +24,11 @@ are missing or blank, the script exits with a message naming them.
 
 On success a script prints the tool result as JSON. On failure it prints one line to stderr and exits with code 1.
 
+The overview script accepts `--verbose` to print each MCP HTTP response status
+and body to stderr while keeping the JSON tool result on stdout. The API key is
+redacted from diagnostics. Connection failures include their underlying error;
+when no response arrives, there is no HTTP body to print.
+
 ## Naming convention
 
 A script's path follows the MCP tool it calls: split the tool name by `_`, the last word is the file name.

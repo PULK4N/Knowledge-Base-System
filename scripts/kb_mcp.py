@@ -33,7 +33,7 @@ class KbMcpError(Exception):
     """A failure the script reports in one line before exiting with code 1."""
 
 
-def call_tool(tool: str, arguments: dict[str, object]) -> object:
+def call_tool(tool: str, arguments: dict[str, object], *, verbose: bool = False) -> object:
     """Calls one Knowledge Base MCP tool and returns its parsed result.
 
     sessionId always comes from the first nonblank Claude Code or Codex session
@@ -43,7 +43,7 @@ def call_tool(tool: str, arguments: dict[str, object]) -> object:
         "KB_API_KEY", "KB_API_KEY is not set."
     )
     session_id = _agent_session_id()
-    client = _McpSession(api_key)
+    client = _McpSession(api_key, verbose=verbose)
     try:
         client.initialize()
         result = client.request(
@@ -116,8 +116,9 @@ def _tool_result(tool: str, result: object) -> object:
 class _McpSession:
     """One MCP session over streamable HTTP: handshake, requests, close."""
 
-    def __init__(self, api_key: str) -> None:
+    def __init__(self, api_key: str, *, verbose: bool = False) -> None:
         self._api_key = api_key
+        self._verbose = verbose
         self._session_header: str | None = None
         self._next_id = 1
 
@@ -178,17 +179,38 @@ class _McpSession:
                 session_header = response.headers.get("Mcp-Session-Id")
                 if session_header:
                     self._session_header = session_header
-                return response.read().decode("utf-8")
+                body = response.read().decode("utf-8")
+                self._print_response(payload, response.status, body)
+                return body
         except urllib.error.HTTPError as error:
             detail = error.read().decode("utf-8", errors="replace").strip()
+            self._print_response(payload, error.code, detail)
             raise KbMcpError(
-                f"Knowledge Base MCP answered HTTP {error.code} {error.reason}"
-                + (f": {detail}" if detail else ".")
+                self._redact(
+                    f"Knowledge Base MCP answered HTTP {error.code} {error.reason}"
+                    + (f": {detail}" if detail else ".")
+                )
             ) from None
-        except (urllib.error.URLError, OSError):
+        except (urllib.error.URLError, OSError) as error:
             raise KbMcpError(
-                f"Knowledge Base MCP is not reachable at {MCP_URL}."
+                self._redact(
+                    f"Knowledge Base MCP is not reachable at {MCP_URL}. "
+                    f"{type(error).__name__}: {error}"
+                )
             ) from None
+
+    def _redact(self, text: str) -> str:
+        return text.replace(self._api_key, "[REDACTED]") if self._api_key else text
+
+    def _print_response(self, payload: dict[str, object], status: int, body: str) -> None:
+        if self._verbose:
+            print(
+                self._redact(
+                    f"[KB MCP] {payload.get('method')} at {MCP_URL}: HTTP {status}\n"
+                    f"{body or '(empty body)'}"
+                ),
+                file=sys.stderr,
+            )
 
 
 def _response_for(request_id: int, body: str) -> dict[str, object]:
