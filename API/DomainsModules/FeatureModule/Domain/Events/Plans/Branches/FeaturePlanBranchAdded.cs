@@ -43,6 +43,7 @@ public readonly record struct FeaturePlanBranchAddedV1(
             new MemoryHistoryRecord(
                 eventExecutionInfo.EventName,
                 eventExecutionInfo.Timestamp,
+                eventExecutionInfo.EventExecutor,
                 MemoryAggregateId
             )
         );

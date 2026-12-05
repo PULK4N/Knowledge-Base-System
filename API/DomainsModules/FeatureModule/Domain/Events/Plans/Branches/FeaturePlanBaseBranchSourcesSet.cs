@@ -33,6 +33,7 @@ public readonly record struct FeaturePlanBaseBranchSourcesSetV1(
             new MemoryHistoryRecord(
                 eventExecutionInfo.EventName,
                 eventExecutionInfo.Timestamp,
+                eventExecutionInfo.EventExecutor,
                 MemoryAggregateId
             )
         );

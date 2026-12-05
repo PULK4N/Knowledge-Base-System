@@ -24,12 +24,14 @@ describe('toPolicyHistory', () => {
           timestamp: '2026-09-23T08:00:00Z',
           memoryId: 'memory-1',
           isUserOriginated: false,
+          executorName: 'Codex agent',
         },
         {
           eventName: 'GeneralPolicyUpdatedV2',
           timestamp: '2026-09-23T09:00:00Z',
           memoryId: 'user-memory',
           isUserOriginated: true,
+          executorName: 'Unknown',
         },
       ]),
     ).toEqual([
@@ -37,12 +39,14 @@ describe('toPolicyHistory', () => {
         key: '1',
         action: 'Policy updated',
         timestamp: '2026-09-23T09:00:00Z',
+        executorName: 'Unknown',
         memoryId: null,
       },
       {
         key: '0',
         action: 'Policy added',
         timestamp: '2026-09-23T08:00:00Z',
+        executorName: 'Codex agent',
         memoryId: 'memory-1',
       },
     ]);

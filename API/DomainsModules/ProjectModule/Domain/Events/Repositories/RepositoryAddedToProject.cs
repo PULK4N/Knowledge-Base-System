@@ -40,6 +40,7 @@ public readonly record struct RepositoryAddedToProjectV2(
             new MemoryHistoryRecord(
                 eventExecutionInfo.EventName,
                 eventExecutionInfo.Timestamp,
+                eventExecutionInfo.EventExecutor,
                 MemoryAggregateId
             )
         );

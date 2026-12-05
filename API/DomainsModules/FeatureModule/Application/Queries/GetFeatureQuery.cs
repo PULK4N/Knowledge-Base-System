@@ -3,6 +3,7 @@ using ActionModule.Shared.Models;
 using EventSourcing.Core;
 using EventSourcing.Persistence.Interfaces;
 using EventSourcing.Shared.Models;
+using IdentityModule.Shared;
 using FeatureModule.Application.DTOs;
 using FeatureModule.Domain;
 
@@ -10,7 +11,8 @@ namespace FeatureModule.Application.Queries;
 
 public sealed class GetFeatureQuery(
     StateCalculator stateCalculator,
-    IEventStore eventStore
+    IEventStore eventStore,
+    IAccountNameReader accountNameReader
 ) : Query<FeatureDto?>
 {
     public required Guid FeatureId { get; set; }
@@ -56,8 +58,11 @@ public sealed class GetFeatureQuery(
             []
         );
 
-        return FeatureDto.FromStateData(
-            (FeatureStateData)stateInfo.StateData
+        var state = (FeatureStateData)stateInfo.StateData;
+        var executorNames = await accountNameReader.GetNames(
+            state.MemoryHistory.Select(record => record.Executor.Value).Distinct().ToList()
         );
+
+        return FeatureDto.FromStateData(state, executorNames);
     }
 }

@@ -41,7 +41,13 @@ public sealed partial class PolicyCommandTests
         await AddPolicy(handler, scope, scopeName, "Other");
         await ExecuteAsUser(UpdatePolicy(handler, scope, scopeName, policyId));
 
-        var query = new GetPolicyHistoryQuery(CreateCalculator(), eventStore)
+        var query = new GetPolicyHistoryQuery(
+            CreateCalculator(),
+            eventStore,
+            new StubAccountNameReader(
+                new Dictionary<Guid, string> { [Executor.Id.Value] = "Test user" }
+            )
+        )
         {
             Scope = scope,
             ScopeName = scopeName,
@@ -52,6 +58,7 @@ public sealed partial class PolicyCommandTests
         Assert.Equal("Tracked updated", policy.Title);
         Assert.Equal(2, policy.MemoryHistory.Count);
         Assert.All(policy.MemoryHistory, record => Assert.True(record.IsUserOriginated));
+        Assert.All(policy.MemoryHistory, record => Assert.Equal("Test user", record.ExecutorName));
         Assert.EndsWith("V2", policy.MemoryHistory.First().EventName);
         Assert.Contains("Added", policy.MemoryHistory.First().EventName);
         Assert.Contains("Updated", policy.MemoryHistory.Last().EventName);

@@ -29,6 +29,7 @@ public readonly record struct ProjectSkillRelationUpdatedV1(
             new MemoryHistoryRecord(
                 eventExecutionInfo.EventName,
                 eventExecutionInfo.Timestamp,
+                eventExecutionInfo.EventExecutor,
                 MemoryAggregateId
             )
         );

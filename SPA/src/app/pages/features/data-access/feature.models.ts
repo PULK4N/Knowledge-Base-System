@@ -257,6 +257,8 @@ export interface FeatureMemoryHistoryEntry {
   readonly timestamp: string;
   readonly memoryId: string;
   readonly isUserOriginated: boolean;
+  /** Name of the user or agent that executed the event, or `Unknown`. */
+  readonly executorName: string;
 }
 
 export interface Feature extends FeatureSummary {

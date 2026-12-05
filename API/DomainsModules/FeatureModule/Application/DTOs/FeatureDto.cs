@@ -1,4 +1,5 @@
 using FeatureModule.Domain;
+using IdentityModule.Shared;
 using FeatureModule.Domain.Models;
 
 namespace FeatureModule.Application.DTOs;
@@ -45,7 +46,10 @@ public sealed record FeatureDto
     public required IReadOnlyCollection<FeatureMemoryHistoryDto>
         MemoryHistory { get; init; }
 
-    public static FeatureDto FromStateData(FeatureStateData state) =>
+    public static FeatureDto FromStateData(
+        FeatureStateData state,
+        IReadOnlyDictionary<Guid, string> executorNames
+    ) =>
         new()
         {
             Id = state.Id.Value,
@@ -71,7 +75,7 @@ public sealed record FeatureDto
             BranchGraph = FeatureBranchGraphBuilder.Build(state),
             CompositeBranchName = state.CompositeBranchName,
             MemoryHistory = state.MemoryHistory
-                .Select(FeatureMemoryHistoryDto.FromModel)
+                .Select(record => FeatureMemoryHistoryDto.FromModel(record, executorNames))
                 .ToList()
         };
 }
@@ -156,14 +160,19 @@ public sealed record FeatureMemoryHistoryDto(
     string EventName,
     DateTime Timestamp,
     Guid MemoryId,
-    bool IsUserOriginated
+    bool IsUserOriginated,
+    string ExecutorName
 )
 {
-    public static FeatureMemoryHistoryDto FromModel(MemoryHistoryRecord record) =>
+    public static FeatureMemoryHistoryDto FromModel(
+        MemoryHistoryRecord record,
+        IReadOnlyDictionary<Guid, string> executorNames
+    ) =>
         new(
             record.EventName,
             record.Timestamp,
             record.AggregateId.Value,
-            record.AggregateId.Value == SharedModule.Constants.MemoryAggregateIds.User
+            record.AggregateId.Value == SharedModule.Constants.MemoryAggregateIds.User,
+            executorNames.NameOrUnknown(record.Executor.Value)
         );
 }

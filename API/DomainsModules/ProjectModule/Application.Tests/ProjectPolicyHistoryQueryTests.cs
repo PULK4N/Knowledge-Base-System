@@ -28,7 +28,13 @@ public sealed partial class ProjectCommandTests
             Title = "Tracked updated", Description = "Description"
         });
 
-        var query = new GetProjectPolicyHistoryQuery(CreateCalculator(), eventStore)
+        var query = new GetProjectPolicyHistoryQuery(
+            CreateCalculator(),
+            eventStore,
+            new StubAccountNameReader(
+                new Dictionary<Guid, string> { [Executor.Id.Value] = "Test user" }
+            )
+        )
         {
             ProjectId = projectId,
             PolicyId = policyId
@@ -38,6 +44,7 @@ public sealed partial class ProjectCommandTests
         Assert.Equal("Tracked updated", policy.Title);
         Assert.Equal(2, policy.MemoryHistory.Count);
         Assert.All(policy.MemoryHistory, record => Assert.True(record.IsUserOriginated));
+        Assert.All(policy.MemoryHistory, record => Assert.Equal("Test user", record.ExecutorName));
         Assert.EndsWith("V2", policy.MemoryHistory.First().EventName);
         Assert.Contains("Added", policy.MemoryHistory.First().EventName);
         Assert.Contains("Updated", policy.MemoryHistory.Last().EventName);

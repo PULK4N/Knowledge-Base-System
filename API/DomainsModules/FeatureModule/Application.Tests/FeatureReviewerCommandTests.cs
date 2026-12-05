@@ -40,7 +40,7 @@ public sealed class FeatureReviewerCommandTests
         var state = new FeatureStateData(featureId);
         if (operation != "add") added.Apply(state, payload.EventExecutionInfo);
         payload.EventData.Apply(state, payload.EventExecutionInfo);
-        var dto = FeatureDto.FromStateData(state);
+        var dto = FeatureDto.FromStateData(state, new Dictionary<Guid, string>());
         Assert.All(dto.MemoryHistory, entry => Assert.True(entry.IsUserOriginated));
         if (operation == "remove") Assert.Empty(dto.Reviewers);
         else

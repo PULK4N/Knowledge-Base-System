@@ -60,12 +60,14 @@ const feature: Feature = {
       timestamp: '2026-08-20T09:00:00Z',
       memoryId: 'memory-1',
       isUserOriginated: false,
+      executorName: 'Codex agent',
     },
     {
       eventName: 'FeatureSummaryUpdatedV2',
       timestamp: '2026-08-21T09:00:00Z',
       memoryId: 'user-memory',
       isUserOriginated: true,
+      executorName: 'Administrator',
     },
   ],
 };
@@ -319,6 +321,9 @@ describe('FeatureDetailsPage', () => {
       'Summary updated',
       'Feature added',
     ]);
+    expect(
+      items.map(item => item.querySelector('.history-executor span')?.textContent),
+    ).toEqual(['Administrator', 'Codex agent']);
     expect(items[0].querySelector('.history-source')?.textContent).toContain(
       'Web app',
     );

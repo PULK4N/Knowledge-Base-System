@@ -51,7 +51,7 @@ public sealed class FeatureCompositeBranchCommandTests
         };
         foreach (var payload in store.Written)
             payload.EventData.Apply(state, payload.EventExecutionInfo);
-        var dto = FeatureDto.FromStateData(state);
+        var dto = FeatureDto.FromStateData(state, new Dictionary<Guid, string>());
         Assert.Equal(expected, dto.CompositeBranchName);
         Assert.Equal("feature/main", dto.Branch!.Name);
     }

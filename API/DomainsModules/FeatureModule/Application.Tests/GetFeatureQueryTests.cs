@@ -89,7 +89,8 @@ public sealed class GetFeatureQueryTests
                 new EmptyEventValidatorProvider(),
                 new TestStateMachineDefinitionProvider()
             ),
-            new StubEventStore(events)
+            new StubEventStore(events),
+            new StubAccountNameReader()
         )
         {
             FeatureId = FeatureId.Value,

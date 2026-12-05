@@ -26,7 +26,7 @@ public sealed record FeatureReviewerUpdatedV1(
         reviewer.ReviewLevel = ReviewLevel;
         reviewer.UpdatedAt = eventExecutionInfo.Timestamp;
         state.MemoryHistory.Add(new MemoryHistoryRecord(
-            eventExecutionInfo.EventName, eventExecutionInfo.Timestamp, MemoryAggregateId));
+            eventExecutionInfo.EventName, eventExecutionInfo.Timestamp, eventExecutionInfo.EventExecutor, MemoryAggregateId));
         return state;
     }
 }

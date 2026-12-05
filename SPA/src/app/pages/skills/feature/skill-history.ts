@@ -4,6 +4,8 @@ export interface SkillHistoryItem {
   readonly key: string;
   readonly action: string;
   readonly timestamp: string;
+  /** User or agent that executed the change. */
+  readonly executorName: string;
   /** Memory whose chat made the change, or null for changes made in the web app. */
   readonly memoryId: string | null;
 }
@@ -16,6 +18,7 @@ export function toSkillHistory(
       key: `${index}`,
       action: describeSkillEvent(entry.eventName),
       timestamp: entry.timestamp,
+      executorName: entry.executorName,
       memoryId: entry.isUserOriginated ? null : entry.memoryId,
     }))
     .reverse();

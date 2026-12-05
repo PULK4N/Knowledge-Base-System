@@ -170,7 +170,8 @@ public sealed class FeatureBranchGraphFormatterTests
             {
                 Branch = branch,
                 Plans = [.. plans]
-            }
+            },
+            new Dictionary<Guid, string>()
         );
 
     private static FeaturePlan Plan(

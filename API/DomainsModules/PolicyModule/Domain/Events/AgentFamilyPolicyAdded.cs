@@ -50,6 +50,7 @@ public readonly record struct AgentFamilyPolicyAddedV2(
             new MemoryHistoryRecord(
                 eventExecutionInfo.EventName,
                 eventExecutionInfo.Timestamp,
+                eventExecutionInfo.EventExecutor,
                 MemoryAggregateId,
                 Policy.PolicyId
             )

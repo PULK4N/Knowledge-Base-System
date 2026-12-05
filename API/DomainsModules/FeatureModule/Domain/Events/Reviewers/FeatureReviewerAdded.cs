@@ -29,7 +29,7 @@ public sealed record FeatureReviewerAddedV1(
             UpdatedAt = eventExecutionInfo.Timestamp
         });
         state.MemoryHistory.Add(new MemoryHistoryRecord(
-            eventExecutionInfo.EventName, eventExecutionInfo.Timestamp, MemoryAggregateId));
+            eventExecutionInfo.EventName, eventExecutionInfo.Timestamp, eventExecutionInfo.EventExecutor, MemoryAggregateId));
         return state;
     }
 }

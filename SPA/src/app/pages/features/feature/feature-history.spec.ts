@@ -21,12 +21,14 @@ describe('toFeatureHistory', () => {
           timestamp: '2026-09-23T08:00:00Z',
           memoryId: 'memory-1',
           isUserOriginated: false,
+          executorName: 'Codex agent',
         },
         {
           eventName: 'FeatureSummaryUpdatedV2',
           timestamp: '2026-09-23T09:00:00Z',
           memoryId: 'user-memory',
           isUserOriginated: true,
+          executorName: 'Unknown',
         },
       ]),
     ).toEqual([
@@ -34,12 +36,14 @@ describe('toFeatureHistory', () => {
         key: '1',
         action: 'Summary updated',
         timestamp: '2026-09-23T09:00:00Z',
+        executorName: 'Unknown',
         memoryId: null,
       },
       {
         key: '0',
         action: 'Feature added',
         timestamp: '2026-09-23T08:00:00Z',
+        executorName: 'Codex agent',
         memoryId: 'memory-1',
       },
     ]);

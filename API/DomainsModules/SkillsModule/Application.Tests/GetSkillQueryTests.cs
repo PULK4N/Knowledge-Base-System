@@ -105,7 +105,7 @@ public sealed class GetSkillQueryTests
             new TestStateMachineDefinitionProvider()
         );
 
-        return new GetSkillQuery(stateCalculator, eventStore)
+        return new GetSkillQuery(stateCalculator, eventStore, new StubAccountNameReader())
         {
             SkillId = SkillId.Value,
             OrderNumber = orderNumber,
