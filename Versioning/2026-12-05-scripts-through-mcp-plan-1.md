@@ -25,4 +25,3 @@ The other scripts still call REST; later plans of the feature move them.
 ## Not checked
 
 - Windows and PowerShell.
-- The refused-key test, while the local API ran with `Authentication__Enabled=false`.
