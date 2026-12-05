@@ -280,8 +280,24 @@
 }
 
 .history-item .history-executor {
-  color: var(--text-strong);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 2px 9px 2px 7px;
+  border-radius: 999px;
+  color: var(--indigo);
+  background: var(--surface-soft);
+  font-size: 12px;
   font-weight: 600;
+}
+
+.history-executor svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
 }
 
 .history-source {

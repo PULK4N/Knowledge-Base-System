@@ -322,7 +322,7 @@ describe('FeatureDetailsPage', () => {
       'Feature added',
     ]);
     expect(
-      items.map(item => item.querySelector('.history-executor')?.textContent),
+      items.map(item => item.querySelector('.history-executor span')?.textContent),
     ).toEqual(['Administrator', 'Codex agent']);
     expect(items[0].querySelector('.history-source')?.textContent).toContain(
       'Web app',

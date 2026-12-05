@@ -48,7 +48,10 @@
               <span class="history-icon" aria-hidden="true">↻</span>
               <div>
                 <h3>{{ item.action }}</h3>
-                <p class="history-executor">{{ item.executorName }}</p>
+                <p class="history-executor">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 4-6 8-6s8 2 8 6" /></svg>
+                  <span>{{ item.executorName }}</span>
+                </p>
                 <p>{{ item.timestamp | date: 'medium' }}</p>
               </div>
               @if (item.memoryId; as memoryId) {
