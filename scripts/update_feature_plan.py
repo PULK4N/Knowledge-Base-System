@@ -20,7 +20,7 @@ from pathlib import Path
 
 from migrate_codex_skill import DEFAULT_BASE_URL, post_json
 
-PLAN_STATUSES = ("NotStarted", "InProgress", "Delayed", "Completed")
+PLAN_STATUSES = ("NotStarted", "InProgress", "Delayed", "Completed", "Cancelled")
 
 
 def uuid_argument(value: str) -> str:

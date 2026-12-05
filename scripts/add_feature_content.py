@@ -64,7 +64,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     plan.add_argument(
         "--status",
         default="NotStarted",
-        choices=("NotStarted", "InProgress", "Delayed", "Completed"),
+        choices=("NotStarted", "InProgress", "Delayed", "Completed", "Cancelled"),
     )
 
     record = commands.add_parser("record", help="Add a record from a Markdown file.")
