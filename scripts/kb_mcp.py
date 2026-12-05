@@ -2,8 +2,9 @@
 """Shared client that Knowledge Base scripts use to call MCP tools.
 
 Every call is sent to the Knowledge Base MCP with the agent's KB_API_KEY and
-carries the Claude Code session from CLAUDE_CODE_SESSION_ID as sessionId, so
-the server links the change to the chat that ran the script.
+carries the Claude Code or Codex session as sessionId, so the server links the
+change to the chat that ran the script. Session lookup uses the first nonblank
+value from CLAUDE_CODE_SESSION_ID, CODEX_THREAD_ID, then CODEX_SESSION_ID.
 
 Scripts in subfolders import it with:
 
@@ -35,16 +36,13 @@ class KbMcpError(Exception):
 def call_tool(tool: str, arguments: dict[str, object]) -> object:
     """Calls one Knowledge Base MCP tool and returns its parsed result.
 
-    sessionId is always added from CLAUDE_CODE_SESSION_ID. Raises KbMcpError
-    with the server's message when the call is refused or fails.
+    sessionId always comes from the first nonblank Claude Code or Codex session
+    variable. Raises KbMcpError when settings are missing or the call fails.
     """
     api_key = _required_environment(
         "KB_API_KEY", "KB_API_KEY is not set."
     )
-    session_id = _required_environment(
-        "CLAUDE_CODE_SESSION_ID",
-        "CLAUDE_CODE_SESSION_ID is not set; run the script from Claude Code.",
-    )
+    session_id = _agent_session_id()
     client = _McpSession(api_key)
     try:
         client.initialize()
@@ -84,6 +82,17 @@ def _required_environment(name: str, message: str) -> str:
     if not value:
         raise KbMcpError(message)
     return value
+
+
+def _agent_session_id() -> str:
+    for name in ("CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "CODEX_SESSION_ID"):
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value
+    raise KbMcpError(
+        "No agent session ID is set; run the script from Claude Code or Codex "
+        "(CLAUDE_CODE_SESSION_ID, CODEX_THREAD_ID, or CODEX_SESSION_ID)."
+    )
 
 
 def _tool_result(tool: str, result: object) -> object:

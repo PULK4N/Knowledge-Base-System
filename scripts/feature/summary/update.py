@@ -3,7 +3,8 @@
 
 Calls the Knowledge Base MCP tool feature_summary_update. The file's content is
 sent as it is and never passes through the agent's context. Needs KB_API_KEY and
-must run from Claude Code, which sets CLAUDE_CODE_SESSION_ID.
+must run from Claude Code or Codex. Session lookup uses the first nonblank value
+from CLAUDE_CODE_SESSION_ID, CODEX_THREAD_ID, then CODEX_SESSION_ID.
 
 Example:
     python scripts/feature/summary/update.py <featureId> overview.md

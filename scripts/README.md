@@ -15,7 +15,12 @@ Scripts need:
 | Setting | Why |
 | --- | --- |
 | `KB_API_KEY` | Sent as `Authorization: Bearer` to `http://localhost:5231/mcp` |
-| `CLAUDE_CODE_SESSION_ID` | Set by Claude Code for every command; sent as `sessionId` so the change is linked to the chat |
+| Agent session ID | First nonblank value from `CLAUDE_CODE_SESSION_ID`, `CODEX_THREAD_ID`, then `CODEX_SESSION_ID`; sent as `sessionId` so the change is linked to the chat |
+
+Run from Claude Code or Codex so the script inherits its session variable. Values
+are trimmed, and missing or blank values fall through to the next variable. The
+session must already have a memory in the Knowledge Base. If all three variables
+are missing or blank, the script exits with a message naming them.
 
 On success a script prints the tool result as JSON. On failure it prints one line to stderr and exits with code 1.
 
@@ -49,7 +54,13 @@ import kb_mcp
 Full-flow tests run against the local MCP, create their own data and remove it at the end:
 
 ```bash
-python -m unittest scripts/tests/test_feature_summary_update_flow.py
+python -m unittest -f scripts/tests/test_feature_summary_update_flow.py
 ```
 
 The refused-key test is skipped while the API runs with `Authentication__Enabled=false`.
+
+Run the tests from Claude Code or Codex with `KB_API_KEY` and an existing chat
+memory. They cover the inherited environment, each session variable, priority,
+blank values, missing settings and a refused key. Authenticated REST reads check
+that the saved summary history links to a memory with the expected session ID;
+all feature writes and cleanup use MCP. Windows and PowerShell remain untested.
