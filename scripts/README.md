@@ -59,7 +59,11 @@ no script.
 | Kind | Format |
 | --- | --- |
 | Skill | Optional YAML frontmatter (`name`, `description`, `tags`); the rest is the content |
-| Policy, project proposal note | First line `# Title`; the rest is the description or content |
+| Policy, project proposal note, review note, reviewer | First line `# Title`; the rest is the description or content |
+| Feature overview, plan, record, script snapshot | Sent unchanged; a title comes from `--title` |
+
+Plan branches are given as `[PLANID:]BRANCH`: a branch of another plan, or the feature
+branch when no plan ID is given.
 
 ## Reads that lag behind writes
 
@@ -94,6 +98,7 @@ python -m unittest -f scripts/tests/test_feature_summary_update_flow.py
 python -m unittest -f scripts/tests/test_skill_scripts_flow.py
 python -m unittest -f scripts/tests/test_policy_scripts_flow.py
 python -m unittest -f scripts/tests/test_project_scripts_flow.py
+python -m unittest -f scripts/tests/test_feature_scripts_flow.py
 ```
 
 The refused-key test is skipped while the API runs with `Authentication__Enabled=false`.
