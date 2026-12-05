@@ -56,12 +56,16 @@ public sealed class FeatureBranchGraphFormatterTests
         );
     }
 
-    [Fact]
-    public void Format_leaves_out_a_completed_plan_and_joins_its_branches_to_their_sources()
+    [Theory]
+    [InlineData(FeaturePlanStatus.Completed)]
+    [InlineData(FeaturePlanStatus.Cancelled)]
+    public void Format_leaves_out_a_completed_or_cancelled_plan_and_joins_its_branches_to_their_sources(
+        FeaturePlanStatus status
+    )
     {
-        // main ← x1 ← x2 shows as main ← x2 once x1 is completed.
+        // main ← x1 ← x2 shows as main ← x2 once x1 is completed or cancelled.
         var feature = Feature(
-            Plan(X1, "X1", FeaturePlanStatus.Completed, 1, null,
+            Plan(X1, "X1", status, 1, null,
                 Base("x1-api", Sub("x1-api-tests")), Base("x1-web")),
             Plan(X2, "X2", FeaturePlanStatus.InProgress, 2, X1,
                 Base("x2", Source(X1, "x1-api-tests"), Source(X1, "x1-web")))

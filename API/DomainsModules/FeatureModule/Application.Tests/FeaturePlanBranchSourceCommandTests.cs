@@ -122,6 +122,7 @@ public sealed class FeaturePlanBranchSourceCommandTests
     [InlineData(FeaturePlanStatus.Completed, null, "x1-api")]
     [InlineData(FeaturePlanStatus.Completed, "main", "")]
     [InlineData(FeaturePlanStatus.InProgress, null, null)]
+    [InlineData(FeaturePlanStatus.Cancelled, null, null)]
     public async Task Completing_a_plan_moves_plans_that_came_from_it_to_where_it_was_merged(
         FeaturePlanStatus status,
         string? mergedInto,

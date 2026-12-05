@@ -5,9 +5,10 @@ namespace FeatureModule.Application.DTOs;
 
 /// <summary>
 /// Builds the branch graph shown to users and AI agents. Branches of completed
-/// plans are already merged, so they are left out and the branches created
-/// from them point to where they came from instead: main ← x1 ← x2 becomes
-/// main ← x2 once x1 is completed. Nodes are ordered so every branch comes
+/// plans are already merged and branches of cancelled plans are dropped, so
+/// both are left out and the branches created from them point to where they
+/// came from instead: main ← x1 ← x2 becomes main ← x2 once x1 is completed
+/// or cancelled. Nodes are ordered so every branch comes
 /// after the branches it came from, starting with the feature branch.
 /// </summary>
 public static class FeatureBranchGraphBuilder
@@ -22,7 +23,7 @@ public static class FeatureBranchGraphBuilder
         var hidden = edges
             .Select(edge => edge.Branch)
             .Where(key => key.PlanId is { } planId
-                && plans[planId].Status == FeaturePlanStatus.Completed)
+                && plans[planId].Status is FeaturePlanStatus.Completed or FeaturePlanStatus.Cancelled)
             .ToHashSet();
 
         List<FeatureBranchKey> Resolve(

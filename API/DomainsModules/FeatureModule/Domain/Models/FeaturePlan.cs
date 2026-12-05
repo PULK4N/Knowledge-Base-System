@@ -29,7 +29,9 @@ public enum FeaturePlanStatus
 
     Delayed,
 
-    Completed
+    Completed,
+
+    Cancelled
 }
 
 /// <summary>
