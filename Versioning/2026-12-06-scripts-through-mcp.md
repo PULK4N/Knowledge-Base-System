@@ -48,3 +48,20 @@
 ## Not checked
 
 - Windows and PowerShell.
+
+## Policy
+
+The general policy "Use the Knowledge-Base-System scripts for KB writes" (`01a1b719-fd88-70c7-bb69-8585053513be`) now reads as below. The seed migration was edited in place, so a database seeded earlier keeps the old text. Update it with:
+
+```bash
+python scripts/policy/general/update.py 01a1b719-fd88-70c7-bb69-8585053513be policy.md
+```
+
+where `policy.md` holds the text below, with `# Use the Knowledge-Base-System scripts for KB writes` as its first line.
+
+When a Knowledge Base write carries content from a file, or repeats in a chat (for example appending entries to a skill's content or a new section to a feature plan), do not fetch the content and resend the whole thing through the MCP tools each time; that wastes thousands of tokens per write. Use a script from the Knowledge-Base-System repository's `scripts/` folder. The script reads the file and calls the Knowledge Base MCP itself.
+
+- Find the script by the MCP tool name: the path follows the tool name, for example `feature_plan_update` → `scripts/feature/plan/update.py`. Tools that edit content also have `append.py` and `prepend.py` next to `update.py`.
+- Run `python <script> --help` to learn what it does and its arguments. Do not read the script's code unless it fails with an unclear error or does the wrong thing.
+- Run scripts from inside Claude Code or Codex. If a script says `KB_API_KEY` or the session ID is missing, stop and tell the user.
+- If no script fits, write one following `scripts/README.md`, then run it for every later write of that kind.
