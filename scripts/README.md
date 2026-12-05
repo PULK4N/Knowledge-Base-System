@@ -42,12 +42,26 @@ A script's path follows the MCP tool it calls: split the tool name by `_`, the l
 | `skill_reference_add` | `scripts/skill/reference/add.py` |
 | `policy_general_add` | `scripts/policy/general/add.py` |
 
-A script that makes several calls takes the path of its main tool.
+After the area, the action words stay joined with `_`:
+
+| MCP tool | Script |
+| --- | --- |
+| `skill_use_scenarios_set` | `scripts/skill/use_scenarios/set.py` |
+| `skill_reference_auto_load_update` | `scripts/skill/reference/auto_load_update.py` |
+
+A script that makes several calls takes the path of its main tool. Every tool that
+edits content also gets `append.py` and `prepend.py` next to its `update.py`
+(`scripts/skill/append.py`, `scripts/skill/reference/prepend.py`). Read tools get
+no script.
 
 ## Writing a new script
 
 - Keep the script's own command-line arguments; build the tool arguments inside it.
 - Call the tool with `kb_mcp.call_tool("<tool>", {...})` and wrap the entry point in `kb_mcp.run(...)`.
+- When a write needs the current state (keep fields, append, prepend), read it with
+  `kb_mcp.rest_get("/api/...")`, which sends the same `KB_API_KEY`. Writes always go through MCP.
+- Use the shared helpers in `kb_mcp.py` (`read_text`, `split_frontmatter`, `join_texts`);
+  never import from another script.
 - Give it a full `--help`: what it does, every argument, and an example run (module docstring + `RawDescriptionHelpFormatter`).
 - From a subfolder, import the client with:
 
@@ -62,6 +76,7 @@ Full-flow tests run against the local MCP, create their own data and remove it a
 
 ```bash
 python -m unittest -f scripts/tests/test_feature_summary_update_flow.py
+python -m unittest -f scripts/tests/test_skill_scripts_flow.py
 ```
 
 The refused-key test is skipped while the API runs with `Authentication__Enabled=false`.
