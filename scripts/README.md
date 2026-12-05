@@ -22,15 +22,14 @@ are trimmed, and missing or blank values fall through to the next variable. The
 session must already have a memory in the Knowledge Base. If all three variables
 are missing or blank, the script exits with a message naming them.
 
-On success a script prints the tool result as JSON. On failure it prints one line to stderr and exits with code 1.
+On success a script prints the tool result as JSON. On failure it prints the error
+to stderr and exits with code 1.
 
-The overview script accepts `--verbose` to print each MCP HTTP response status
-and body to stderr while keeping the JSON tool result on stdout. The API key is
-redacted from diagnostics. Connection failures include their underlying error;
-when no response arrives, there is no HTTP body to print.
-HTTP failure status and response body are always printed to stderr, even without
-`--verbose`. This is required for every Knowledge Base script; scripts using
-`kb_mcp.py` inherit it from the shared client.
+The shared `kb_mcp.py` client always prints MCP HTTP response status and body to
+stderr, including failures, with the API key redacted. Connection failures include
+their underlying error; when no response arrives, there is no HTTP body to print.
+Every Knowledge Base script inherits this behavior by calling `kb_mcp.call_tool`;
+individual scripts need no diagnostic argument or logging setup.
 
 ## Naming convention
 

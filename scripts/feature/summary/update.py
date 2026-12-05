@@ -9,9 +9,8 @@ from CLAUDE_CODE_SESSION_ID, CODEX_THREAD_ID, then CODEX_SESSION_ID.
 Example:
     python scripts/feature/summary/update.py <featureId> overview.md
 
-Prints the tool result as JSON. On failure prints one line to stderr and exits 1.
-Use --verbose to also print HTTP response status and body to stderr.
-HTTP failure status and body are always printed, even without --verbose.
+Prints the tool result as JSON. The shared MCP client prints HTTP response status
+and body to stderr with the API key redacted. On failure exits 1.
 """
 
 from __future__ import annotations
@@ -30,10 +29,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("feature_id", type=kb_mcp.uuid_argument, help="ID of the feature to update")
     parser.add_argument("markdown_file", type=Path, help="UTF-8 Markdown file with the new overview")
-    parser.add_argument(
-        "--verbose", action="store_true",
-        help="Print MCP HTTP response status and body to stderr (API key redacted)",
-    )
     return parser.parse_args(argv)
 
 
@@ -45,7 +40,6 @@ def update_summary(args: argparse.Namespace) -> object:
     return kb_mcp.call_tool(
         "feature_summary_update",
         {"featureId": args.feature_id, "summary": summary},
-        verbose=args.verbose,
     )
 
 
