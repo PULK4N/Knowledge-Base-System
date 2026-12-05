@@ -6,6 +6,11 @@ carries the Claude Code or Codex session as sessionId, so the server links the
 change to the chat that ran the script. Session lookup uses the first nonblank
 value from CLAUDE_CODE_SESSION_ID, CODEX_THREAD_ID, then CODEX_SESSION_ID.
 
+Reads that a script needs before writing, such as a skill's current fields, go
+through rest_get with the same KB_API_KEY. Helpers for reading Markdown files
+with frontmatter and for joining texts live here too, so scripts never import
+from each other.
+
 Scripts in subfolders import it with:
 
     sys.path.insert(0, str(next(p for p in Path(__file__).resolve().parents
@@ -18,13 +23,17 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
+import textwrap
 import urllib.error
 import urllib.request
 import uuid
+from pathlib import Path
 from typing import Callable, NoReturn
 
-MCP_URL = "http://localhost:5231/mcp"
+API_URL = "http://localhost:5231"
+MCP_URL = f"{API_URL}/mcp"
 PROTOCOL_VERSION = "2025-06-18"
 TIMEOUT_SECONDS = 60.0
 
@@ -55,6 +64,70 @@ def call_tool(tool: str, arguments: dict[str, object]) -> object:
     return _tool_result(tool, result)
 
 
+def rest_get(path: str) -> object:
+    """GETs a Knowledge Base REST path such as /api/skills/<id> with KB_API_KEY.
+
+    Returns the parsed JSON. Raises KbMcpError on a missing key, an HTTP error
+    (status and server message) or an unreachable API.
+    """
+    api_key = _required_environment("KB_API_KEY", "KB_API_KEY is not set.")
+    request = urllib.request.Request(
+        API_URL + path,
+        headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace").strip()
+        raise KbMcpError(
+            f"Knowledge Base API answered HTTP {error.code} {error.reason} for GET {path}"
+            + (f": {detail}" if detail else ".")
+        ) from None
+    except (urllib.error.URLError, OSError):
+        raise KbMcpError(f"Knowledge Base API is not reachable at {API_URL}.") from None
+
+
+def read_text(path: Path) -> str:
+    """Reads a UTF-8 text file (a BOM is dropped) or raises KbMcpError."""
+    try:
+        return Path(path).read_text(encoding="utf-8-sig")
+    except OSError as error:
+        raise KbMcpError(f"Cannot read {path}: {error.strerror}") from None
+    except UnicodeDecodeError:
+        raise KbMcpError(f"Cannot read {path}: it is not UTF-8 text.") from None
+
+
+def split_frontmatter(text: str) -> tuple[dict[str, str | list[str]], str]:
+    """Splits Markdown into its flat YAML frontmatter and the body after it.
+
+    Supports `key: value`, quoted values, inline lists (`[a, b]`), `- item`
+    lists and `|`/`>` blocks. Text without frontmatter returns ({}, text).
+    The body is returned with surrounding blank lines removed.
+    """
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return {}, text.strip()
+    closing = next((i for i, line in enumerate(lines[1:], 1) if line.strip() == "---"), None)
+    if closing is None:
+        raise KbMcpError("The frontmatter is not closed with a '---' line.")
+    return _parse_frontmatter(lines[1:closing]), "\n".join(lines[closing + 1:]).strip()
+
+
+def join_texts(first: str, second: str) -> str:
+    """Joins two texts with exactly one blank line between them.
+
+    Blank lines at the join are trimmed; an empty side gives just the other.
+    """
+    first, second = first.rstrip(), second.lstrip("\r\n")
+    if not first.strip():
+        return second
+    if not second.strip():
+        return first
+    return f"{first}\n\n{second}"
+
+
 def run(main: Callable[[], object]) -> NoReturn:
     """Runs a script's main: prints its result as JSON and exits 0, or prints
     the KbMcpError message to stderr and exits 1."""
@@ -75,6 +148,45 @@ def uuid_argument(value: str) -> str:
         raise argparse.ArgumentTypeError(
             f"Invalid ID '{value}'. Expected a UUID."
         ) from error
+
+
+def _parse_frontmatter(lines: list[str]) -> dict[str, str | list[str]]:
+    metadata: dict[str, str | list[str]] = {}
+    index = 0
+    while index < len(lines):
+        match = re.match(r"^([A-Za-z][A-Za-z0-9_-]*):(?:\s*(.*))?$", lines[index])
+        index += 1
+        if not match:
+            continue
+        key, raw = match.group(1), (match.group(2) or "").strip()
+        nested: list[str] = []
+        while index < len(lines) and (not lines[index] or lines[index][:1].isspace()):
+            nested.append(lines[index])
+            index += 1
+        if raw[:1] in {"|", ">"}:
+            block = textwrap.dedent("\n".join(nested)).strip()
+            metadata[key] = " ".join(block.split()) if raw.startswith(">") else block
+        elif not raw:
+            metadata[key] = [
+                _scalar(line.strip()[2:]) for line in nested if line.strip().startswith("- ")
+            ]
+        elif raw.startswith("[") and raw.endswith("]"):
+            metadata[key] = [_scalar(item) for item in raw[1:-1].split(",") if item.strip()]
+        else:
+            metadata[key] = _scalar(raw)
+    return metadata
+
+
+def _scalar(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] == '"':
+        try:
+            return str(json.loads(value))
+        except json.JSONDecodeError:
+            return value[1:-1]
+    if len(value) >= 2 and value[0] == value[-1] == "'":
+        return value[1:-1].replace("''", "'")
+    return value
 
 
 def _required_environment(name: str, message: str) -> str:
