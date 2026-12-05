@@ -1303,6 +1303,7 @@
                 <span class="history-icon" aria-hidden="true">↻</span>
                 <div>
                   <h3>{{ item.action }}</h3>
+                  <p class="history-executor">{{ item.executorName }}</p>
                   <p>{{ item.timestamp | date: 'medium' }}</p>
                 </div>
                 @if (item.memoryId; as memoryId) {
