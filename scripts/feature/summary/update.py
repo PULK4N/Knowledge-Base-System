@@ -11,6 +11,7 @@ Example:
 
 Prints the tool result as JSON. On failure prints one line to stderr and exits 1.
 Use --verbose to also print HTTP response status and body to stderr.
+HTTP failure status and body are always printed, even without --verbose.
 """
 
 from __future__ import annotations

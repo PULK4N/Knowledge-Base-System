@@ -38,17 +38,27 @@ class McpDiagnosticsTests(unittest.TestCase):
                     self.assertEqual("", stderr.getvalue())
 
     def test_http_error_includes_response_without_exposing_key(self) -> None:
-        error = urllib.error.HTTPError(
-            kb_mcp.MCP_URL, 401, "Unauthorized", {}, io.BytesIO(b"Rejected test-key")
-        )
-        stderr = io.StringIO()
-        with patch.object(kb_mcp.urllib.request, "urlopen", side_effect=error), \
-                contextlib.redirect_stderr(stderr), self.assertRaises(kb_mcp.KbMcpError) as caught:
-            kb_mcp._McpSession("test-key", verbose=True)._send({"method": "initialize"})
-        self.assertIn("HTTP 401", str(caught.exception))
-        self.assertIn("Rejected [REDACTED]", str(caught.exception))
-        self.assertIn("HTTP 401", stderr.getvalue())
-        self.assertNotIn("test-key", str(caught.exception) + stderr.getvalue())
+        for verbose in (False, True):
+            for status, body in ((401, b"Rejected test-key"), (500, b"")):
+                with self.subTest(verbose=verbose, status=status):
+                    error = urllib.error.HTTPError(
+                        kb_mcp.MCP_URL, status, "Request failed", {}, io.BytesIO(body)
+                    )
+                    stdout, stderr = io.StringIO(), io.StringIO()
+                    with patch.object(kb_mcp.urllib.request, "urlopen", side_effect=error), \
+                            contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr), \
+                            self.assertRaises(kb_mcp.KbMcpError) as caught:
+                        kb_mcp._McpSession("test-key", verbose=verbose)._send(
+                            {"method": "initialize"}
+                        )
+                    self.assertEqual("", stdout.getvalue())
+                    self.assertIn(f"HTTP {status}", str(caught.exception))
+                    self.assertIn(f"HTTP {status}", stderr.getvalue())
+                    self.assertIn("initialize", stderr.getvalue())
+                    self.assertIn(
+                        "Rejected [REDACTED]" if body else "(empty body)", stderr.getvalue()
+                    )
+                    self.assertNotIn("test-key", str(caught.exception) + stderr.getvalue())
 
     def test_connection_error_reports_underlying_cause_without_a_response(self) -> None:
         error = urllib.error.URLError(PermissionError(1, "Operation not permitted"))

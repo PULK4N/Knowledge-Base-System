@@ -28,6 +28,9 @@ The overview script accepts `--verbose` to print each MCP HTTP response status
 and body to stderr while keeping the JSON tool result on stdout. The API key is
 redacted from diagnostics. Connection failures include their underlying error;
 when no response arrives, there is no HTTP body to print.
+HTTP failure status and response body are always printed to stderr, even without
+`--verbose`. This is required for every Knowledge Base script; scripts using
+`kb_mcp.py` inherit it from the shared client.
 
 ## Naming convention
 

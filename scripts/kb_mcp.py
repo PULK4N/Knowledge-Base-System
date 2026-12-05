@@ -203,7 +203,7 @@ class _McpSession:
         return text.replace(self._api_key, "[REDACTED]") if self._api_key else text
 
     def _print_response(self, payload: dict[str, object], status: int, body: str) -> None:
-        if self._verbose:
+        if self._verbose or status >= 400:
             print(
                 self._redact(
                     f"[KB MCP] {payload.get('method')} at {MCP_URL}: HTTP {status}\n"
