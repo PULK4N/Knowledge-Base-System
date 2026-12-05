@@ -27,6 +27,7 @@ import re
 import sys
 import textwrap
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
@@ -113,6 +114,22 @@ def split_frontmatter(text: str) -> tuple[dict[str, str | list[str]], str]:
     if closing is None:
         raise KbMcpError("The frontmatter is not closed with a '---' line.")
     return _parse_frontmatter(lines[1:closing]), "\n".join(lines[closing + 1:]).strip()
+
+
+def read_policy_file(path: Path) -> tuple[str, str]:
+    """Reads a policy file: the first `# ` line is the title, the rest is the description."""
+    first_line, _, body = read_text(path).strip().partition("\n")
+    if not first_line.startswith("# "):
+        raise KbMcpError(f"The first line of {path} must be a '# ' title heading.")
+    title, description = first_line[2:].strip(), body.strip()
+    if not title or not description:
+        raise KbMcpError(f"{path} needs a '# ' title line and a description below it.")
+    return title, description
+
+
+def path_segment(value: str) -> str:
+    """Encodes a name such as a topic for use as one REST path segment."""
+    return urllib.parse.quote(value, safe="")
 
 
 def join_texts(first: str, second: str) -> str:
