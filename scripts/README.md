@@ -65,12 +65,13 @@ no script.
 Plan branches are given as `[PLANID:]BRANCH`: a branch of another plan, or the feature
 branch when no plan ID is given.
 
-## Reads that lag behind writes
+## A new skill shows up late in a project
 
-Project state (`/api/policies/projects/{id}`) comes from a projection that catches up
-about a second after a write. A script that reads it (for example
-`project/skill/append.py`) right after another project write can see the old state and
-write it back. Wait for the previous change to show up before running the next one.
+`/api/policies/projects/{id}` replays the project's events, so it shows every write
+at once. Only its `skills` list joins the skill summary table, which catches up about a
+second after `skill_add`. Until then a newly created skill is missing from the
+project, and `project/skill/update.py`, `append.py` and `prepend.py` stop with
+"Skill ... is not linked". Run them again a moment later.
 
 ## Writing a new script
 

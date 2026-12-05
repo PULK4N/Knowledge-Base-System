@@ -7,8 +7,10 @@ link steps. Every step is checked with an authenticated REST read, and the
 cleanup removes whatever a failed step leaves behind. Needs the API on
 localhost:5231, KB_API_KEY, and a Claude Code or Codex session.
 
-The project read is a projection that catches up shortly after each write, so
-every check waits up to EVENTUAL_SECONDS for the expected state.
+The project read replays the project's events, but the names of linked skills
+come from the skill summary table, which catches up shortly after a new skill is
+created. A skill missing there is left out of the project's skills, so the first
+check after linking the new skill waits up to EVENTUAL_SECONDS.
 
 Run from the repository root:
     python -m unittest -f scripts/tests/test_project_scripts_flow.py
@@ -69,7 +71,7 @@ class ProjectScriptsFlowTests(unittest.TestCase):
         return kb_mcp.rest_get(f"/api/policies/projects/{self.project_id}")
 
     def eventually(self, check) -> None:
-        """Retries a check that reads the project until it passes or EVENTUAL_SECONDS run out."""
+        """Retries a check until it passes or EVENTUAL_SECONDS run out."""
         deadline = time.monotonic() + EVENTUAL_SECONDS
         while True:
             try:
@@ -86,7 +88,7 @@ class ProjectScriptsFlowTests(unittest.TestCase):
                                   "--description", "Flow test project", "--repository", repository)
         self.project_id = created["projectId"]
         self.addCleanup(self.remove_quietly, "policy_project_delete", {"projectId": self.project_id})
-        self.eventually(lambda: self.assertEqual([repository], self.project()["repositoryPaths"]))
+        self.assertEqual([repository], self.project()["repositoryPaths"])
 
         self.run_script("policy/project/update.py", self.project_id, "--description", "Changed flow test project")
         project = self.project()
@@ -94,15 +96,15 @@ class ProjectScriptsFlowTests(unittest.TestCase):
                          (project["projectName"], project["projectDescription"]))
         second_repository = str(self.directory.resolve() / "repo-b")
         self.run_script("policy/project/repository/add.py", self.project_id, second_repository)
-        self.eventually(lambda: self.assertEqual(sorted([repository, second_repository]), sorted(self.project()["repositoryPaths"])))
+        self.assertEqual(sorted([repository, second_repository]), sorted(self.project()["repositoryPaths"]))
 
         topic = f"kb-scripts flow topic {self.suffix}"
         kb_mcp.call_tool("policy_topic_create", {"topicName": topic, "description": "Flow test topic"})
         self.addCleanup(self.remove_quietly, "policy_topic_remove", {"topicName": topic})
         self.run_script("policy/project/topic/add.py", self.project_id, topic)
-        self.eventually(lambda: self.assertIn(topic, self.project()["topicNames"]))
+        self.assertIn(topic, self.project()["topicNames"])
         self.run_script("policy/project/topic/remove.py", self.project_id, topic)
-        self.eventually(lambda: self.assertNotIn(topic, self.project()["topicNames"]))
+        self.assertNotIn(topic, self.project()["topicNames"])
 
         note = self.run_script("project/proposal_note/add.py", self.project_id, self.write("idea.md", "# Idea\nFirst idea.\n"))
         note_id = note.get("noteId") or note.get("proposalNoteId") or note.get("id")
@@ -111,18 +113,17 @@ class ProjectScriptsFlowTests(unittest.TestCase):
             item = next(item for item in self.project()["proposalNotes"] if str(item["noteId"]) == note_id)
             return item["title"], item["content"]
 
-        # Each read-modify-write script reads the projection, so wait for the previous write first.
-        self.eventually(lambda: self.assertEqual(("Idea", "First idea."), saved_note()))
+        self.assertEqual(("Idea", "First idea."), saved_note())
         self.run_script("project/proposal_note/update.py", self.project_id, note_id, self.write("idea2.md", "# Better idea\nSecond idea.\n"))
-        self.eventually(lambda: self.assertEqual(("Better idea", "Second idea."), saved_note()))
+        self.assertEqual(("Better idea", "Second idea."), saved_note())
         self.run_script("project/proposal_note/update.py", self.project_id, note_id, "--title", "Final idea")
-        self.eventually(lambda: self.assertEqual(("Final idea", "Second idea."), saved_note()))
+        self.assertEqual(("Final idea", "Second idea."), saved_note())
         self.run_script("project/proposal_note/append.py", self.project_id, note_id, self.write("tail.md", "Tail.\n"))
-        self.eventually(lambda: self.assertEqual(("Final idea", "Second idea.\n\nTail.\n"), saved_note()))
+        self.assertEqual(("Final idea", "Second idea.\n\nTail.\n"), saved_note())
         self.run_script("project/proposal_note/prepend.py", self.project_id, note_id, self.write("head.md", "Head.\n"))
-        self.eventually(lambda: self.assertEqual(("Final idea", "Head.\n\nSecond idea.\n\nTail.\n"), saved_note()))
+        self.assertEqual(("Final idea", "Head.\n\nSecond idea.\n\nTail.\n"), saved_note())
         self.run_script("project/proposal_note/remove.py", self.project_id, note_id)
-        self.eventually(lambda: self.assertEqual([], self.project()["proposalNotes"]))
+        self.assertEqual([], self.project()["proposalNotes"])
 
         skill = kb_mcp.call_tool("skill_add", {"name": f"kb-scripts-flow-{self.suffix}", "description": "Flow test skill", "content": "# Body"})
         skill_id = skill["skillId"]
@@ -135,28 +136,29 @@ class ProjectScriptsFlowTests(unittest.TestCase):
 
         self.run_script("project/skill/add.py", self.project_id, skill_id, "--review-level", "Medium",
                         "--review-notes", self.write("notes.md", "Check names.\n"))
+        # A new skill shows up in the project once the skill summary table has it.
         self.eventually(lambda: self.assertEqual((True, "Medium", "Check names."), link()))
         self.run_script("project/skill/update.py", self.project_id, skill_id, "--review-level", "Heavy")
-        self.eventually(lambda: self.assertEqual((True, "Heavy", "Check names."), link()))
+        self.assertEqual((True, "Heavy", "Check names."), link())
         self.run_script("project/skill/append.py", self.project_id, skill_id, self.write("n-tail.md", "Check tests.\n"))
-        self.eventually(lambda: self.assertEqual((True, "Heavy", "Check names.\n\nCheck tests."), link()))
+        self.assertEqual((True, "Heavy", "Check names.\n\nCheck tests."), link())
         self.run_script("project/skill/prepend.py", self.project_id, skill_id, self.write("n-head.md", "Read the plan.\n"))
-        self.eventually(lambda: self.assertEqual((True, "Heavy", "Read the plan.\n\nCheck names.\n\nCheck tests."), link()))
+        self.assertEqual((True, "Heavy", "Read the plan.\n\nCheck names.\n\nCheck tests."), link())
         self.run_script("project/skill/update.py", self.project_id, skill_id, "--no-review")
-        self.eventually(lambda: self.assertEqual((False, None), link()[:2]))
+        self.assertEqual((False, None), link()[:2])
         self.run_script("project/skill/remove.py", self.project_id, skill_id)
-        self.eventually(lambda: self.assertNotIn(skill_id, [str(item["skillId"]) for item in self.project()["skills"]]))
+        self.assertNotIn(skill_id, [str(item["skillId"]) for item in self.project()["skills"]])
 
         def configured_levels() -> dict:
             return {level: value for level, value in self.project()["reviewLevelModels"].items() if value}
 
         self.run_script("project/review_level_models/set.py", self.project_id,
                         "--level", "Easy=model-a:low", "--level", "Heavy=model-b:high")
-        self.eventually(lambda: self.assertEqual(
+        self.assertEqual(
             {"Easy": {"model": "model-a", "reasoning": "low"}, "Heavy": {"model": "model-b", "reasoning": "high"}},
-            configured_levels()))
+            configured_levels())
         self.run_script("project/review_level_models/set.py", self.project_id, "--clear")
-        self.eventually(lambda: self.assertEqual({}, configured_levels()))
+        self.assertEqual({}, configured_levels())
 
         self.run_script("policy/project/delete.py", self.project_id)
         with self.assertRaisesRegex(kb_mcp.KbMcpError, "HTTP 404"):

@@ -21,7 +21,7 @@ No earlier script is replaced.
 ## What you need to do
 
 - Nothing for existing scripts.
-- Project state is read from a projection that catches up about a second after a write. Running a read-modify-write script (`update`, `append`, `prepend`) right after another write to the same project can overwrite that write. Wait until the change shows up first.
+- A skill created a moment ago can be missing from the project's skills for about a second, because skill names come from the skill summary table. `project/skill/update.py`, `append.py` and `prepend.py` then stop with "Skill ... is not linked"; run them again.
 
 ## Not checked
 
