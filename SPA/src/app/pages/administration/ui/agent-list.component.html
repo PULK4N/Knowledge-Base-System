@@ -20,8 +20,8 @@
           Generate key
         </button>
         <button type="button" [disabled]="disabled" (click)="editRequested.emit(agent)"
-          [attr.aria-label]="'Edit permissions of ' + agent.userName">
-          Edit permissions
+          [attr.aria-label]="'Edit user ' + agent.userName">
+          Edit user
         </button>
       </div>
     </li>

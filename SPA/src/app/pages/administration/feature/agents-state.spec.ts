@@ -29,8 +29,8 @@ describe('reduceAgents', () => {
       { editor: { mode: 'none' }, command: { status: 'saved', message: 'Agent codex was created.' } },
     ],
     [
-      [{ type: 'edit-opened', agent: codex }, { type: 'submitted' }, { type: 'permissions-saved', agent: codex }],
-      { editor: { mode: 'none' }, command: { status: 'saved', message: 'Permissions of codex were saved.' } },
+      [{ type: 'edit-opened', agent: codex }, { type: 'submitted' }, { type: 'updated', agent: codex }],
+      { editor: { mode: 'none' }, command: { status: 'saved', message: 'Agent codex was saved.' } },
     ],
     [
       [{ type: 'create-opened' }, { type: 'submitted' }, { type: 'failed', message: 'Taken' }],

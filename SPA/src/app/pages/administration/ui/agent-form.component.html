@@ -1,27 +1,22 @@
 <form [formGroup]="form" (ngSubmit)="submit()">
   <fieldset [disabled]="saving">
-    @if (editedAgent; as agent) {
-      <div class="agent-identity">
-        <strong>{{ agent.displayName }}</strong>
-        <span>{{ agent.userName }}</span>
+    <div class="identity-fields">
+      <div class="form-field">
+        <label for="agent-user-name">Username</label>
+        <input id="agent-user-name" type="text" autocomplete="off" formControlName="userName" />
+        @if (form.controls.userName.invalid && form.controls.userName.touched) {
+          <p class="field-error" role="alert">Enter a username.</p>
+        }
       </div>
+      <div class="form-field">
+        <label for="agent-display-name">Display name</label>
+        <input id="agent-display-name" type="text" autocomplete="off" formControlName="displayName"
+          aria-describedby="agent-display-name-help" />
+        <p id="agent-display-name-help" class="field-help">Optional. The username is used when it is empty.</p>
+      </div>
+    </div>
+    @if (editedAgent) {
       <p class="field-help">Changes apply to the agent's next request, including requests with keys generated earlier.</p>
-    } @else {
-      <div class="identity-fields">
-        <div class="form-field">
-          <label for="agent-user-name">Username</label>
-          <input id="agent-user-name" type="text" autocomplete="off" formControlName="userName" />
-          @if (form.controls.userName.invalid && form.controls.userName.touched) {
-            <p class="field-error" role="alert">Enter a username.</p>
-          }
-        </div>
-        <div class="form-field">
-          <label for="agent-display-name">Display name</label>
-          <input id="agent-display-name" type="text" autocomplete="off" formControlName="displayName"
-            aria-describedby="agent-display-name-help" />
-          <p id="agent-display-name-help" class="field-help">Optional. The username is used when it is empty.</p>
-        </div>
-      </div>
     }
 
     <label class="administrator-option">
@@ -59,7 +54,7 @@
     <div class="editor-actions">
       <button type="button" class="secondary-button" (click)="cancelled.emit()">Cancel</button>
       <button type="submit" class="primary-action" [disabled]="saving">
-        {{ saving ? 'Saving…' : editedAgent ? 'Save permissions' : 'Create agent' }}
+        {{ saving ? 'Saving…' : editedAgent ? 'Save changes' : 'Create agent' }}
       </button>
     </div>
   </fieldset>

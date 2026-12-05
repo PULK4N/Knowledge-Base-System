@@ -20,7 +20,7 @@
 
     @if (vm.state.editor.mode !== 'none') {
       <div class="editor">
-        <h3>{{ vm.state.editor.mode === 'create' ? 'New agent' : 'Edit permissions' }}</h3>
+        <h3>{{ vm.state.editor.mode === 'create' ? 'New agent' : 'Edit user' }}</h3>
         <app-agent-form
           [agent]="vm.state.editor.mode === 'edit' ? vm.state.editor.agent : null"
           [saving]="vm.state.command.status === 'saving'"

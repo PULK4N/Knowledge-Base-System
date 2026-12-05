@@ -20,7 +20,7 @@ export type AgentsEvent =
   | { readonly type: 'edit-opened'; readonly agent: Agent }
   | { readonly type: 'editor-closed' }
   | { readonly type: 'submitted' }
-  | { readonly type: 'created' | 'permissions-saved'; readonly agent: Agent }
+  | { readonly type: 'created' | 'updated'; readonly agent: Agent }
   | { readonly type: 'failed'; readonly message: string };
 
 export const initialAgentsState: AgentsState = {
@@ -43,13 +43,10 @@ export function reduceAgents(state: AgentsState, event: AgentsEvent): AgentsStat
         editor: { mode: 'none' },
         command: { status: 'saved', message: `Agent ${event.agent.userName} was created.` },
       };
-    case 'permissions-saved':
+    case 'updated':
       return {
         editor: { mode: 'none' },
-        command: {
-          status: 'saved',
-          message: `Permissions of ${event.agent.userName} were saved.`,
-        },
+        command: { status: 'saved', message: `Agent ${event.agent.userName} was saved.` },
       };
     case 'failed':
       return { ...state, command: { status: 'error', message: event.message } };

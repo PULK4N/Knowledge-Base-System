@@ -7,7 +7,7 @@ import {
 } from '../data-access/agent-permissions';
 import { Agent, AgentDraft } from '../data-access/agents.models';
 
-/** Creates an agent, or edits an existing agent's permissions when an agent is given. */
+/** Creates an agent, or edits an existing agent's names and permissions when an agent is given. */
 @Component({
   selector: 'app-agent-form',
   imports: [ReactiveFormsModule],
@@ -36,7 +36,7 @@ export class AgentFormComponent {
   protected readonly form = new FormGroup({
     userName: new FormControl('', {
       nonNullable: true,
-      validators: [control => this.editedAgent || String(control.value).trim() ? null : { required: true }],
+      validators: [control => String(control.value).trim() ? null : { required: true }],
     }),
     displayName: new FormControl('', { nonNullable: true }),
     isAdministrator: new FormControl(false, { nonNullable: true }),

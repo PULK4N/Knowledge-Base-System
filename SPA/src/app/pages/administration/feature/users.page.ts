@@ -62,8 +62,8 @@ export class UsersPage {
   private readonly save$: Observable<AgentsEvent> = this.saveRequests.pipe(
     exhaustMap(({ agent, draft }) => {
       const save$: Observable<AgentsEvent> = agent
-        ? this.agents.setPermissions(agent.id, draft).pipe(
-            map(saved => ({ type: 'permissions-saved', agent: saved }) as AgentsEvent),
+        ? this.agents.update(agent.id, draft).pipe(
+            map(saved => ({ type: 'updated', agent: saved }) as AgentsEvent),
           )
         : this.agents.create(draft).pipe(
             map(created => ({ type: 'created', agent: created }) as AgentsEvent),
@@ -73,7 +73,7 @@ export class UsersPage {
         catchError(() => of({
           type: 'failed',
           message: agent
-            ? 'The permissions could not be saved. Please try again.'
+            ? 'The agent could not be saved. The username may already be taken.'
             : 'The agent could not be created. The username may already be taken.',
         } as AgentsEvent)),
       );

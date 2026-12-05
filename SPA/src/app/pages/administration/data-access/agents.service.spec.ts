@@ -76,6 +76,34 @@ describe('AgentsService', () => {
     await expect(createdPromise).resolves.toEqual(codex);
   });
 
+  it('renames the agent, sets its permissions and updates the cached agent in the list', async () => {
+    const listPromise = firstValueFrom(service.watchAll().pipe(take(2), toArray()));
+    http.expectOne('/api/agents').flush([codex]);
+
+    const updatedPromise = firstValueFrom(
+      service.update(codex.id, {
+        userName: ' codex-cli ',
+        displayName: ' ',
+        isAdministrator: false,
+        permissions: ['skills.read'],
+      }),
+    );
+    const request = http.expectOne(`/api/agents/${codex.id}`);
+
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({
+      userName: 'codex-cli',
+      displayName: null,
+      isAdministrator: false,
+      permissions: ['skills.read'],
+    });
+    const updated = { ...codex, userName: 'codex-cli', displayName: 'codex-cli', permissions: ['skills.read'] };
+    request.flush(updated);
+
+    await expect(updatedPromise).resolves.toEqual(updated);
+    await expect(listPromise).resolves.toEqual([[codex], [updated]]);
+  });
+
   it('sets permissions and updates the cached agent in the list', async () => {
     const listPromise = firstValueFrom(service.watchAll().pipe(take(2), toArray()));
     http.expectOne('/api/agents').flush([codex]);

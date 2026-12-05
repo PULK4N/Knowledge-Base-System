@@ -45,6 +45,18 @@ export class AgentsService {
       );
   }
 
+  /** Saves the agent's names and permissions in one request. */
+  update(agentId: string, draft: AgentDraft): Observable<Agent> {
+    return this.http
+      .put<Agent>(`${this.path}/${encodeURIComponent(agentId)}`, {
+        userName: draft.userName.trim(),
+        displayName: draft.displayName.trim() || null,
+        isAdministrator: draft.isAdministrator,
+        permissions: draft.permissions,
+      })
+      .pipe(tap(agent => this.store.upsert(AGENT_ENTITY_TYPE, agent)));
+  }
+
   setPermissions(agentId: string, value: AgentPermissions): Observable<Agent> {
     return this.http
       .put<Agent>(`${this.path}/${encodeURIComponent(agentId)}/permissions`, {
