@@ -27,7 +27,6 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from add_general_policy import read_policy_markdown
 
 GENERAL_POLICIES_AGGREGATE_ID = "00000000-0000-0000-0000-000000000002"
 STATE_MACHINE_ID = "general-policies-state-machine"
@@ -40,6 +39,25 @@ EMPTY_UP_METHOD = re.compile(
     r"\s*\{)\s*(\})"
 )
 
+
+
+def read_policy_markdown(markdown_file: Path) -> tuple[str, str]:
+    """Reads one policy file: the first "# " line is the title, the rest the description."""
+    if markdown_file.suffix.lower() != ".md":
+        raise ValueError(f"Expected a .md file: {markdown_file}")
+    if not markdown_file.is_file():
+        raise ValueError(f"Markdown file was not found: {markdown_file}")
+
+    source = markdown_file.read_text(encoding="utf-8-sig").strip()
+    first_line, _, body = source.partition("\n")
+    if not first_line.startswith("# "):
+        raise ValueError(f"First line must be a '# ' title heading: {markdown_file}")
+
+    title = first_line[2:].strip()
+    description = body.strip()
+    if not title or not description:
+        raise ValueError(f"Policy needs a title and a description: {markdown_file}")
+    return title, description
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
