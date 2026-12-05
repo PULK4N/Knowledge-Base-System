@@ -74,4 +74,18 @@ public sealed class AccountEventTests
         Assert.Equal(permissions, account.Permissions);
         Assert.Empty(account.PasswordHash);
     }
+
+    [Fact]
+    public void AgentRenamed_ReplacesUserNameAndDisplayName()
+    {
+        var account = IdentityStateMachine.Replay(AccountId,
+        [
+            new AgentCreatedV1("codex", "Codex", false, ["memory.write"]),
+            new AgentRenamedV1("codex-cli", "Codex CLI")
+        ]);
+
+        Assert.Equal(("codex-cli", "Codex CLI"), (account.UserName, account.DisplayName));
+        Assert.True(account.IsAgent);
+        Assert.Equal(["memory.write"], account.Permissions);
+    }
 }

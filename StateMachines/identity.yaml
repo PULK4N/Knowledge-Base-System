@@ -22,3 +22,7 @@ events:
     preEventValidators:
       - AccountMustBeAgentValidator
       - KnownPermissionsValidator
+  AgentRenamedV1:
+    preEventValidators:
+      - AccountMustBeAgentValidator
+      - UserNameRequiredValidator

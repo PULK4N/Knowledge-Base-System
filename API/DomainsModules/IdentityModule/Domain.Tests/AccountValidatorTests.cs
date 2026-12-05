@@ -31,7 +31,11 @@ public sealed class AccountValidatorTests
 
         { [Agent], new AgentPermissionsSetV1(true, ["skills.read"]), null },
         { [Administrator], new AgentPermissionsSetV1(false, ["skills.read"]), nameof(AccountMustBeAgentValidator) },
-        { [Agent], new AgentPermissionsSetV1(false, ["skills.admin"]), nameof(KnownPermissionsValidator) }
+        { [Agent], new AgentPermissionsSetV1(false, ["skills.admin"]), nameof(KnownPermissionsValidator) },
+
+        { [Agent], new AgentRenamedV1("codex-cli", "Codex CLI"), null },
+        { [Administrator], new AgentRenamedV1("root", "Root"), nameof(AccountMustBeAgentValidator) },
+        { [Agent], new AgentRenamedV1(" ", "Codex"), nameof(UserNameRequiredValidator) }
     };
 
     [Theory]

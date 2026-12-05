@@ -28,6 +28,20 @@ public sealed class AgentsController(IExecutorProvider executorProvider) : Actio
         return Ok(await Execute(command));
     }
 
+    [HttpPut("{agentId:guid}")]
+    public async Task<ActionResult<AgentDto>> Update(
+        Guid agentId,
+        [FromBody] UpdateAgentRequest request,
+        [FromServices] UpdateAgentCommand command)
+    {
+        command.AgentId = agentId;
+        command.UserName = request.UserName;
+        command.DisplayName = request.DisplayName;
+        command.IsAdministrator = request.IsAdministrator;
+        command.Permissions = request.Permissions;
+        return Ok(await Execute(command));
+    }
+
     [HttpPut("{agentId:guid}/permissions")]
     public async Task<ActionResult<AgentDto>> SetPermissions(
         Guid agentId,

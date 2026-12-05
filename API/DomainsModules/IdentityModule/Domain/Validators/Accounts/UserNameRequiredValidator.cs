@@ -12,6 +12,7 @@ public sealed class UserNameRequiredValidator : IPreEventValidator
         {
             AdministratorCreatedV1 value => value.UserName,
             AgentCreatedV1 value => value.UserName,
+            AgentRenamedV1 value => value.UserName,
             _ => throw new InvalidCastException()
         };
         var valid = !string.IsNullOrWhiteSpace(userName);

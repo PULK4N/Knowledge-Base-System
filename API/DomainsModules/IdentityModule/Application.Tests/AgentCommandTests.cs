@@ -74,6 +74,39 @@ public sealed class AgentCommandTests
         Assert.Equal(["features.write"], agent.Permissions);
     }
 
+    [Theory]
+    [InlineData(" codex-cli ", " Codex CLI ", "codex-cli", "Codex CLI")]
+    [InlineData("codex-cli", null, "codex-cli", "codex-cli")]
+    [InlineData("codex", "Codex", null, null)]
+    public async Task UpdateAgent_SetsPermissionsAndRenamesOnlyWhenANameChanged(
+        string userName, string? displayName, string? renamedUserName, string? renamedDisplayName)
+    {
+        var context = new IdentityTestContext()
+            .With(AgentId, new AgentCreatedV1("codex", "Codex", false, ["memory.write"]));
+
+        var agent = await new UpdateAgentCommand(context.Handler)
+        {
+            AgentId = AgentId.Value,
+            UserName = userName,
+            DisplayName = displayName,
+            Permissions = ["features.write"]
+        }.Execute(IdentityTestContext.Executor);
+
+        var permissionsSet = Assert.IsType<AgentPermissionsSetV1>(context.Written[0].EventData);
+        Assert.Equal(["features.write"], permissionsSet.Permissions.ToList());
+        Assert.Equal(["features.write"], agent.Permissions);
+        if (renamedUserName is null)
+        {
+            Assert.Single(context.Written);
+            Assert.Equal(("codex", "Codex"), (agent.UserName, agent.DisplayName));
+            return;
+        }
+
+        var renamed = Assert.IsType<AgentRenamedV1>(context.Written[1].EventData);
+        Assert.Equal((renamedUserName, renamedDisplayName), (renamed.UserName, renamed.DisplayName));
+        Assert.Equal((renamedUserName, renamedDisplayName), (agent.UserName, agent.DisplayName));
+    }
+
     [Fact]
     public async Task SetAgentPermissions_OnTheAdministratorAccount_IsRejectedAndWritesNothing()
     {
@@ -103,6 +136,9 @@ public sealed class AgentCommandTests
             new CreateAgentCommand(context.Handler) { UserName = "other" }.Execute(agent));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             new SetAgentPermissionsCommand(context.Handler) { AgentId = AgentId.Value, IsAdministrator = true }
+                .Execute(agent));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            new UpdateAgentCommand(context.Handler) { AgentId = AgentId.Value, UserName = "renamed" }
                 .Execute(agent));
         // IsAuthorized only looks at the executor, so the query needs no repository here.
         Assert.False(await new ListAgentsQuery(null!).IsAuthorized(agent));
