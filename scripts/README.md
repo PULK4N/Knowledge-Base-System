@@ -59,7 +59,14 @@ no script.
 | Kind | Format |
 | --- | --- |
 | Skill | Optional YAML frontmatter (`name`, `description`, `tags`); the rest is the content |
-| Policy | First line `# Title`; the rest is the description |
+| Policy, project proposal note | First line `# Title`; the rest is the description or content |
+
+## Reads that lag behind writes
+
+Project state (`/api/policies/projects/{id}`) comes from a projection that catches up
+about a second after a write. A script that reads it (for example
+`project/skill/append.py`) right after another project write can see the old state and
+write it back. Wait for the previous change to show up before running the next one.
 
 ## Writing a new script
 
@@ -86,6 +93,7 @@ Full-flow tests run against the local MCP, create their own data and remove it a
 python -m unittest -f scripts/tests/test_feature_summary_update_flow.py
 python -m unittest -f scripts/tests/test_skill_scripts_flow.py
 python -m unittest -f scripts/tests/test_policy_scripts_flow.py
+python -m unittest -f scripts/tests/test_project_scripts_flow.py
 ```
 
 The refused-key test is skipped while the API runs with `Authentication__Enabled=false`.
