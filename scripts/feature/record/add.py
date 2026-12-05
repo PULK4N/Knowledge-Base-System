@@ -9,8 +9,9 @@ Examples:
     python scripts/feature/record/add.py <featureId> qa.md --title "Plan 2 Q&A" --plan-id <planId>
     python scripts/feature/record/add.py <featureId> finding.md --title "MCP sessions" --type research --source-type Code --source-reference API/Mcp
 
-Prints the tool result (with the new recordId) as JSON. On failure prints one
-line to stderr and exits 1.
+Prints the tool result (with the new recordId) as JSON.
+The shared MCP client prints HTTP response status and body to stderr with the
+API key redacted. On failure exits 1.
 """
 
 from __future__ import annotations

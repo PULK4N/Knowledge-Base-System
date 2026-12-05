@@ -8,7 +8,9 @@ feature_plan_update. Title, status, type, info and record links stay as they are
 Example:
     python scripts/feature/plan/prepend.py <featureId> <planId> intro.md
 
-Prints the tool result as JSON. On failure prints one line to stderr and exits 1.
+Prints the tool result as JSON.
+The shared MCP client prints HTTP response status and body to stderr with the
+API key redacted. On failure exits 1.
 """
 
 from __future__ import annotations

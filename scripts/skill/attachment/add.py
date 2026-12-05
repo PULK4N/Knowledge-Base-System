@@ -10,8 +10,9 @@ Examples:
     python scripts/skill/attachment/add.py <skillId> diagram.png
     python scripts/skill/attachment/add.py <skillId> build/out.bin --name tool.bin --file-type application/octet-stream
 
-Prints the tool result (with the new attachment ID) as JSON. On failure prints
-one line to stderr and exits 1.
+Prints the tool result (with the new attachment ID) as JSON.
+The shared MCP client prints HTTP response status and body to stderr with the
+API key redacted. On failure exits 1.
 """
 
 from __future__ import annotations

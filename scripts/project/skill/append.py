@@ -8,7 +8,9 @@ it with the MCP tool project_skill_update. Review on/off and level are kept.
 Example:
     python scripts/project/skill/append.py <projectId> <skillId> extra.md
 
-Prints the tool result as JSON. On failure prints one line to stderr and exits 1.
+Prints the tool result as JSON.
+The shared MCP client prints HTTP response status and body to stderr with the
+API key redacted. On failure exits 1.
 """
 
 from __future__ import annotations

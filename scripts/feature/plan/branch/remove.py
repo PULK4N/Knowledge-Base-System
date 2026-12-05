@@ -6,7 +6,9 @@ Calls the Knowledge Base MCP tool feature_plan_branch_remove.
 Example:
     python scripts/feature/plan/branch/remove.py <featureId> <planId> feature/x-api
 
-Prints the tool result as JSON. On failure prints one line to stderr and exits 1.
+Prints the tool result as JSON.
+The shared MCP client prints HTTP response status and body to stderr with the
+API key redacted. On failure exits 1.
 """
 
 from __future__ import annotations

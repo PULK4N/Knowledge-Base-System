@@ -7,7 +7,9 @@ scripts that link them move too; moved items keep their IDs and get new numbers.
 Example:
     python scripts/feature/dod/move.py <featureId> <planId> <targetPlanId> <dodId> <dodId>
 
-Prints the tool result as JSON. On failure prints one line to stderr and exits 1.
+Prints the tool result as JSON.
+The shared MCP client prints HTTP response status and body to stderr with the
+API key redacted. On failure exits 1.
 """
 
 from __future__ import annotations

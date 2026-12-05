@@ -6,8 +6,9 @@ Calls the Knowledge Base MCP tool feature_plan_reviewer_add. The file's first `#
 Example:
     python scripts/feature/plan/reviewer/add.py <featureId> <planId> reviewer.md --level Medium
 
-Prints the tool result (with the new reviewerId) as JSON. On failure prints
-one line to stderr and exits 1.
+Prints the tool result (with the new reviewerId) as JSON.
+The shared MCP client prints HTTP response status and body to stderr with the
+API key redacted. On failure exits 1.
 """
 
 from __future__ import annotations

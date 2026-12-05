@@ -8,7 +8,9 @@ Examples:
     python scripts/policy/project/update.py <projectId> --name NewName
     python scripts/policy/project/update.py <projectId> --description "New description"
 
-Prints the tool result as JSON. On failure prints one line to stderr and exits 1.
+Prints the tool result as JSON.
+The shared MCP client prints HTTP response status and body to stderr with the
+API key redacted. On failure exits 1.
 """
 
 from __future__ import annotations

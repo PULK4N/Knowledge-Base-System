@@ -9,7 +9,9 @@ Examples:
     python scripts/feature/script/snapshot/set.py <featureId> <scriptId> scripts/tests/test_x.py --plan-id <planId>
     python scripts/feature/script/snapshot/set.py <featureId> <scriptId> --clear --plan-id <planId>
 
-Prints the tool result as JSON. On failure prints one line to stderr and exits 1.
+Prints the tool result as JSON.
+The shared MCP client prints HTTP response status and body to stderr with the
+API key redacted. On failure exits 1.
 """
 
 from __future__ import annotations

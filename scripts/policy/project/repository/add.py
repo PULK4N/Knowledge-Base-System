@@ -7,7 +7,9 @@ be absolute.
 Example:
     python scripts/policy/project/repository/add.py <projectId> /home/me/github/Knowledge-base-system-2
 
-Prints the tool result as JSON. On failure prints one line to stderr and exits 1.
+Prints the tool result as JSON.
+The shared MCP client prints HTTP response status and body to stderr with the
+API key redacted. On failure exits 1.
 """
 
 from __future__ import annotations

@@ -10,7 +10,9 @@ Examples:
     python scripts/project/review_level_models/set.py <projectId> --level Easy=gpt-6-luna:low --level Heavy=gpt-6.1-sol:high
     python scripts/project/review_level_models/set.py <projectId> --clear
 
-Prints the tool result as JSON. On failure prints one line to stderr and exits 1.
+Prints the tool result as JSON.
+The shared MCP client prints HTTP response status and body to stderr with the
+API key redacted. On failure exits 1.
 """
 
 from __future__ import annotations

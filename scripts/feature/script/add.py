@@ -9,8 +9,9 @@ specification changes.
 Example:
     python scripts/feature/script/add.py <featureId> scripts/tests/test_x.py --dod-id <dodId> --snapshot scripts/tests/test_x.py --plan-id <planId>
 
-Prints the tool result (with the new ID and label) as JSON. On failure prints
-one line to stderr and exits 1.
+Prints the tool result (with the new ID and label) as JSON.
+The shared MCP client prints HTTP response status and body to stderr with the
+API key redacted. On failure exits 1.
 """
 
 from __future__ import annotations

@@ -6,7 +6,9 @@ Calls the Knowledge Base MCP tool policy_agent_family_update.
 Example:
     python scripts/policy/agent_family/update.py claude --description "Shared policies for ..."
 
-Prints the tool result as JSON. On failure prints one line to stderr and exits 1.
+Prints the tool result as JSON.
+The shared MCP client prints HTTP response status and body to stderr with the
+API key redacted. On failure exits 1.
 """
 
 from __future__ import annotations

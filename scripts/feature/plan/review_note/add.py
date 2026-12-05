@@ -7,8 +7,9 @@ Later reviews do not report the same finding again. It is copied to the feature 
 Example:
     python scripts/feature/plan/review_note/add.py <featureId> <planId> note.md
 
-Prints the tool result (with the new reviewNoteId) as JSON. On failure prints
-one line to stderr and exits 1.
+Prints the tool result (with the new reviewNoteId) as JSON.
+The shared MCP client prints HTTP response status and body to stderr with the
+API key redacted. On failure exits 1.
 """
 
 from __future__ import annotations
