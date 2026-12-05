@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Delete a reference from a skill.
+
+Calls the Knowledge Base MCP tool skill_reference_delete.
+
+Example:
+    python scripts/skill/reference/delete.py <skillId> references/setup.md
+
+Prints the tool result as JSON. On failure prints one line to stderr and exits 1.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(next(p for p in Path(__file__).resolve().parents if (p / "kb_mcp.py").is_file())))
+import kb_mcp  # noqa: E402
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("skill_id", type=kb_mcp.uuid_argument, help="ID of the skill")
+    parser.add_argument("relative_path", help="path of the reference as stored in the skill")
+    return parser.parse_args(argv)
+
+
+if __name__ == "__main__":
+    arguments = parse_args()
+    kb_mcp.run(lambda: kb_mcp.call_tool(
+        "skill_reference_delete", {"skillId": arguments.skill_id, "relativePath": arguments.relative_path},
+    ))
