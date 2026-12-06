@@ -1,0 +1,8 @@
+id: sandbox-request-state-machine
+stateData: HostActionRequestStateData
+initializationEvents:
+  - HostActionRequestedV1
+events:
+  HostActionRequestedV1: {}
+  HostActionClaimedV1: {}
+  HostActionCompletedV1: {}

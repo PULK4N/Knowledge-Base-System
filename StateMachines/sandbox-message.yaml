@@ -1,0 +1,6 @@
+id: sandbox-message-state-machine
+stateData: SandboxMessageStateData
+initializationEvents:
+  - SandboxMessageSentV1
+events:
+  SandboxMessageSentV1: {}
