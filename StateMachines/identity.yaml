@@ -21,10 +21,18 @@ events:
   AgentPermissionsSetV1:
     preEventValidators:
       - AccountMustBeAgentValidator
+      - AccountMustNotBeDeletedValidator
       - KnownPermissionsValidator
   AgentRenamedV1:
     preEventValidators:
       - AccountMustBeAgentValidator
+      - AccountMustNotBeDeletedValidator
       - UserNameRequiredValidator
-  AgentDeletedV1: {}
-  AccountProjectPermissionsSetV1: {}
+  AgentDeletedV1:
+    preEventValidators:
+      - AccountMustBeAgentValidator
+      - AccountMustNotBeDeletedValidator
+  AccountProjectPermissionsSetV1:
+    preEventValidators:
+      - AccountMustBeAgentValidator
+      - AccountMustNotBeDeletedValidator

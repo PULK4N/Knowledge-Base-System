@@ -110,6 +110,17 @@ events:
     preEventValidators:
       - ProjectMustBeActiveValidator
       - ProjectProposalNoteMustExistValidator
-  ProjectPermissionAddedV1: {}
-  ProjectPermissionRemovedV1: {}
-  ProjectUserPermissionsSetV1: {}
+  ProjectPermissionAddedV1:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - ProjectPermissionKeyRequiredValidator
+      - ProjectPermissionMustNotExistValidator
+      - ProjectPermissionKeyMustBeUniqueValidator
+  ProjectPermissionRemovedV1:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - ProjectPermissionMustExistValidator
+  ProjectUserPermissionsSetV1:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - ProjectUserPermissionsMustExistValidator
