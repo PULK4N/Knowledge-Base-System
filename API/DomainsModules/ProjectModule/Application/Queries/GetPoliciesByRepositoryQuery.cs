@@ -2,6 +2,7 @@ using ActionModule.Shared.Models;
 using EventSourcing.Core;
 using EventSourcing.Persistence.Interfaces;
 using EventSourcing.Shared.Models;
+using ProjectModule.Application.HostActions;
 using ProjectModule.Domain;
 using ProjectModule.Application.Models;
 using PolicyModule.Interfaces;
@@ -86,6 +87,10 @@ public sealed class GetPoliciesByRepositoryQuery(
                 .Select(topicName => new TopicName(topicName))
                 .ToList()
         );
+        var project = await Replay<ProjectStateData>(
+            await GetEvents([projectAggregateId]),
+            projectAggregateId
+        );
         var projectSkills = await skillSummaryRepository.GetUseScenarios(
             await projectSummaryRepository.GetSkillIds(projectAggregateId.Value)
         );
@@ -99,6 +104,7 @@ public sealed class GetPoliciesByRepositoryQuery(
                 }
                 .Concat(sessionText.TopicTexts)
                 .Append(ProjectSkillsTextCompiler.Compile(projectSkills))
+                .Append(project is null ? string.Empty : SandboxActionsTextCompiler.Compile(executor, project))
                 .Where(text => !string.IsNullOrWhiteSpace(text))
         );
 
