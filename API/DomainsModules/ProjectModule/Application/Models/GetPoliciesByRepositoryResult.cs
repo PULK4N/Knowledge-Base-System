@@ -57,7 +57,7 @@ public sealed record GetPoliciesByRepositoryResult(
             $"Repository '{repositoryPath}' is not mapped to a policy project. "
                 + "Stop and ask the user whether it belongs to one of the listed projects, "
                 + "or ask for a unique name for a new project. After adding the repository "
-                + "to the selected project or creating the new project, retry policy_get_by_repository.",
+                + "to the selected project or creating the new project, the policies load with the next prompt.",
             projects
         );
 }

@@ -40,7 +40,6 @@ HOST_ACTION_TOOL = "host_action_request"
 READ_TOOL_SUFFIXES = (
     "_get",
     "_get_by_name",
-    "_get_by_repository",
     "_list",
     "_search",
     "_search_by_time",

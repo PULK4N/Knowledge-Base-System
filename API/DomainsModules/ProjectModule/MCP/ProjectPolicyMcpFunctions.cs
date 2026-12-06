@@ -43,7 +43,7 @@ internal static class ProjectPolicyMcpFunctions
             ProjectMcpFunctions.Create(
             AddRepository,
             "policy_project_repository_add",
-            "Maps an absolute repository path to an existing policy project. Use the project ID selected by the user after policy_get_by_repository returns RepositoryMappingRequired."
+            "Maps an absolute repository path to an existing policy project. Use the project ID selected by the user after the policy hook reports that the repository is not mapped."
         ),
             ProjectMcpFunctions.Create(
             AddPolicy,
