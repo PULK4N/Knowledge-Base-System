@@ -1,0 +1,216 @@
+@if (mutation$ | async; as mutation) {
+  @if (view$ | async; as loaded) {
+    @if (loaded.status === 'loading') {
+      <p class="muted" role="status">Loading sandbox settings…</p>
+    } @else if (loaded.status === 'error') {
+      <p class="form-error" role="alert">Sandbox settings could not be loaded. {{ loaded.message }}</p>
+    } @else {
+      @let view = loaded.data;
+      @let busy = mutation.status === 'saving';
+
+      @if (mutation.status === 'error') {
+        <p class="form-error" role="alert">{{ mutation.message }}</p>
+      }
+
+      <section class="project-card-section surface-card" aria-labelledby="project-sandboxes-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="project-sandboxes-title">Sandboxes</h2>
+            <p class="section-hint">
+              Each sandbox is a container where one agent works on one repository. The container cannot see
+              <code>.git</code>; the agent asks for host actions instead.
+            </p>
+          </div>
+          <button class="primary-button" type="button" [disabled]="busy" (click)="addSandbox(view)">
+            Add sandbox
+          </button>
+        </div>
+
+        <label class="checkbox-field">
+          <input
+            type="checkbox"
+            [checked]="view.configuration.autoCreateSandboxes"
+            [disabled]="busy"
+            (change)="setAutoCreate($any($event.target).checked)"
+          />
+          <span>Auto-create sandboxes: the host runner creates, updates and removes their containers.</span>
+        </label>
+
+        @if (editingSandboxId() === newId) {
+          <ng-container *ngTemplateOutlet="sandboxEditor" />
+        }
+
+        <ul class="item-list" aria-label="Sandboxes">
+          @for (row of view.sandboxes; track row.sandbox.id) {
+            <li class="item">
+              @if (editingSandboxId() === row.sandbox.id) {
+                <ng-container *ngTemplateOutlet="sandboxEditor" />
+              } @else {
+                <div class="sandbox-row">
+                  <div class="sandbox-summary">
+                    <strong>{{ row.agentName }}</strong>
+                    <span class="badge">{{ row.sandbox.agentCli }}</span>
+                    <code>{{ row.sandbox.repositoryPath }}</code>
+                  </div>
+                  <div class="item-actions">
+                    @if (confirmingId() === row.sandbox.id) {
+                      <span>Remove this sandbox and its container?</span>
+                      <button class="danger-button" type="button" [disabled]="busy" (click)="removeSandbox(row.sandbox.id)">
+                        Confirm
+                      </button>
+                      <button class="secondary-button" type="button" (click)="confirmingId.set(null)">Cancel</button>
+                    } @else {
+                      <button class="row-button" type="button" (click)="toggleMessage(row.sandbox.id)">
+                        Send new message
+                      </button>
+                      <button class="row-button" type="button" [disabled]="busy" (click)="editSandbox(row.sandbox)">
+                        Edit
+                      </button>
+                      <button class="row-button" type="button" [disabled]="busy" (click)="confirmingId.set(row.sandbox.id)">
+                        Remove
+                      </button>
+                    }
+                  </div>
+                </div>
+                @if (messagingSandboxId() === row.sandbox.id) {
+                  <app-sandbox-message-form [targets]="row.targets" hint="Starts a new thread" />
+                }
+              }
+            </li>
+          } @empty {
+            <li class="muted">No sandboxes yet.</li>
+          }
+        </ul>
+      </section>
+
+      <section class="project-card-section surface-card" aria-labelledby="project-host-actions-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="project-host-actions-title">Host actions</h2>
+            <p class="section-hint">
+              Commands sandbox agents may ask the host to run, such as a build or a commit. An agent sees only the
+              actions whose permission it has.
+            </p>
+          </div>
+          <button
+            class="primary-button"
+            type="button"
+            [disabled]="busy || view.permissions.length === 0"
+            (click)="addAction()"
+          >
+            Add action
+          </button>
+        </div>
+        @if (view.permissions.length === 0) {
+          <p class="muted">Add a permission in the Permissions tab first; every action needs one.</p>
+        }
+
+        @if (editingActionId() === newId) {
+          <app-host-action-editor
+            [initial]="actionDraft()"
+            [actions]="view.configuration.actions"
+            [permissions]="view.permissions"
+            [saving]="busy"
+            (saved)="saveAction($event)"
+            (cancelled)="editingActionId.set(null)"
+          />
+        }
+
+        <ul class="item-list" aria-label="Host actions">
+          @for (row of view.actions; track row.action.id) {
+            <li class="item">
+              @if (editingActionId() === row.action.id) {
+                <app-host-action-editor
+                  [initial]="actionDraft()"
+                  [actions]="view.configuration.actions"
+                  [permissions]="view.permissions"
+                  [editingId]="row.action.id"
+                  [saving]="busy"
+                  (saved)="saveAction($event)"
+                  (cancelled)="editingActionId.set(null)"
+                />
+              } @else {
+                <div class="sandbox-row">
+                  <div class="action-summary">
+                    <div class="sandbox-summary">
+                      <strong>{{ row.action.name }}</strong>
+                      <span class="badge">{{ row.permissionKey }}</span>
+                      @if (row.action.weight === 'Heavy') {
+                        <span class="badge">Heavy</span>
+                      }
+                      @if (row.action.autoCompact) {
+                        <span class="badge">Auto-compact</span>
+                      }
+                      <span class="muted">Timeout {{ row.timeout }}</span>
+                    </div>
+                    @if (row.action.description) {
+                      <p class="muted">{{ row.action.description }}</p>
+                    }
+                  </div>
+                  <div class="item-actions">
+                    @if (confirmingId() === row.action.id) {
+                      <span>Delete <strong>{{ row.action.name }}</strong>?</span>
+                      <button class="danger-button" type="button" [disabled]="busy" (click)="removeAction(row.action.id)">
+                        Confirm
+                      </button>
+                      <button class="secondary-button" type="button" (click)="confirmingId.set(null)">Cancel</button>
+                    } @else {
+                      <button class="row-button" type="button" [disabled]="busy" (click)="editAction(row.action)">
+                        Edit
+                      </button>
+                      <button class="row-button" type="button" [disabled]="busy" (click)="confirmingId.set(row.action.id)">
+                        Delete
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="muted">No host actions yet.</li>
+          }
+        </ul>
+      </section>
+
+      <ng-template #sandboxEditor>
+        @let draft = sandboxDraft();
+        <form class="stacked-form sandbox-editor" (submit)="$event.preventDefault(); saveSandbox(view)">
+          <div class="action-editor-row">
+            <label>
+              <span>Agent</span>
+              <select name="agent" required [(ngModel)]="draft.agentId">
+                <option value="">Choose an agent</option>
+                @for (agent of view.agents; track agent.id) {
+                  <option [value]="agent.id">{{ agent.displayName }} ({{ agent.userName }})</option>
+                }
+              </select>
+            </label>
+            <label>
+              <span>Repository</span>
+              <select name="repository" required [(ngModel)]="draft.repositoryPath">
+                @for (path of view.configuration.repositoryPaths; track path) {
+                  <option [value]="path">{{ path }}</option>
+                }
+              </select>
+            </label>
+            <label>
+              <span>Agent CLI</span>
+              <select name="cli" [(ngModel)]="draft.agentCli">
+                <option value="Codex">Codex</option>
+              </select>
+            </label>
+          </div>
+          @if (sandboxError(); as message) {
+            <p class="form-error" role="alert">{{ message }}</p>
+          }
+          <div class="item-actions">
+            <button class="primary-button" type="submit" [disabled]="busy">
+              {{ mutation.status === 'saving' && mutation.kind === 'save-sandbox' ? 'Saving…' : 'Save sandbox' }}
+            </button>
+            <button class="secondary-button" type="button" (click)="editingSandboxId.set(null)">Cancel</button>
+          </div>
+        </form>
+      </ng-template>
+    }
+  }
+}

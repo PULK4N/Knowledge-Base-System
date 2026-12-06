@@ -126,6 +126,12 @@ app-markdown-content {
   font-weight: 680;
 }
 
+/* The dark theme's teal is light, so white text on it is unreadable; use teal text on a dark label instead. */
+:host-context([data-theme="dark"]) .badge {
+  color: var(--teal);
+  background: #293650;
+}
+
 .inline-form {
   display: flex;
   flex-wrap: wrap;

@@ -1,0 +1,41 @@
+@if (send$ | async; as sending) {
+  <form class="stacked-form sandbox-message-form" (submit)="$event.preventDefault(); send()">
+    @if (targets().length > 1) {
+      <label>
+        <span>Sandbox</span>
+        <select
+          name="sandbox"
+          [value]="selectedId()"
+          (change)="selectedId.set($any($event.target).value)"
+        >
+          <option value="">Choose a sandbox</option>
+          @for (target of targets(); track target.sandbox.id) {
+            <option [value]="target.sandbox.id">{{ label(target) }}</option>
+          }
+        </select>
+      </label>
+    }
+    <label>
+      <span class="sr-only">Message</span>
+      <textarea
+        name="text"
+        rows="3"
+        [placeholder]="hint()"
+        [value]="text()"
+        (input)="text.set($any($event.target).value)"
+        (keydown.control.enter)="send()"
+      ></textarea>
+    </label>
+    <div class="item-actions">
+      <button class="primary-button" type="submit" [disabled]="!canSend() || sending.status === 'saving'">
+        {{ sending.status === 'saving' ? 'Sending…' : 'Send' }}
+      </button>
+      @if (sending.status === 'idle' && sentCount() > 0) {
+        <span class="muted" role="status">Sent. The agent picks it up when its current turn ends.</span>
+      }
+    </div>
+    @if (sending.status === 'error') {
+      <p class="form-error" role="alert">{{ sending.message }}</p>
+    }
+  </form>
+}

@@ -73,6 +73,9 @@
         @case ('permissions') {
           <app-project-permissions [project]="vm.state.data" />
         }
+        @case ('sandbox') {
+          <app-project-sandbox [project]="vm.state.data" />
+        }
       }
     }
   }
