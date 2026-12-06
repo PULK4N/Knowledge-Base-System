@@ -12,6 +12,7 @@ export const PERMISSION_AREAS: readonly PermissionArea[] = [
   { name: 'Projects', permissions: ['projects.read', 'projects.write'] },
   { name: 'Attachments', permissions: ['attachments.read', 'attachments.write'] },
   { name: 'Knowledge search', permissions: ['knowledge.read'] },
+  { name: 'Sandbox', permissions: ['sandbox.write'] },
 ];
 
 const allPermissions = PERMISSION_AREAS.flatMap(area => area.permissions);
@@ -22,7 +23,8 @@ function areaOf(permission: string): string {
 
 /**
  * Ticks or unticks one permission. Write includes read, so ticking a write
- * permission ticks its read permission, and unticking read unticks write.
+ * permission ticks its read permission, when the area has one, and unticking
+ * read unticks write.
  * The result keeps the order of PERMISSION_AREAS.
  */
 export function togglePermission(
@@ -35,7 +37,7 @@ export function togglePermission(
 
   if (checked) {
     next.add(permission);
-    if (permission.endsWith('.write')) next.add(`${area}.read`);
+    if (permission.endsWith('.write') && allPermissions.includes(`${area}.read`)) next.add(`${area}.read`);
   } else {
     next.delete(permission);
     if (permission.endsWith('.read')) next.delete(`${area}.write`);

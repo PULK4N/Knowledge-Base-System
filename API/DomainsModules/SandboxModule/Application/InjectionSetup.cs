@@ -1,0 +1,15 @@
+using EventSourcing.Shared.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
+using SandboxModule.Application.Hooks;
+
+namespace SandboxModule.Application;
+
+public static class InjectionSetup
+{
+    public static IServiceCollection RegisterSandboxModuleApplication(this IServiceCollection services)
+    {
+        services.AddScoped<SandboxProjects>();
+        services.AddScoped<IEventHook, SandboxAgentQueueHook>();
+        return services;
+    }
+}

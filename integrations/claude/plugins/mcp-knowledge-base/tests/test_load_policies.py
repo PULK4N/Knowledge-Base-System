@@ -52,6 +52,23 @@ class FakeClient:
 
 
 class LoadPoliciesTests(unittest.TestCase):
+    def test_sandbox_sends_the_host_path_and_writes_only_its_working_folder(self):
+        with tempfile.TemporaryDirectory() as root:
+            workspace, host_copy, data = [Path(root) / name for name in ("workspace", "host", "data")]
+            workspace.mkdir()
+            host_copy.mkdir()
+            client = FakeClient(
+                {"status": "OK", "policies": "# General policies\n## Tests\nCurrent."},
+                repository_paths=[str(host_copy)],
+            )
+            with mock.patch.dict(load_policies.os.environ, {"KB_REPOSITORY_PATH": str(host_copy)}):
+                load_policies.process_hook(
+                    self.event(str(workspace)), client_factory=lambda: client, data_directory=data)
+
+            self.assertEqual(str(host_copy), client.requested_repository)
+            self.assertEqual(client.result["policies"], (workspace / "CLAUDE.md").read_text(encoding="utf-8"))
+            self.assertFalse((host_copy / "CLAUDE.md").exists())
+
     def test_project_request_encodes_windows_and_linux_paths(self):
         client = load_policies.PolicyHttpClient(
             "https://kb.example/api/policies", "https://kb.example/api/policies/agent-families"

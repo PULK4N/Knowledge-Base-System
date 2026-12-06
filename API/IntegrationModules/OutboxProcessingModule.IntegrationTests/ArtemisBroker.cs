@@ -106,6 +106,21 @@ public static class ArtemisBroker
             await Management($"closeConnectionWithID(java.lang.String)", connectionId);
     }
 
+    /// <summary>True once the running broker has loaded the sandbox agent queue settings from broker.xml.</summary>
+    public static bool CreatesAgentQueues()
+    {
+        try
+        {
+            var json = Management("getAddressSettingsAsJSON(java.lang.String)", "knowledge-base.sandbox.agent.probe")
+                .GetAwaiter().GetResult();
+            return JsonDocument.Parse(json).RootElement.GetProperty("autoCreateQueues").GetBoolean();
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
     private static async Task<string> Management(string operation, params string[] arguments)
     {
         using var client = new HttpClient();
@@ -157,5 +172,17 @@ public sealed class BrokerFactAttribute : FactAttribute
         if (!ArtemisBroker.IsReachable)
             Skip = $"Artemis is not reachable at {ArtemisBroker.Uri}. "
                 + "Start it with: docker-compose up -d artemis";
+    }
+}
+
+/// <summary>Needs a broker restarted with the current broker.xml, which lets agent queues be created on first send.</summary>
+public sealed class AgentQueueBrokerFactAttribute : FactAttribute
+{
+    public AgentQueueBrokerFactAttribute()
+    {
+        if (!ArtemisBroker.IsReachable)
+            Skip = $"Artemis is not reachable at {ArtemisBroker.Uri}.";
+        else if (!ArtemisBroker.CreatesAgentQueues())
+            Skip = "The running broker has not loaded the sandbox agent queue settings; restart Artemis.";
     }
 }

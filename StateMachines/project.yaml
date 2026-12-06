@@ -124,3 +124,42 @@ events:
     preEventValidators:
       - ProjectMustBeActiveValidator
       - ProjectUserPermissionsMustExistValidator
+  SandboxAutoCreateSetV1:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+  HostActionAddedV1:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - HostActionMustNotExistValidator
+      - HostActionNameValidator
+      - HostActionNameMustBeUniqueValidator
+      - HostActionPermissionMustExistValidator
+      - HostActionTimeoutMustBePositiveValidator
+  HostActionUpdatedV1:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - HostActionMustExistValidator
+      - HostActionNameValidator
+      - HostActionNameMustBeUniqueValidator
+      - HostActionPermissionMustExistValidator
+      - HostActionTimeoutMustBePositiveValidator
+  HostActionRemovedV1:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - HostActionMustExistValidator
+  SandboxAddedV1:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - SandboxMustNotExistValidator
+      - SandboxRepositoryMustBeInProjectValidator
+      - SandboxAgentMustBeUniqueValidator
+  SandboxUpdatedV1:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - SandboxMustExistValidator
+      - SandboxRepositoryMustBeInProjectValidator
+      - SandboxAgentMustBeUniqueValidator
+  SandboxRemovedV1:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - SandboxMustExistValidator

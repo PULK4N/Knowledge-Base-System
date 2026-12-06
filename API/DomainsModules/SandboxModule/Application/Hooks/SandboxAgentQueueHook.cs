@@ -1,0 +1,68 @@
+using System.Text.Json;
+using EventSourcing.Core;
+using EventSourcing.Shared.Interfaces;
+using EventSourcing.Shared.Models;
+using ProjectModule.Application.HostActions;
+using SandboxModule.Domain;
+using SandboxModule.Domain.Events;
+using SandboxModule.Shared;
+using SharedModule.DistributedMessaging.Publishing;
+
+namespace SandboxModule.Application.Hooks;
+
+/// <summary>
+/// Turns sandbox events into messages on the agent's queue. They go through the delivery outbox, so
+/// they are sent in the same broker transaction that acknowledges the hook delivery.
+/// </summary>
+public sealed class SandboxAgentQueueHook(
+    IDeliveryOutbox outbox,
+    StateMachineHandler stateMachineHandler
+) : IEventHook
+{
+    public const string DefaultResultMessage =
+        "Host action {actionName} ({actionId}) finished: {status}, exit code {exitCode}. "
+        + "Output is in {outputDir}: {files}.";
+
+    public async Task Execute(EventPayload payload, CancellationToken cancellationToken = default)
+    {
+        switch (payload.EventData)
+        {
+            case HostActionRequestedV1 { AutoCompact: true } requested:
+                Send(requested.AgentId.Value,
+                    new AgentQueueMessage(AgentQueueMessage.CompactKind, requested.SessionId, null,
+                        payload.EventExecutionInfo.AggregateId.Value));
+                break;
+
+            case HostActionCompletedV1:
+                var request = (await stateMachineHandler.GetByAggregateId(payload.EventExecutionInfo.AggregateId))
+                    ?.StateData as HostActionRequestStateData
+                    ?? throw new InvalidOperationException(
+                        $"Host action request '{payload.EventExecutionInfo.AggregateId}' does not exist.");
+                Send(request.AgentId.Value,
+                    new AgentQueueMessage(AgentQueueMessage.ResultKind, request.SessionId, RenderResult(request),
+                        request.Id.Value));
+                break;
+
+            case SandboxMessageSentV1 sent:
+                Send(sent.AgentId.Value,
+                    new AgentQueueMessage(AgentQueueMessage.MessageKind, sent.ThreadId, sent.Text, null));
+                break;
+        }
+    }
+
+    public static string RenderResult(HostActionRequestStateData request) =>
+        HostActionTemplate.Render(
+            string.IsNullOrWhiteSpace(request.ResultMessage) ? DefaultResultMessage : request.ResultMessage,
+            new Dictionary<string, string?>
+            {
+                ["actionName"] = request.ActionName,
+                ["actionId"] = request.Id.Value.ToString("D"),
+                ["outputDir"] = request.OutputDir,
+                ["status"] = request.Outcome?.ToTemplateValue(),
+                ["exitCode"] = request.ExitCode?.ToString(),
+                ["files"] = request.Files.Count == 0 ? null : string.Join(", ", request.Files)
+            });
+
+    private void Send(Guid agentId, AgentQueueMessage message) =>
+        outbox.Send(AgentQueue.NameFor(agentId), JsonSerializer.Serialize(message, AgentQueueJson.Options));
+}

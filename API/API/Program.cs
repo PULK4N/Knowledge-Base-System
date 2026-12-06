@@ -44,6 +44,11 @@ using ProjectModule.API.Controllers;
 using ProjectModule.Application.Commands;
 using ProjectModule.Domain;
 using ProjectModule.MCP;
+using SandboxModule.API.Controllers;
+using SandboxModule.Application;
+using SandboxModule.Application.Commands;
+using SandboxModule.Domain;
+using SandboxModule.MCP;
 using SharedModule.DistributedMessaging.Consuming;
 using SharedModule.DistributedMessaging.Queues;
 using SharedModule.Mcp;
@@ -98,7 +103,8 @@ builder.Services
     .AddApplicationPart(typeof(MemoryController).Assembly)
     .AddApplicationPart(typeof(KnowledgeSearchController).Assembly)
     .AddApplicationPart(typeof(GeneralPoliciesController).Assembly)
-    .AddApplicationPart(typeof(ProjectPoliciesController).Assembly);
+    .AddApplicationPart(typeof(ProjectPoliciesController).Assembly)
+    .AddApplicationPart(typeof(SandboxRunnerController).Assembly);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -129,7 +135,8 @@ builder.Services.RegisterEventSourcingCore(
     typeof(GeneralPoliciesStateData).Assembly,
     typeof(ProjectStateData).Assembly,
     typeof(SettingsStateData).Assembly,
-    typeof(AccountStateData).Assembly
+    typeof(AccountStateData).Assembly,
+    typeof(HostActionRequestStateData).Assembly
 );
 builder.Services.RegisterActions(
     typeof(QueueProjectionReplayCommand).Assembly,
@@ -141,8 +148,10 @@ builder.Services.RegisterActions(
     typeof(AddGeneralPolicyCommand).Assembly,
     typeof(CreateProjectCommand).Assembly,
     typeof(UpdateCodeReviewSettingsCommand).Assembly,
-    typeof(CreateAgentCommand).Assembly
+    typeof(CreateAgentCommand).Assembly,
+    typeof(RequestHostActionCommand).Assembly
 );
+builder.Services.RegisterSandboxModuleApplication();
 builder.Services.AddSingleton<
     IPasswordHasher<AccountStateData>,
     PasswordHasher<AccountStateData>
@@ -161,13 +170,7 @@ var provisionedQueues = new ProvisionedQueueProvider(
     new YamlStateMachineDefinitionProvider(builder.Configuration)
 ).GetAll();
 
-// Hook deliveries have no handler yet, so only the projection queues are
-// consumed. Their messages still publish and wait in the broker.
-builder.Services.AddStateMachineConsumers(
-    provisionedQueues
-        .Where(queue => queue.Role == DeliveryRole.Projections)
-        .ToList()
-);
+builder.Services.AddStateMachineConsumers(provisionedQueues);
 builder.Services
     .AddMcpServer()
     .WithHttpTransport()
@@ -178,6 +181,7 @@ builder.Services
             .Concat(SkillMcpFunctions.Create())
             .Concat(MemoryMcpFunctions.Create())
             .Concat(KnowledgeSearchMcpFunctions.Create())
+            .Concat(SandboxMcpFunctions.Create())
             .Select(
                 function =>
                     ModelContextProtocol.Server.McpServerTool.Create(

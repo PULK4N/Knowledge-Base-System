@@ -11,6 +11,9 @@ public interface IQueueSubscription : IDisposable
     Task Acknowledge(CancellationToken cancellationToken);
 
     Task Redeliver(CancellationToken cancellationToken);
+
+    /// <summary>Sends a message in the same transaction; it is delivered only if Acknowledge commits.</summary>
+    Task Send(string queueName, string body, CancellationToken cancellationToken);
 }
 
 public interface IQueueSubscriptionFactory

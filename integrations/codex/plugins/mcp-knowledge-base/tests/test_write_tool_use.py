@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 import re
 import sys
 import tempfile
@@ -30,7 +31,6 @@ READ_TOOLS = {
     "feature_record_search",
     "feature_script_snapshot_get",
     "memory_search_by_time",
-    "policy_get_by_repository",
     "policy_project_get_by_name",
     "skill_reference_get",
 }
@@ -59,6 +59,19 @@ def knowledge_base_tools():
 
 
 class WriteToolUseTests(unittest.TestCase):
+    def test_host_action_requests_get_the_repository_path(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for override in (None, "/host/repo"):
+                with self.subTest(override=override):
+                    environment = {"KB_REPOSITORY_PATH": override or ""}
+                    with mock.patch.dict(os.environ, environment):
+                        output = write_tool_use.process_hook(self.event(hook_event_name="PreToolUse", tool_name=TOOL_PREFIX + "host_action_request", tool_input={"action": "build"}, cwd=folder))
+
+                    updated = output["hookSpecificOutput"]["updatedInput"]
+                    self.assertEqual("build", updated["action"])
+                    self.assertEqual(SESSION_ID, updated["sessionId"])
+                    self.assertEqual(override or os.path.normpath(folder), updated["repositoryPath"])
+
     def test_pre_tool_use_adds_the_session_to_every_knowledge_base_mutation(self):
         hooks = json.loads((HOOKS_DIRECTORY / "hooks.json").read_text(encoding="utf-8"))
         matcher = hooks["hooks"]["PreToolUse"][0]["matcher"]

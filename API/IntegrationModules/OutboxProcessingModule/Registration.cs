@@ -6,6 +6,7 @@ using OutboxProcessingModule.Hosting;
 using OutboxProcessingModule.Persistence;
 using SharedModule.DistributedMessaging.Consuming;
 using SharedModule.DistributedMessaging.Projections;
+using SharedModule.DistributedMessaging.Publishing;
 
 namespace OutboxProcessingModule;
 
@@ -40,6 +41,9 @@ public static class Registration
         services.AddSingleton<ProvisionedQueueProvider>();
         services.AddSingleton<IQueueSubscriptionFactory, NmsQueueSubscriptionFactory>();
         services.AddScoped<IDeliveryHandler, ProjectionDeliveryHandler>();
+        services.AddScoped<IDeliveryHandler, HookDeliveryHandler>();
+        services.AddScoped<IDeliveryOutbox, DeliveryOutbox>();
+        services.AddSingleton<IPullQueue, NmsPullQueue>();
 
         return services;
     }

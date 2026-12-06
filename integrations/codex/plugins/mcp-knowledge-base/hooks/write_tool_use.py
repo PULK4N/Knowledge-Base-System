@@ -12,6 +12,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable
 
+from load_policies import kb_repository_path
 from write_memory import (
     MemoryHookError,
     MemoryHookQueue,
@@ -34,10 +35,13 @@ KNOWLEDGE_BASE_TOOL = re.compile(
 """Matches tools of the knowledge base MCP server and captures the tool name."""
 
 
+HOST_ACTION_TOOL = "host_action_request"
+"""Runs a host action; the KB needs the repository path the session works in."""
+
+
 READ_TOOL_SUFFIXES = (
     "_get",
     "_get_by_name",
-    "_get_by_repository",
     "_list",
     "_search",
     "_search_by_time",
@@ -82,6 +86,8 @@ def _inject_mutation_session(event: dict[str, Any]) -> dict[str, Any] | None:
 
     updated_input = dict(tool_input)
     updated_input["sessionId"] = session_id
+    if _tool_name(str(event.get("tool_name", ""))) == HOST_ACTION_TOOL:
+        updated_input["repositoryPath"] = kb_repository_path(str(event.get("cwd", "")))
 
     payload = event.get("payload")
     for container in (event, payload, tool_input):
@@ -110,6 +116,11 @@ def _inject_mutation_session(event: dict[str, Any]) -> dict[str, Any] | None:
             "updatedInput": updated_input,
         }
     }
+
+
+def _tool_name(tool_name: str) -> str | None:
+    match = KNOWLEDGE_BASE_TOOL.match(tool_name)
+    return None if match is None else match.group("name")
 
 
 def _is_knowledge_base_mutation(tool_name: str) -> bool:

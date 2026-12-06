@@ -49,6 +49,12 @@ After the area, the action words stay joined with `_`:
 | `skill_use_scenarios_set` | `scripts/skill/use_scenarios/set.py` |
 | `skill_reference_auto_load_update` | `scripts/skill/reference/auto_load_update.py` |
 
+Every MCP tool that writes has a script, including runtime tools such as `host_action_request`
+(`scripts/host/action/request.py`) and `memory_summary_add` (`scripts/memory/summary/add.py`).
+The sandbox scripts (`scripts/project/host_action/`, `scripts/project/sandbox/`,
+`scripts/project/sandbox_auto_create/`) need a key with `sandbox.write`; their `update.py` keeps
+every field not given, and Lua scripts, schemas and templates are read from files.
+
 A script that makes several calls takes the path of its main tool. Every tool that
 edits content also gets `append.py` and `prepend.py` next to its `update.py`
 (`scripts/skill/append.py`, `scripts/skill/reference/prepend.py`). Read tools get
@@ -100,6 +106,15 @@ python -m unittest -f scripts/tests/test_skill_scripts_flow.py
 python -m unittest -f scripts/tests/test_policy_scripts_flow.py
 python -m unittest -f scripts/tests/test_project_scripts_flow.py
 python -m unittest -f scripts/tests/test_feature_scripts_flow.py
+python -m unittest -f scripts/tests/test_sandbox_scripts_flow.py
+```
+
+The sandbox flow test needs an administrator key, because it makes a project permission and an
+agent over REST. `host/action/request.py` and `memory/summary/add.py` are tested without the
+Knowledge Base:
+
+```bash
+python -m unittest scripts/tests/test_runtime_scripts.py
 ```
 
 The refused-key test is skipped while the API runs with `Authentication__Enabled=false`.
@@ -109,3 +124,49 @@ memory. They cover the inherited environment, each session variable, priority,
 blank values, missing settings and a refused key. Authenticated REST reads check
 that the saved summary history links to a memory with the expected session ID;
 all feature writes and cleanup use MCP. Windows and PowerShell remain untested.
+
+## Sandbox runner
+
+`scripts/sandbox.py runner` runs the host actions that sandbox agents request. Run one per host
+machine; it serves every project repository that exists on that machine.
+
+1. Create an administrator agent in Administration → Users and generate its key.
+2. Start it: `python scripts/sandbox.py runner`. Stop it with Ctrl+C; running actions are stopped
+   and reported failed.
+3. On the first start it creates `~/.kb-sandbox/config.json`, readable only by you, and waits.
+   Put the key in `runnerApiKey`; the runner starts within a few seconds of the key working:
+
+   ```json
+   { "kbUrl": "http://localhost:5231", "runnerApiKey": "<key>" }
+   ```
+
+   A key the KB rejects, or one that is not an administrator's, makes it wait the same way.
+
+Each run writes `<repo>/.sandbox/<actionName>_<requestId>/output.log`, plus any files the script
+puts in `$SANDBOX_OUTPUT_DIR`. `.sandbox/` is added to the repository's `.git/info/exclude`. The
+runner's own log is `~/.kb-sandbox/logs/runner.log`, kept for 7 days. `KB_SANDBOX_HOME` moves
+`~/.kb-sandbox`.
+
+### Sandbox containers
+
+The runner also keeps one container per sandbox of every project with **Auto-create sandboxes**
+on, for repositories on this machine. Every 30 seconds it creates missing containers, recreates
+those whose agent, repository or image changed, and removes those whose sandbox is gone.
+
+Build the image first, from the repository root:
+
+```bash
+docker build -f integrations/sandbox/Dockerfile -t kb-sandbox-codex .
+```
+
+Each container:
+
+- mounts the repository at `/workspace`, with `.git` hidden behind an empty volume;
+- runs as the host user, so files it writes belong to you;
+- gets a new session key of its agent, and a copy of `~/.codex/auth.json` in
+  `~/.kb-sandbox/codex/<container>/` (log in to Codex on the host first);
+- writes `supervisor.log` to `~/.kb-sandbox/logs/<container>/`.
+
+`python scripts/sandbox.py create --agent-id <id> --repository <path>` starts a one-off container
+the runner never removes. Optional config keys: `containerKbUrl` (default: `kbUrl` with `localhost`
+replaced by `host.docker.internal`) and `image` (default `kb-sandbox-codex`).

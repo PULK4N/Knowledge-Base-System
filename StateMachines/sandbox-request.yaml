@@ -1,0 +1,20 @@
+id: sandbox-request-state-machine
+stateData: HostActionRequestStateData
+initializationEvents:
+  - HostActionRequestedV1
+projections:
+  - HostActionRequestProjector
+events:
+  HostActionRequestedV1:
+    preEventValidators:
+      - HostActionRequestMustNotExistValidator
+    hooks:
+      - SandboxAgentQueueHook
+  HostActionClaimedV1:
+    preEventValidators:
+      - HostActionRequestMustBeRequestedValidator
+  HostActionCompletedV1:
+    preEventValidators:
+      - HostActionRequestMustBeClaimedValidator
+    hooks:
+      - SandboxAgentQueueHook

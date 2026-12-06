@@ -1,0 +1,687 @@
+"""Sandbox agents on this host.
+
+    python scripts/sandbox.py runner [--once]
+    python scripts/sandbox.py create --agent-id <id> --repository <path>
+
+The runner runs the host actions sandbox agents request through the Knowledge Base. It polls the
+KB for open requests in the project repositories that exist on this machine, claims them, runs
+each request's script in its repository folder, and reports how it ended. One action runs at a
+time per repository folder, and one Heavy action at a time on the whole host.
+
+The runner also keeps one container per sandbox of every project with auto-create on, for
+repositories on this machine: it creates missing ones, recreates changed ones and removes
+containers whose sandbox is gone. `create` starts a one-off container the runner leaves alone.
+
+Configuration is read from ~/.kb-sandbox/config.json (KB_SANDBOX_HOME moves ~/.kb-sandbox):
+
+    { "kbUrl": "http://localhost:5231", "runnerApiKey": "<session key of an administrator agent>" }
+
+Optional: "containerKbUrl" (how containers reach the KB; default kbUrl with localhost replaced by
+host.docker.internal) and "image" (default kb-sandbox-codex, built from
+integrations/sandbox/Dockerfile).
+
+The log is ~/.kb-sandbox/logs/runner.log, rotated daily and kept for 7 days. Runs on Windows and
+Linux.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import logging
+import logging.handlers
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
+
+POLL_SECONDS = 2.0
+SYNC_SECONDS = 30.0
+DEFAULT_IMAGE = "kb-sandbox-codex"
+LABEL_ID = "kb-sandbox.id"
+LABEL_HASH = "kb-sandbox.hash"
+LABEL_MANAGED = "kb-sandbox.managed"
+CONTAINER_HOME = "/home/sandbox"
+PROJECT_REFRESH_SECONDS = 60.0
+HEAVY = "Heavy"
+REQUESTED = "Requested"
+CLAIMED = "Claimed"
+OUTPUT_LOG = "output.log"
+EXCLUDE_LINE = "/.sandbox/"
+
+LOGGER = logging.getLogger("kb-sandbox")
+
+
+class ConfigError(Exception):
+    pass
+
+
+def sandbox_home() -> Path:
+    override = os.environ.get("KB_SANDBOX_HOME", "").strip()
+    return Path(override) if override else Path.home() / ".kb-sandbox"
+
+
+@dataclass
+class Config:
+    kb_url: str
+    runner_api_key: str
+    container_kb_url: str = ""
+    image: str = DEFAULT_IMAGE
+
+    @staticmethod
+    def load(path: Path) -> "Config":
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            raise ConfigError(
+                f"{path} does not exist. Create it with "
+                '{"kbUrl": "http://localhost:5231", "runnerApiKey": "<administrator agent key>"}.'
+            )
+        except json.JSONDecodeError as error:
+            raise ConfigError(f"{path} is not valid JSON: {error}")
+
+        kb_url = str(data.get("kbUrl") or "http://localhost:5231").rstrip("/")
+        key = str(data.get("runnerApiKey") or "").strip()
+        if not key:
+            raise ConfigError(f"{path} has no runnerApiKey.")
+        container_url = str(data.get("containerKbUrl") or "").rstrip("/") or (
+            kb_url.replace("://localhost", "://host.docker.internal").replace("://127.0.0.1", "://host.docker.internal"))
+        return Config(kb_url, key, container_url, str(data.get("image") or DEFAULT_IMAGE))
+
+
+CONFIG_TEMPLATE = {"kbUrl": "http://localhost:5231", "runnerApiKey": ""}
+CONFIG_CHECK_SECONDS = 5.0
+
+
+def create_config_template(path: Path) -> None:
+    """Writes a config with an empty key that only the current user can read."""
+    if not path.parent.exists():
+        path.parent.mkdir(parents=True)
+        if os.name != "nt":
+            os.chmod(path.parent, 0o700)
+    path.write_text(json.dumps(CONFIG_TEMPLATE, indent=2) + "\n", encoding="utf-8")
+    if os.name != "nt":
+        os.chmod(path, 0o600)
+
+
+def key_problem(config: Config) -> Optional[str]:
+    """Why the runner cannot work with this config's key, or None when it can."""
+    try:
+        KbClient(config.kb_url, config.runner_api_key).runner_sandboxes()
+    except KbError as error:
+        if error.status == 401:
+            return "The KB does not accept runnerApiKey."
+        if error.status == 403:
+            return "runnerApiKey is not the key of an administrator agent."
+        return f"The KB cannot be reached: {error}"
+    return None
+
+
+def wait_for_config(
+    path: Path,
+    check: Callable[[Config], Optional[str]] = key_problem,
+    sleep: Callable[[float], None] = time.sleep,
+    say: Callable[[str], None] = lambda text: print(text, file=sys.stderr, flush=True),
+) -> Config:
+    """Creates the config when it is missing, then waits until it holds a working administrator key."""
+    if not path.exists():
+        create_config_template(path)
+        say(f"Created {path}. Put the key of an administrator agent in runnerApiKey "
+            "(Administration > Users, generate a key); the runner starts once the key works.")
+    reported = None
+    while True:
+        try:
+            config = Config.load(path)
+            problem = check(config)
+        except ConfigError as error:
+            problem = str(error)
+        if problem is None:
+            return config
+        if problem != reported:
+            say(f"{problem} Waiting for {path} to be fixed (Ctrl+C stops).")
+            reported = problem
+        sleep(CONFIG_CHECK_SECONDS)
+
+
+class KbError(Exception):
+    def __init__(self, message: str, status: Optional[int] = None):
+        super().__init__(message)
+        self.status = status
+
+
+class KbClient:
+    """The runner's calls to the Knowledge Base REST API, as an administrator agent."""
+
+    def __init__(self, base_url: str, api_key: str, urlopen: Callable[..., Any] = urllib.request.urlopen):
+        self._base_url = base_url.rstrip("/")
+        self._api_key = api_key
+        self._urlopen = urlopen
+
+    def repository_paths(self) -> List[str]:
+        paths: List[str] = []
+        page = 1
+        while True:
+            result = self._request("GET", f"/api/policies/projects?page={page}&pageSize=100")
+            for project in result.get("items", []):
+                paths.extend(project.get("repositoryPaths", []))
+            if page >= int(result.get("totalPages", 1)):
+                return paths
+            page += 1
+
+    def runner_sandboxes(self) -> List[Dict[str, Any]]:
+        return self._request("GET", "/api/sandbox/runner/sandboxes") or []
+
+    def session_key(self, agent_id: str) -> str:
+        return str(self._request("POST", f"/api/agents/{agent_id}/session-keys", {})["sessionKey"])
+
+    def open_requests(self, repository_paths: List[str]) -> List[Dict[str, Any]]:
+        if not repository_paths:
+            return []
+        query = urllib.parse.urlencode([("repositoryPath", path) for path in repository_paths])
+        return self._request("GET", f"/api/sandbox/runner/requests?{query}")
+
+    def claim(self, request_id: str) -> Optional[Dict[str, Any]]:
+        """The request, or None when someone else already took it."""
+        try:
+            return self._request("POST", f"/api/sandbox/runner/requests/{request_id}/claim", {})
+        except _HttpConflict:
+            return None
+
+    def complete(
+        self,
+        request_id: str,
+        outcome: str,
+        exit_code: Optional[int],
+        duration_seconds: float,
+        files: List[str],
+    ) -> None:
+        try:
+            self._request(
+                "POST",
+                f"/api/sandbox/runner/requests/{request_id}/complete",
+                {
+                    "outcome": outcome,
+                    "exitCode": exit_code,
+                    "durationSeconds": round(duration_seconds, 3),
+                    "files": files,
+                },
+            )
+        except _HttpConflict:
+            # Already completed, for example by an earlier attempt whose answer was lost.
+            LOGGER.warning("Request %s was already completed.", request_id)
+
+    def _request(self, method: str, path: str, body: Optional[Dict[str, Any]] = None) -> Any:
+        data = None if body is None else json.dumps(body).encode("utf-8")
+        request = urllib.request.Request(self._base_url + path, data=data, method=method)
+        request.add_header("Authorization", f"Bearer {self._api_key}")
+        request.add_header("Accept", "application/json")
+        if data is not None:
+            request.add_header("Content-Type", "application/json")
+        try:
+            with self._urlopen(request, timeout=30) as response:
+                text = response.read().decode("utf-8")
+        except urllib.error.HTTPError as error:
+            detail = error.read().decode("utf-8", "replace")
+            if error.code == 409:
+                raise _HttpConflict(detail)
+            raise KbError(f"{method} {path} failed with HTTP {error.code}: {detail}", error.code)
+        except urllib.error.URLError as error:
+            raise KbError(f"{method} {path} failed: {error.reason}")
+        return json.loads(text) if text.strip() else None
+
+
+class _HttpConflict(Exception):
+    pass
+
+
+def resolve_shell(shell: str, script: str) -> Optional[List[str]]:
+    """The command line that runs the script, or None when this machine has no such shell."""
+    if shell == "bash":
+        executable = shutil.which("bash")
+        return None if executable is None else [executable, "-c", script]
+    if shell == "pwsh":
+        executable = shutil.which("pwsh") or (shutil.which("powershell") if os.name == "nt" else None)
+        return None if executable is None else [executable, "-NoProfile", "-NonInteractive", "-Command", script]
+    return None
+
+
+def start_process(command: List[str], cwd: str, env: Dict[str, str], output) -> subprocess.Popen:
+    """Starts the script in its own process group, so a timeout can stop everything it started."""
+    if os.name == "nt":
+        return subprocess.Popen(
+            command, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT,
+            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
+        )
+    return subprocess.Popen(
+        command, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT,
+        start_new_session=True,
+    )
+
+
+def kill_process_tree(process: subprocess.Popen) -> None:
+    if process.poll() is not None:
+        return
+    if os.name == "nt":
+        subprocess.run(
+            ["taskkill", "/T", "/F", "/PID", str(process.pid)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+        )
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    try:
+        process.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+
+
+def ensure_sandbox_excluded(repository: Path) -> None:
+    """Keeps .sandbox/ out of git status without touching the repository's .gitignore."""
+    git_dir = repository / ".git"
+    if not git_dir.is_dir():
+        return
+    exclude = git_dir / "info" / "exclude"
+    current = exclude.read_text(encoding="utf-8") if exclude.exists() else ""
+    if EXCLUDE_LINE in current.splitlines():
+        return
+    exclude.parent.mkdir(parents=True, exist_ok=True)
+    separator = "" if current == "" or current.endswith("\n") else "\n"
+    exclude.write_text(current + separator + EXCLUDE_LINE + "\n", encoding="utf-8")
+
+
+def list_files(folder: Path) -> List[str]:
+    if not folder.is_dir():
+        return []
+    return sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.is_file())
+
+
+@dataclass
+class Run:
+    request: Dict[str, Any]
+    output_dir: Path
+    process: Optional[subprocess.Popen] = None
+    log: Any = None
+    started: float = 0.0
+    timed_out: bool = False
+
+    @property
+    def request_id(self) -> str:
+        return str(self.request["id"])
+
+    @property
+    def repository_path(self) -> str:
+        return str(self.request["repositoryPath"])
+
+    @property
+    def is_heavy(self) -> bool:
+        return self.request.get("weight") == HEAVY
+
+
+@dataclass
+class Completion:
+    request_id: str
+    outcome: str
+    exit_code: Optional[int]
+    duration_seconds: float
+    files: List[str]
+
+
+@dataclass
+class Runner:
+    client: Any
+    clock: Callable[[], float] = time.monotonic
+    path_exists: Callable[[str], bool] = os.path.isdir
+    shell_resolver: Callable[[str, str], Optional[List[str]]] = resolve_shell
+    running: Dict[str, Run] = field(default_factory=dict)
+    unreported: List[Completion] = field(default_factory=list)
+    _paths: List[str] = field(default_factory=list)
+    _paths_loaded_at: Optional[float] = None
+
+    def recover(self) -> None:
+        """Completes, as failed, requests this host claimed but never finished before a restart."""
+        for request in self.client.open_requests(self.local_paths()):
+            if request.get("status") != CLAIMED or str(request["id"]) in self.running:
+                continue
+            run = Run(request, self._output_dir(request))
+            try:
+                run.output_dir.mkdir(parents=True, exist_ok=True)
+                with open(run.output_dir / OUTPUT_LOG, "a", encoding="utf-8") as log:
+                    log.write("\nThe runner restarted while this action was running; it did not finish.\n")
+            except OSError as error:
+                LOGGER.warning("Could not write to %s: %s", run.output_dir, error)
+            LOGGER.info("Request %s (%s) was claimed before a restart; reporting it failed.",
+                        run.request_id, request.get("actionName"))
+            self._report(Completion(run.request_id, "Failed", None, 0.0, list_files(run.output_dir)))
+
+    def tick(self) -> None:
+        self._retry_unreported()
+        self._finish_runs()
+        self._start_runs()
+
+    def local_paths(self) -> List[str]:
+        now = self.clock()
+        if self._paths_loaded_at is None or now - self._paths_loaded_at >= PROJECT_REFRESH_SECONDS:
+            self._paths = sorted({path for path in self.client.repository_paths() if self.path_exists(path)})
+            self._paths_loaded_at = now
+        return self._paths
+
+    def _start_runs(self) -> None:
+        busy_paths = {run.repository_path for run in self.running.values()}
+        heavy_running = any(run.is_heavy for run in self.running.values())
+        for request in self.client.open_requests(self.local_paths()):
+            if request.get("status") != REQUESTED:
+                continue
+            if request["repositoryPath"] in busy_paths:
+                continue
+            if request.get("weight") == HEAVY and heavy_running:
+                continue
+
+            claimed = self.client.claim(str(request["id"]))
+            if claimed is None:
+                continue
+            run = self._start(claimed)
+            if run is None:
+                continue
+            busy_paths.add(run.repository_path)
+            heavy_running = heavy_running or run.is_heavy
+
+    def _start(self, request: Dict[str, Any]) -> Optional[Run]:
+        run = Run(request, self._output_dir(request))
+        run.started = self.clock()
+        LOGGER.info("Starting %s (%s) in %s.", request.get("actionName"), run.request_id, run.repository_path)
+
+        repository = Path(run.repository_path)
+        command = self.shell_resolver(str(request.get("shell")), str(request.get("script")))
+        reason = None
+        if not repository.is_dir():
+            reason = f"The repository folder {repository} does not exist on this host."
+        elif command is None:
+            reason = f"The shell '{request.get('shell')}' is not installed on this host."
+        if reason is None:
+            try:
+                ensure_sandbox_excluded(repository)
+                run.output_dir.mkdir(parents=True, exist_ok=True)
+                run.log = open(run.output_dir / OUTPUT_LOG, "wb")
+                env = dict(os.environ)
+                env["SANDBOX_OUTPUT_DIR"] = str(run.output_dir)
+                env["SANDBOX_ACTION_ID"] = run.request_id
+                env["SANDBOX_ACTION_NAME"] = str(request.get("actionName"))
+                run.process = start_process(command, str(repository), env, run.log)
+            except OSError as error:
+                reason = f"The action could not start: {error}"
+                if run.log is not None:
+                    run.log.close()
+                    run.log = None
+
+        if reason is not None:
+            LOGGER.warning("Request %s could not start: %s", run.request_id, reason)
+            self._write_note(run, reason)
+            self._report(Completion(run.request_id, "CouldNotStart", None, 0.0, list_files(run.output_dir)))
+            return None
+
+        self.running[run.request_id] = run
+        return run
+
+    def _finish_runs(self) -> None:
+        for run in list(self.running.values()):
+            assert run.process is not None
+            elapsed = self.clock() - run.started
+            if run.process.poll() is None and elapsed >= float(run.request.get("timeoutSeconds") or 0):
+                LOGGER.warning("Request %s ran past its timeout; stopping it.", run.request_id)
+                kill_process_tree(run.process)
+                run.timed_out = True
+            exit_code = run.process.poll()
+            if exit_code is None:
+                continue
+
+            run.log.close()
+            if run.timed_out:
+                self._write_note(run, f"Stopped after the action's timeout of {run.request.get('timeoutSeconds')} s.")
+            del self.running[run.request_id]
+            outcome = "TimedOut" if run.timed_out else "Succeeded" if exit_code == 0 else "Failed"
+            LOGGER.info("Request %s finished: %s, exit code %s.", run.request_id, outcome, exit_code)
+            self._report(Completion(
+                run.request_id, outcome, exit_code, self.clock() - run.started, list_files(run.output_dir)))
+
+    def stop(self) -> None:
+        """Stops every running action and reports it failed, so nothing is left claimed."""
+        for run in list(self.running.values()):
+            assert run.process is not None
+            kill_process_tree(run.process)
+            run.log.close()
+            self._write_note(run, "The runner was stopped while this action was running.")
+            del self.running[run.request_id]
+            self._report(Completion(
+                run.request_id, "Failed", run.process.returncode, self.clock() - run.started,
+                list_files(run.output_dir)))
+
+    def _report(self, completion: Completion) -> None:
+        try:
+            self.client.complete(
+                completion.request_id, completion.outcome, completion.exit_code,
+                completion.duration_seconds, completion.files)
+        except KbError as error:
+            LOGGER.warning("Could not report request %s, retrying later: %s", completion.request_id, error)
+            self.unreported.append(completion)
+
+    def _retry_unreported(self) -> None:
+        pending, self.unreported = self.unreported, []
+        for completion in pending:
+            self._report(completion)
+
+    def _write_note(self, run: Run, text: str) -> None:
+        try:
+            run.output_dir.mkdir(parents=True, exist_ok=True)
+            with open(run.output_dir / OUTPUT_LOG, "a", encoding="utf-8") as log:
+                log.write(f"\n{text}\n")
+        except OSError as error:
+            LOGGER.warning("Could not write to %s: %s", run.output_dir, error)
+
+    @staticmethod
+    def _output_dir(request: Dict[str, Any]) -> Path:
+        return Path(str(request["repositoryPath"])) / str(request["outputFolder"])
+
+
+class DockerError(Exception):
+    pass
+
+
+def docker(arguments: List[str]) -> str:
+    completed = subprocess.run(["docker", *arguments], capture_output=True, text=True, check=False)
+    if completed.returncode != 0:
+        raise DockerError(f"docker {' '.join(arguments[:2])} failed: {completed.stderr.strip()}")
+    return completed.stdout
+
+
+def container_name(sandbox_id: str) -> str:
+    return f"kb-sandbox-{sandbox_id}"
+
+
+@dataclass
+class ContainerSync:
+    """Keeps one container per sandbox; only containers labelled as managed are ever removed."""
+
+    client: Any
+    config: Config
+    home: Path
+    run_docker: Callable[[List[str]], str] = docker
+    path_exists: Callable[[str], bool] = os.path.isdir
+    codex_home: Path = field(default_factory=lambda: Path.home() / ".codex")
+
+    def sync(self) -> None:
+        image_id = self.run_docker(["image", "inspect", "--format", "{{.Id}}", self.config.image]).strip()
+        wanted = {
+            str(sandbox["sandboxId"]): sandbox
+            for sandbox in self.client.runner_sandboxes()
+            if sandbox.get("agentCli", "Codex") == "Codex" and self.path_exists(str(sandbox["repositoryPath"]))
+        }
+        existing = self._managed_containers()
+
+        for sandbox_id, (name, current_hash) in existing.items():
+            sandbox = wanted.get(sandbox_id)
+            if sandbox is not None and current_hash == definition_hash(sandbox, image_id):
+                wanted.pop(sandbox_id)
+                continue
+            LOGGER.info("Removing container %s (%s).", name, "sandbox removed" if sandbox is None else "changed")
+            self.run_docker(["rm", "-f", name])
+
+        for sandbox_id, sandbox in wanted.items():
+            try:
+                self.create(sandbox, image_id, managed=True)
+            except (DockerError, KbError, OSError) as error:
+                LOGGER.warning("Could not create the container of sandbox %s: %s", sandbox_id, error)
+
+    def create(self, sandbox: Dict[str, Any], image_id: str, managed: bool) -> str:
+        sandbox_id = str(sandbox["sandboxId"])
+        name = container_name(sandbox_id)
+        auth = self.codex_home / "auth.json"
+        if not auth.is_file():
+            raise OSError(f"{auth} does not exist; log in to Codex on this host first.")
+
+        logs = (self.home / "logs" / name).resolve()
+        logs.mkdir(parents=True, exist_ok=True)
+        # The Codex login is copied, not mounted, so the agent cannot change the host's login.
+        # Codex refreshes its tokens in this copy, which survives container restarts.
+        codex = (self.home / "codex" / name).resolve()
+        codex.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(auth, codex / "auth.json")
+        key = self.client.session_key(str(sandbox["agentId"]))
+        arguments = [
+            "create", "--name", name, "--restart", "unless-stopped",
+            "--label", f"{LABEL_ID}={sandbox_id}",
+            "--label", f"{LABEL_HASH}={definition_hash(sandbox, image_id)}",
+            "--label", f"{LABEL_MANAGED}={'true' if managed else 'false'}",
+            "-v", f"{sandbox['repositoryPath']}:/workspace",
+            "-v", "/workspace/.git",
+            "-v", f"{logs}:/logs",
+            "-v", f"{codex}:{CONTAINER_HOME}/.codex",
+            "-e", f"KB_URL={self.config.container_kb_url}",
+            "-e", f"KB_API_KEY={key}",
+            "-e", f"KB_PROJECT_ID={sandbox.get('projectId', '')}",
+            "-e", f"KB_REPOSITORY_PATH={sandbox['repositoryPath']}",
+        ]
+        if os.name != "nt":
+            # Files the agent writes in the repository belong to the host user, and the container
+            # reaches the host's KB the way Docker Desktop does on other systems.
+            arguments += ["--user", f"{os.getuid()}:{os.getgid()}", "--add-host", "host.docker.internal:host-gateway"]
+        self.run_docker(arguments + [self.config.image])
+        self.run_docker(["start", name])
+        LOGGER.info("Started container %s for %s.", name, sandbox["repositoryPath"])
+        return name
+
+    def _managed_containers(self) -> Dict[str, tuple]:
+        listed = self.run_docker([
+            "ps", "-a", "--filter", f"label={LABEL_MANAGED}=true",
+            "--format", '{{.Names}}\t{{.Label "%s"}}\t{{.Label "%s"}}' % (LABEL_ID, LABEL_HASH),
+        ])
+        containers = {}
+        for line in listed.splitlines():
+            parts = line.split("\t")
+            if len(parts) == 3:
+                containers[parts[1]] = (parts[0], parts[2])
+        return containers
+
+
+def definition_hash(sandbox: Dict[str, Any], image_id: str) -> str:
+    """Changes when anything the container is created from changes, including the image."""
+    definition = json.dumps({
+        "agentId": str(sandbox["agentId"]),
+        "agentCli": sandbox.get("agentCli", "Codex"),
+        "repositoryPath": str(sandbox["repositoryPath"]),
+        "image": image_id,
+    }, sort_keys=True)
+    return hashlib.sha256(definition.encode("utf-8")).hexdigest()[:16]
+
+
+def configure_logging(home: Path) -> None:
+    logs = home / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    formatter = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
+    file_handler = logging.handlers.TimedRotatingFileHandler(
+        logs / "runner.log", when="midnight", backupCount=7, encoding="utf-8")
+    file_handler.setFormatter(formatter)
+    console = logging.StreamHandler(sys.stderr)
+    console.setFormatter(formatter)
+    LOGGER.handlers[:] = [file_handler, console]
+    LOGGER.setLevel(logging.INFO)
+
+
+def run_runner(config: Config, home: Path, once: bool) -> int:
+    client = KbClient(config.kb_url, config.runner_api_key)
+    runner = Runner(client)
+    containers = ContainerSync(client, config, home)
+    LOGGER.info("Runner started against %s.", config.kb_url)
+    recovered = False
+    synced_at: Optional[float] = None
+    try:
+        while True:
+            try:
+                if not recovered:
+                    runner.recover()
+                    recovered = True
+                runner.tick()
+                if synced_at is None or time.monotonic() - synced_at >= SYNC_SECONDS:
+                    synced_at = time.monotonic()
+                    containers.sync()
+            except (KbError, DockerError) as error:
+                LOGGER.warning("%s", error)
+            if once and not runner.running:
+                return 0
+            time.sleep(POLL_SECONDS)
+    except KeyboardInterrupt:
+        LOGGER.info("Runner stopping; stopping %d running action(s).", len(runner.running))
+        runner.stop()
+        return 0
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    runner = commands.add_parser("runner", help="Run requested host actions until stopped.")
+    runner.add_argument("--once", action="store_true", help="Stop once nothing is running.")
+    runner.add_argument("--config", type=Path, help="Config file; default ~/.kb-sandbox/config.json.")
+    create = commands.add_parser("create", help="Start a one-off sandbox container the runner leaves alone.")
+    create.add_argument("--agent-id", required=True, help="The agent account the container runs as.")
+    create.add_argument("--repository", required=True, help="The repository folder to mount at /workspace.")
+    create.add_argument("--project-id", default="", help="The project, passed to the container.")
+    create.add_argument("--config", type=Path, help="Config file; default ~/.kb-sandbox/config.json.")
+    arguments = parser.parse_args(argv)
+
+    home = sandbox_home()
+    try:
+        config = wait_for_config(arguments.config or home / "config.json")
+    except KeyboardInterrupt:
+        return 0
+
+    configure_logging(home)
+    if arguments.command == "create":
+        sync = ContainerSync(KbClient(config.kb_url, config.runner_api_key), config, home)
+        repository = os.path.abspath(arguments.repository)
+        sandbox = {
+            "sandboxId": f"oneoff-{uuid.uuid4().hex[:8]}", "agentId": arguments.agent_id,
+            "projectId": arguments.project_id, "repositoryPath": repository,
+        }
+        try:
+            image_id = docker(["image", "inspect", "--format", "{{.Id}}", config.image]).strip()
+            print(sync.create(sandbox, image_id, managed=False))
+        except (DockerError, KbError, OSError) as error:
+            print(error, file=sys.stderr)
+            return 1
+        return 0
+    return run_runner(config, home, arguments.once)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

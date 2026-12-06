@@ -9,6 +9,8 @@ describe('togglePermission', () => {
     [['skills.read', 'skills.write'], 'skills.read', false, []],
     [['knowledge.read', 'memory.write'], 'memory.read', true, ['memory.read', 'memory.write', 'knowledge.read']],
     [['memory.read'], 'memory.read', true, ['memory.read']],
+    [[], 'sandbox.write', true, ['sandbox.write']],
+    [['sandbox.write'], 'sandbox.write', false, []],
   ] as [string[], string, boolean, string[]][])(
     'changes %j by setting %s to %s',
     (selected, permission, checked, expected) => {
