@@ -54,6 +54,17 @@ public sealed class AgentsController(IExecutorProvider executorProvider) : Actio
         return Ok(await Execute(command));
     }
 
+    /// <summary>Deletes the agent and clears its permissions on every project.</summary>
+    [HttpDelete("{agentId:guid}")]
+    public async Task<IActionResult> Delete(
+        Guid agentId,
+        [FromServices] DeleteAgentCommand command)
+    {
+        command.AgentId = agentId;
+        await Execute(command);
+        return NoContent();
+    }
+
     [HttpPost("{agentId:guid}/session-keys")]
     public async Task<ActionResult<SessionKeyDto>> GenerateSessionKey(
         Guid agentId,
