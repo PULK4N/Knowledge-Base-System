@@ -7,8 +7,6 @@ namespace IdentityModule.Application;
 
 public static class IdentityDefaults
 {
-    public const string StateMachineId = "identity-state-machine";
-
     /// <summary>The administrator's fixed username, seeded by migration together with the account.</summary>
     public const string AdministratorUserName = "admin";
 

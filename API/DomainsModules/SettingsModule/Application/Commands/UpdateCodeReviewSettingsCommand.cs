@@ -19,7 +19,7 @@ public sealed class UpdateCodeReviewSettingsCommand(StateMachineHandler handler)
     protected override async Task<CodeReviewSettingsDto> ExecuteInternal(Executor executor)
     {
         await handler.ExecuteEvents(EventPayload.Create(executor.Id,
-            AggregateId.FromDatabaseGuid(StateDataAggregateIds.Settings), "settings-state-machine",
+            AggregateId.FromDatabaseGuid(StateDataAggregateIds.Settings), StateMachineIds.Settings,
             new CodeReviewSettingsUpdatedV1(BatchSize, TaskMessage)));
         return new(BatchSize, TaskMessage);
     }

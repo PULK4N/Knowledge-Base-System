@@ -16,6 +16,7 @@ using MemoryModule.Domain.Events;
 using MemoryModule.Domain.Models;
 using Shared.Interfaces;
 using UUIDNext;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace MemoryModule.Application.Tests;
 
@@ -265,7 +266,7 @@ public sealed class RecordClaudePromptHookCommandTests
             AggregateId.FromDatabaseGuid(
                 Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
             ),
-            Constants.StateMachineIds.Memory,
+            StateMachineIds.Memory,
             new ClaudePromptHookRecordedV1(
                 ThreadId,
                 FirstPromptId,
@@ -398,9 +399,9 @@ public sealed class RecordClaudePromptHookCommandTests
             (
                 stateMachineId switch
                 {
-                    Constants.StateMachineIds.SessionAggregateMap =>
+                    StateMachineIds.SessionAggregateMap =>
                         new SessionAggregateMapStateData(aggregateId),
-                    Constants.StateMachineIds.Memory =>
+                    StateMachineIds.Memory =>
                         new MemoryStateData(aggregateId),
                     _ => throw new InvalidOperationException()
                 }

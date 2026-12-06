@@ -13,6 +13,7 @@ using MemoryModule.Domain.Models;
 using MemoryModule.Persistence.Interfaces;
 using Microsoft.Extensions.Caching.Memory;
 using Shared.Interfaces;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace MemoryModule.Application.Tests;
 
@@ -638,7 +639,7 @@ public sealed class MemoryQueryTests
                 AggregateId = aggregateId,
                 EventExecutor = Executor.Id,
                 EventName = eventData.GetType().Name,
-                StateMachineId = Constants.StateMachineIds.Memory,
+                StateMachineId = StateMachineIds.Memory,
                 OrderNumber = (uint)orderNumber,
                 Timestamp = DateTime.UnixEpoch.AddMinutes(orderNumber)
             },

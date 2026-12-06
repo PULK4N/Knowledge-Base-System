@@ -4,20 +4,18 @@ using EventSourcing.Core;
 using EventSourcing.Shared.Interfaces;
 using EventSourcing.Shared.Models;
 using IdentityModule.Shared;
-using Constants = MemoryModule.Application.Constants;
 using MemoryModule.Domain;
 using MemoryModule.Domain.Events;
 using MemoryModule.Domain.Models;
 using SkillsModule.Application.Models;
 using SkillsModule.Domain;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace SkillsModule.Application.Commands;
 
 public abstract class SkillCommand(StateMachineHandler stateMachineHandler)
     : Command<object>
 {
-    protected const string StateMachineId = "skills-state-machine";
-    protected const string ProjectStateMachineId = "project-state-machine";
 
     private bool _isUserOriginated;
 
@@ -92,7 +90,7 @@ public abstract class SkillCommand(StateMachineHandler stateMachineHandler)
         var payload = EventPayload.Create(
             executor.Id,
             skillId,
-            StateMachineId,
+            StateMachineIds.Skills,
             eventData
         );
         await stateMachineHandler.ExecuteEvents(payload);
@@ -114,13 +112,13 @@ public abstract class SkillCommand(StateMachineHandler stateMachineHandler)
         var skillPayload = EventPayload.Create(
             executor.Id,
             skillId,
-            StateMachineId,
+            StateMachineIds.Skills,
             eventData
         );
         var relationPayload = EventPayload.Create(
             executor.Id,
             memoryAggregateId,
-            Constants.StateMachineIds.Memory,
+            StateMachineIds.Memory,
             new MemoryRelationAddedV1(eventData.GetType().Name, skillId)
         );
         await stateMachineHandler.ExecuteEvents(
@@ -140,7 +138,7 @@ public abstract class SkillCommand(StateMachineHandler stateMachineHandler)
         var skillPayload = EventPayload.Create(
             executor.Id,
             skillId,
-            StateMachineId,
+            StateMachineIds.Skills,
             eventData
         );
         await stateMachineHandler.ExecuteEvents(
@@ -155,7 +153,7 @@ public abstract class SkillCommand(StateMachineHandler stateMachineHandler)
                     payloads.Add(EventPayload.Create(
                         executor.Id,
                         memoryAggregateId,
-                        Constants.StateMachineIds.Memory,
+                        StateMachineIds.Memory,
                         new MemoryRelationAddedV1(eventData.GetType().Name, skillId)
                     ));
                 }

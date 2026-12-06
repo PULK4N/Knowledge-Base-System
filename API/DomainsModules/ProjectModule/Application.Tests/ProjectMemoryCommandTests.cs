@@ -131,7 +131,7 @@ public sealed partial class ProjectCommandTests
     {
         var payload = EventPayload.Create(
             Executor.Id, MemoryModule.Domain.MemoryAggregateIds.SessionAggregateMap,
-            MemoryModule.Application.Constants.StateMachineIds.SessionAggregateMap,
+            StateMachineIds.SessionAggregateMap,
             new SessionAggregateMapAddedV1(new ThreadId(SessionId), MemoryId)
         );
         payload.EventExecutionInfo.OrderNumber = 1;

@@ -15,6 +15,7 @@ using SkillsModule.Domain;
 using SkillsModule.Domain.Events;
 using SkillsModule.Domain.Models;
 using SkillsModule.Persistence.Interfaces;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace ProjectModule.Application.Tests;
 
@@ -252,7 +253,7 @@ public sealed partial class ProjectCommandTests
             EventPayload.Create(
                 Executor.Id,
                 skillId,
-                ProjectModule.Application.Constants.StateMachineIds.Skills,
+                StateMachineIds.Skills,
                 new SkillCreatedV3(
                     name,
                     "Description",

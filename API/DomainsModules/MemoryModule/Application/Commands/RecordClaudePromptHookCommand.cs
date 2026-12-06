@@ -9,6 +9,7 @@ using MemoryModule.Application.Models;
 using MemoryModule.Domain;
 using MemoryModule.Domain.Events;
 using MemoryModule.Domain.Models;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace MemoryModule.Application.Commands;
 
@@ -70,7 +71,7 @@ public sealed class RecordClaudePromptHookCommand(
         var mapEvent = EventPayload.Create(
             executor.Id,
             MemoryAggregateIds.SessionAggregateMap,
-            Constants.StateMachineIds.SessionAggregateMap,
+            StateMachineIds.SessionAggregateMap,
             new SessionAggregateMapAddedV1(
                 ThreadId,
                 AggregateId.New()
@@ -123,7 +124,7 @@ public sealed class RecordClaudePromptHookCommand(
         EventPayload.Create(
             executor.Id,
             memoryAggregateId,
-            Constants.StateMachineIds.Memory,
+            StateMachineIds.Memory,
             eventData
         );
 }

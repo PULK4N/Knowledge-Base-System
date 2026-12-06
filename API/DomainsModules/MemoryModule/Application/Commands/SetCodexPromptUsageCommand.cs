@@ -7,6 +7,7 @@ using MemoryModule.Application.Models;
 using MemoryModule.Domain;
 using MemoryModule.Domain.Events;
 using MemoryModule.Domain.Models;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace MemoryModule.Application.Commands;
 
@@ -49,7 +50,7 @@ public sealed class SetCodexPromptUsageCommand(
             EventPayload.Create(
                 executor.Id,
                 memoryAggregateId,
-                Constants.StateMachineIds.Memory,
+                StateMachineIds.Memory,
                 new CodexPromptUsageSetV2(
                     PromptId, InputTokens, CachedInputTokens, CacheWriteInputTokens, OutputTokens, Payload.Clone(), ReasoningOutputTokens
                 )

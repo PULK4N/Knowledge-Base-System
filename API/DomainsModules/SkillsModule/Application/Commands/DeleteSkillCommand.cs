@@ -3,6 +3,7 @@ using EventSourcing.Core;
 using EventSourcing.Shared.Models;
 using ProjectModule.Domain.Events;
 using SkillsModule.Domain.Events;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace SkillsModule.Application.Commands;
 
@@ -23,7 +24,7 @@ public sealed class DeleteSkillCommand(StateMachineHandler stateMachineHandler)
                     projectId => EventPayload.Create(
                         executor.Id,
                         projectId,
-                        ProjectStateMachineId,
+                        StateMachineIds.Project,
                         new ProjectSkillRelationRemovedV1(
                             skillId,
                             SessionId,

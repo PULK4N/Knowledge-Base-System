@@ -8,6 +8,7 @@ using MemoryModule.Application.Models;
 using MemoryModule.Domain;
 using MemoryModule.Domain.Events;
 using MemoryModule.Domain.Models;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace MemoryModule.Application.Commands;
 
@@ -51,7 +52,7 @@ public sealed class AddChatSummaryCommand(
         var payload = EventPayload.Create(
             executor.Id,
             memoryAggregateId,
-            Constants.StateMachineIds.Memory,
+            StateMachineIds.Memory,
             new ChatSummaryAddedV2(
                 Summary,
                 RelatedEntities

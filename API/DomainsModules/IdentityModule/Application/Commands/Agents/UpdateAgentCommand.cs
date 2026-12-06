@@ -5,6 +5,7 @@ using EventSourcing.Shared.Models;
 using IdentityModule.Application.DTOs;
 using IdentityModule.Domain;
 using IdentityModule.Domain.Events;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace IdentityModule.Application.Commands;
 
@@ -27,7 +28,7 @@ public sealed class UpdateAgentCommand(StateMachineHandler handler) : Command<Ag
         var agentId = AggregateId.FromDatabaseGuid(AgentId);
         var userName = UserName.Trim();
         var displayName = string.IsNullOrWhiteSpace(DisplayName) ? userName : DisplayName.Trim();
-        var permissionsSet = EventPayload.Create(executor.Id, agentId, IdentityDefaults.StateMachineId,
+        var permissionsSet = EventPayload.Create(executor.Id, agentId, StateMachineIds.Identity,
             new AgentPermissionsSetV1(IsAdministrator, [..Permissions.Distinct()]));
 
         var stateInfos = await handler.ExecuteEvents(permissionsSet, states =>
@@ -35,7 +36,7 @@ public sealed class UpdateAgentCommand(StateMachineHandler handler) : Command<Ag
             var account = (AccountStateData)states.Single(state => state.AggregateId == agentId).StateData;
             return account.UserName == userName && account.DisplayName == displayName
                 ? []
-                : [EventPayload.Create(executor.Id, agentId, IdentityDefaults.StateMachineId,
+                : [EventPayload.Create(executor.Id, agentId, StateMachineIds.Identity,
                     new AgentRenamedV1(userName, displayName))];
         });
 

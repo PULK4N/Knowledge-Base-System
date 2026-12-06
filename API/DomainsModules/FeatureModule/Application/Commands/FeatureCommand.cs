@@ -3,20 +3,19 @@ using ActionModule.Shared.Models;
 using EventSourcing.Core;
 using EventSourcing.Shared.Interfaces;
 using EventSourcing.Shared.Models;
-using Constants = MemoryModule.Application.Constants;
 using IdentityModule.Shared;
 using MemoryModule.Domain;
 using MemoryModule.Domain.Events;
 using MemoryModule.Domain.Models;
 using FeatureModule.Domain;
 using FeatureModule.Application.Models;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace FeatureModule.Application.Commands;
 
 public abstract class FeatureCommand(StateMachineHandler stateMachineHandler)
     : Command<object>
 {
-    protected const string StateMachineId = "features-state-machine";
 
     private bool _isUserOriginated;
 
@@ -91,7 +90,7 @@ public abstract class FeatureCommand(StateMachineHandler stateMachineHandler)
         var payload = EventPayload.Create(
             executor.Id,
             featureId,
-            StateMachineId,
+            StateMachineIds.Features,
             eventData
         );
         await stateMachineHandler.ExecuteEvents(payload);
@@ -113,13 +112,13 @@ public abstract class FeatureCommand(StateMachineHandler stateMachineHandler)
         var featurePayload = EventPayload.Create(
             executor.Id,
             featureId,
-            StateMachineId,
+            StateMachineIds.Features,
             eventData
         );
         var relationPayload = EventPayload.Create(
             executor.Id,
             memoryAggregateId,
-            Constants.StateMachineIds.Memory,
+            StateMachineIds.Memory,
             new MemoryRelationAddedV1(eventData.GetType().Name, featureId)
         );
         await stateMachineHandler.ExecuteEvents(
@@ -143,7 +142,7 @@ public abstract class FeatureCommand(StateMachineHandler stateMachineHandler)
         var conditionalEvent = EventPayload.Create(
             executor.Id,
             featureId,
-            StateMachineId,
+            StateMachineIds.Features,
             eventData
         );
 
@@ -159,7 +158,7 @@ public abstract class FeatureCommand(StateMachineHandler stateMachineHandler)
                     .Select(followUp => EventPayload.Create(
                         executor.Id,
                         featureId,
-                        StateMachineId,
+                        StateMachineIds.Features,
                         followUp
                     ))
                     .ToList();
@@ -169,7 +168,7 @@ public abstract class FeatureCommand(StateMachineHandler stateMachineHandler)
                     payloads.Add(EventPayload.Create(
                         executor.Id,
                         memoryAggregateId,
-                        Constants.StateMachineIds.Memory,
+                        StateMachineIds.Memory,
                         new MemoryRelationAddedV1(eventData.GetType().Name, featureId)
                     ));
                 }

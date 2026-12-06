@@ -7,6 +7,7 @@ using MemoryModule.Application.Models;
 using MemoryModule.Domain;
 using MemoryModule.Domain.Events;
 using MemoryModule.Domain.Models;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace MemoryModule.Application.Commands;
 
@@ -45,7 +46,7 @@ public sealed class RecordClaudeToolCallCommand(
             var payload = EventPayload.Create(
                 executor.Id,
                 AggregateId.FromDatabaseGuid(aggregateId),
-                Constants.StateMachineIds.Memory,
+                StateMachineIds.Memory,
                 new ClaudeToolCallRecordedV1(
                     ThreadId,
                     PromptId,
@@ -63,7 +64,7 @@ public sealed class RecordClaudeToolCallCommand(
         var mapEvent = EventPayload.Create(
             executor.Id,
             MemoryAggregateIds.SessionAggregateMap,
-            Constants.StateMachineIds.SessionAggregateMap,
+            StateMachineIds.SessionAggregateMap,
             new SessionAggregateMapAddedV1(
                 ThreadId,
                 AggregateId.New()
@@ -82,7 +83,7 @@ public sealed class RecordClaudeToolCallCommand(
                     EventPayload.Create(
                         executor.Id,
                         memoryAggregateId,
-                        Constants.StateMachineIds.Memory,
+                        StateMachineIds.Memory,
                         new ClaudeToolCallRecordedV1(
                             ThreadId,
                             PromptId,

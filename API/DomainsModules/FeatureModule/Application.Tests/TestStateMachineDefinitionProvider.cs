@@ -3,6 +3,7 @@ using EventSourcing.Core.Models;
 using MemoryModule.Application;
 using MemoryModule.Domain.Events;
 using FeatureModule.Domain.Events;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace FeatureModule.Application.Tests;
 
@@ -23,12 +24,12 @@ internal sealed class TestStateMachineDefinitionProvider
             },
             new StateMachineDefinition
             {
-                Id = Constants.StateMachineIds.Memory,
+                Id = StateMachineIds.Memory,
                 InitializationEvents = [nameof(MemoryRelationAddedV1)]
             },
             new StateMachineDefinition
             {
-                Id = Constants.StateMachineIds.SessionAggregateMap,
+                Id = StateMachineIds.SessionAggregateMap,
                 InitializationEvents = [nameof(SessionAggregateMapAddedV1)]
             }
         }.ToDictionary(definition => definition.Id);

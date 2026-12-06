@@ -13,6 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../SharedModule/Constants/Constants.csproj" />
     <ProjectReference Include="../../../ActionModule/Shared/Shared.csproj" />
     <ProjectReference Include="../../IdentityModule/Shared/Shared.csproj" />
     <ProjectReference Include="../../AttachmentsModule/Application/Application.csproj" />

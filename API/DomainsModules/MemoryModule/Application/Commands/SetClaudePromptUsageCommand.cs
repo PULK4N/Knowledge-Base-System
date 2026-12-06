@@ -7,6 +7,7 @@ using MemoryModule.Application.Models;
 using MemoryModule.Domain;
 using MemoryModule.Domain.Events;
 using MemoryModule.Domain.Models;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace MemoryModule.Application.Commands;
 
@@ -49,7 +50,7 @@ public sealed class SetClaudePromptUsageCommand(
             EventPayload.Create(
                 executor.Id,
                 memoryAggregateId,
-                Constants.StateMachineIds.Memory,
+                StateMachineIds.Memory,
                 new ClaudePromptUsageSetV2(
                     PromptId, InputTokens, CacheReadInputTokens, CacheCreationInputTokens, OutputTokens, Payload.Clone(), ThinkingTokens
                 )

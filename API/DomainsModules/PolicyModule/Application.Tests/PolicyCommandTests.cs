@@ -44,7 +44,7 @@ public sealed partial class PolicyCommandTests
     public void GeneralPolicyEvents_UseSharedProjections()
     {
         var definition = CreateDefinitionProvider().Get(
-            PolicyModule.Application.Constants.StateMachineIds.GeneralPolicies
+            StateMachineIds.GeneralPolicies
         );
 
         Assert.Equal(
@@ -109,7 +109,7 @@ public sealed partial class PolicyCommandTests
                     added.Policy.PolicyId.Value
                 );
                 Assert.Equal(
-                    PolicyModule.Application.Constants.StateMachineIds.GeneralPolicies,
+                    StateMachineIds.GeneralPolicies,
                     payload.EventExecutionInfo.StateMachineId
                 );
             },
@@ -464,11 +464,11 @@ public sealed partial class PolicyCommandTests
             (
                 stateMachineId switch
                 {
-                    PolicyModule.Application.Constants.StateMachineIds.GeneralPolicies =>
+                    StateMachineIds.GeneralPolicies =>
                         new GeneralPoliciesStateData(AggregateId.New()),
-                    MemoryModule.Application.Constants.StateMachineIds.Memory =>
+                    StateMachineIds.Memory =>
                         new MemoryModule.Domain.MemoryStateData(aggregateId),
-                    MemoryModule.Application.Constants.StateMachineIds.SessionAggregateMap =>
+                    StateMachineIds.SessionAggregateMap =>
                         new MemoryModule.Domain.SessionAggregateMapStateData(aggregateId),
                     _ => throw new InvalidOperationException(
                         $"Unknown state machine '{stateMachineId}'."

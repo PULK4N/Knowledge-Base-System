@@ -50,7 +50,7 @@ public sealed partial class ProjectCommandTests
     public void ProjectPolicyEvents_UseSharedProjections()
     {
         var definition = CreateDefinitionProvider().Get(
-            ProjectModule.Application.Constants.StateMachineIds.Project
+            StateMachineIds.Project
         );
 
         Assert.Equal(
@@ -71,7 +71,7 @@ public sealed partial class ProjectCommandTests
         );
 
         var repositoryMapDefinition = CreateDefinitionProvider().Get(
-            ProjectModule.Application.Constants.StateMachineIds.RepositoryToProjectMap
+            StateMachineIds.RepositoryToProjectMap
         );
         Assert.Equal(
             [nameof(RepositoryToProjectMapAddedV1)],
@@ -943,17 +943,17 @@ public sealed partial class ProjectCommandTests
             (
                 stateMachineId switch
                 {
-                    PolicyModule.Application.Constants.StateMachineIds.GeneralPolicies =>
+                    StateMachineIds.GeneralPolicies =>
                         new GeneralPoliciesStateData(AggregateId.New()),
-                    ProjectModule.Application.Constants.StateMachineIds.Project =>
+                    StateMachineIds.Project =>
                         new ProjectStateData(aggregateId),
-                    ProjectModule.Application.Constants.StateMachineIds.RepositoryToProjectMap =>
+                    StateMachineIds.RepositoryToProjectMap =>
                         new RepositoryToProjectMapStateData(aggregateId),
-                    ProjectModule.Application.Constants.StateMachineIds.Skills =>
+                    StateMachineIds.Skills =>
                         new SkillsModule.Domain.SkillStateData(aggregateId),
-                    MemoryModule.Application.Constants.StateMachineIds.Memory =>
+                    StateMachineIds.Memory =>
                         new MemoryModule.Domain.MemoryStateData(aggregateId),
-                    MemoryModule.Application.Constants.StateMachineIds.SessionAggregateMap =>
+                    StateMachineIds.SessionAggregateMap =>
                         new MemoryModule.Domain.SessionAggregateMapStateData(aggregateId),
                     _ => throw new InvalidOperationException(
                         $"Unknown state machine '{stateMachineId}'."

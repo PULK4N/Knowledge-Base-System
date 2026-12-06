@@ -4,6 +4,7 @@ using MemoryModule.Domain.Events;
 using MemoryModule.Domain.Models;
 using PolicyModule.Application.Commands;
 using PolicyModule.Domain;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace PolicyModule.Application.Tests;
 
@@ -92,7 +93,7 @@ public sealed partial class PolicyCommandTests
     {
         var payload = EventPayload.Create(
             Executor.Id, MemoryModule.Domain.MemoryAggregateIds.SessionAggregateMap,
-            MemoryModule.Application.Constants.StateMachineIds.SessionAggregateMap,
+            StateMachineIds.SessionAggregateMap,
             new SessionAggregateMapAddedV1(new ThreadId(SessionId), MemoryId)
         );
         payload.EventExecutionInfo.OrderNumber = 1;

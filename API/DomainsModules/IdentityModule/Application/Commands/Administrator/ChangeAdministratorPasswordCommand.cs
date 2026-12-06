@@ -5,6 +5,7 @@ using EventSourcing.Shared.Models;
 using IdentityModule.Domain;
 using IdentityModule.Domain.Events;
 using Microsoft.AspNetCore.Identity;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace IdentityModule.Application.Commands;
 
@@ -35,7 +36,7 @@ public sealed class ChangeAdministratorPasswordCommand(
     protected override async Task<bool> ExecuteInternal(Executor executor)
     {
         await handler.ExecuteEvents(EventPayload.Create(executor.Id, IdentityDefaults.AdministratorId,
-            IdentityDefaults.StateMachineId,
+            StateMachineIds.Identity,
             new AdministratorPasswordChangedV1(hasher.HashPassword(_administrator!, NewPassword))));
         return true;
     }

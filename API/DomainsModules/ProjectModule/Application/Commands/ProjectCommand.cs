@@ -119,7 +119,7 @@ public abstract class ProjectCommand(
         var payload = CreatePayload(
             executor,
             AggregateId.FromDatabaseGuid(projectId),
-            Constants.StateMachineIds.Project,
+            StateMachineIds.Project,
             eventData
         );
         var payloads = new List<EventPayload> { payload };
@@ -141,7 +141,7 @@ public abstract class ProjectCommand(
         payloads.Add(CreatePayload(
             executor,
             memoryAggregateId,
-            MemoryModule.Application.Constants.StateMachineIds.Memory,
+            StateMachineIds.Memory,
             new MemoryRelationAddedV1(
                 projectPayload.EventData.GetType().Name,
                 projectPayload.EventExecutionInfo.AggregateId

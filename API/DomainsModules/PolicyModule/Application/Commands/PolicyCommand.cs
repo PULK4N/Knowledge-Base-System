@@ -133,7 +133,7 @@ public abstract class PolicyCommand(
         ExecuteEvent(
             executor,
             GeneralPoliciesAggregateId,
-            Constants.StateMachineIds.GeneralPolicies,
+            StateMachineIds.GeneralPolicies,
             eventData
         );
 
@@ -172,7 +172,7 @@ public abstract class PolicyCommand(
         ExecuteEvent(
             executor,
             GeneralPoliciesAggregateId,
-            Constants.StateMachineIds.GeneralPolicies,
+            StateMachineIds.GeneralPolicies,
             eventData,
             memoryAggregateId
         );
@@ -190,7 +190,7 @@ public abstract class PolicyCommand(
         payloads.Add(CreatePayload(
             executor,
             memoryAggregateId,
-            MemoryModule.Application.Constants.StateMachineIds.Memory,
+            StateMachineIds.Memory,
             new MemoryRelationAddedV1(
                 policyPayload.EventData.GetType().Name,
                 policyPayload.EventExecutionInfo.AggregateId

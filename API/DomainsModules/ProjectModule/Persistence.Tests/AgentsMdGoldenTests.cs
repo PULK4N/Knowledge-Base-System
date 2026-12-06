@@ -257,7 +257,7 @@ public sealed class AgentsMdGoldenTests
             var payload = EventPayload.Create(
                 Executor.Id,
                 mapId,
-                ProjectModule.Application.Constants.StateMachineIds.RepositoryToProjectMap,
+                StateMachineIds.RepositoryToProjectMap,
                 new RepositoryToProjectMapAddedV1(RepositoryPath, ProjectId)
             );
             payload.EventExecutionInfo.OrderNumber = 1;

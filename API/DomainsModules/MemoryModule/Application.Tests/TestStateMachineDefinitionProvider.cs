@@ -1,6 +1,7 @@
 using EventSourcing.Core.Interfaces;
 using EventSourcing.Core.Models;
 using MemoryModule.Domain.Events;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace MemoryModule.Application.Tests;
 
@@ -12,7 +13,7 @@ internal sealed class TestStateMachineDefinitionProvider
         {
             new StateMachineDefinition
             {
-                Id = Constants.StateMachineIds.Memory,
+                Id = StateMachineIds.Memory,
                 InitializationEvents =
                 [
                     nameof(CodexPromptHookRecordedV1),
@@ -25,7 +26,7 @@ internal sealed class TestStateMachineDefinitionProvider
             },
             new StateMachineDefinition
             {
-                Id = Constants.StateMachineIds.SessionAggregateMap,
+                Id = StateMachineIds.SessionAggregateMap,
                 InitializationEvents =
                 [
                     nameof(SessionAggregateMapAddedV1)

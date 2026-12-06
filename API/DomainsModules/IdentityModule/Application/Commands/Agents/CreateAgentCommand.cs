@@ -5,6 +5,7 @@ using EventSourcing.Shared.Models;
 using IdentityModule.Application.DTOs;
 using IdentityModule.Domain;
 using IdentityModule.Domain.Events;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace IdentityModule.Application.Commands;
 
@@ -22,7 +23,7 @@ public sealed class CreateAgentCommand(StateMachineHandler handler) : Command<Ag
         var userName = UserName.Trim();
         var displayName = string.IsNullOrWhiteSpace(DisplayName) ? userName : DisplayName.Trim();
         var stateInfo = await handler.ExecuteEvents(EventPayload.Create(executor.Id, AggregateId.New(),
-            IdentityDefaults.StateMachineId,
+            StateMachineIds.Identity,
             new AgentCreatedV1(userName, displayName, IsAdministrator, [..Permissions.Distinct()])));
         return AgentDto.FromStateData((AccountStateData)stateInfo.StateData);
     }

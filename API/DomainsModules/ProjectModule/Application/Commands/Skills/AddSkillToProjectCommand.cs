@@ -5,6 +5,7 @@ using EventSourcing.Shared.Models;
 using ProjectModule.Domain.Events;
 using ProjectModule.Domain.Models;
 using SkillsModule.Domain.Events;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace ProjectModule.Application.Commands;
 
@@ -32,7 +33,7 @@ public sealed class AddSkillToProjectCommand(
         var projectPayload = CreatePayload(
             executor,
             projectId,
-            Constants.StateMachineIds.Project,
+            StateMachineIds.Project,
             new ProjectSkillRelationAddedV2(
                 skillId,
                 UsedForReview,
@@ -48,7 +49,7 @@ public sealed class AddSkillToProjectCommand(
             CreatePayload(
                 executor,
                 skillId,
-                Constants.StateMachineIds.Skills,
+                StateMachineIds.Skills,
                 new SkillProjectRelationAddedV1(
                     projectId,
                     SessionId,

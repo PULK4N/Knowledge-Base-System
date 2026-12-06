@@ -5,6 +5,7 @@ using EventSourcing.Shared.Models;
 using IdentityModule.Application.DTOs;
 using IdentityModule.Domain;
 using IdentityModule.Domain.Events;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace IdentityModule.Application.Commands;
 
@@ -20,7 +21,7 @@ public sealed class SetAgentPermissionsCommand(StateMachineHandler handler) : Co
     protected override async Task<AgentDto> ExecuteInternal(Executor executor)
     {
         var stateInfo = await handler.ExecuteEvents(EventPayload.Create(executor.Id,
-            AggregateId.FromDatabaseGuid(AgentId), IdentityDefaults.StateMachineId,
+            AggregateId.FromDatabaseGuid(AgentId), StateMachineIds.Identity,
             new AgentPermissionsSetV1(IsAdministrator, [..Permissions.Distinct()])));
         return AgentDto.FromStateData((AccountStateData)stateInfo.StateData);
     }

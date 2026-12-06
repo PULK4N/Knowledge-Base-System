@@ -6,6 +6,7 @@ using ProjectModule.Application.Models;
 using ProjectModule.Domain;
 using ProjectModule.Domain.Events;
 using SkillsModule.Domain.Events;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace ProjectModule.Application.Commands;
 
@@ -25,7 +26,7 @@ public sealed class DeleteProjectCommand(
         var projectDeleted = CreatePayload(
             executor,
             projectAggregateId,
-            Constants.StateMachineIds.Project,
+            StateMachineIds.Project,
             new ProjectDeletedV2(
                 SessionId,
                 memoryAggregateId
@@ -44,7 +45,7 @@ public sealed class DeleteProjectCommand(
                         repositoryPath => CreatePayload(
                             executor,
                             RepositoryToProjectMapAggregateId,
-                            Constants.StateMachineIds.RepositoryToProjectMap,
+                            StateMachineIds.RepositoryToProjectMap,
                             new RepositoryToProjectMapRemovedV1(
                                 repositoryPath,
                                 projectAggregateId
@@ -56,7 +57,7 @@ public sealed class DeleteProjectCommand(
                             skillId => CreatePayload(
                                 executor,
                                 skillId,
-                                Constants.StateMachineIds.Skills,
+                                StateMachineIds.Skills,
                                 new SkillProjectRelationRemovedV1(
                                     projectAggregateId,
                                     SessionId,

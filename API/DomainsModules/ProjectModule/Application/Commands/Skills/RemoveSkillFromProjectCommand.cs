@@ -3,6 +3,7 @@ using EventSourcing.Core;
 using EventSourcing.Shared.Models;
 using ProjectModule.Domain.Events;
 using SkillsModule.Domain.Events;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace ProjectModule.Application.Commands;
 
@@ -23,7 +24,7 @@ public sealed class RemoveSkillFromProjectCommand(
         var projectPayload = CreatePayload(
             executor,
             projectId,
-            Constants.StateMachineIds.Project,
+            StateMachineIds.Project,
             new ProjectSkillRelationRemovedV1(
                 skillId,
                 SessionId,
@@ -36,7 +37,7 @@ public sealed class RemoveSkillFromProjectCommand(
             CreatePayload(
                 executor,
                 skillId,
-                Constants.StateMachineIds.Skills,
+                StateMachineIds.Skills,
                 new SkillProjectRelationRemovedV1(
                     projectId,
                     SessionId,

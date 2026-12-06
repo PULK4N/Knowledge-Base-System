@@ -5,6 +5,7 @@ using EventSourcing.Shared.Models;
 using ProjectModule.Application.Models;
 using ProjectModule.Domain;
 using ProjectModule.Domain.Events;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace ProjectModule.Application.Commands;
 
@@ -32,7 +33,7 @@ public sealed class AddRepositoryToProjectCommand(
         var repositoryAdded = CreatePayload(
             executor,
             projectAggregateId,
-            Constants.StateMachineIds.Project,
+            StateMachineIds.Project,
             new RepositoryAddedToProjectV2(
                 RepositoryPath,
                 SessionId,
@@ -48,7 +49,7 @@ public sealed class AddRepositoryToProjectCommand(
                     CreatePayload(
                         executor,
                         RepositoryToProjectMapAggregateId,
-                        Constants.StateMachineIds.RepositoryToProjectMap,
+                        StateMachineIds.RepositoryToProjectMap,
                         new RepositoryToProjectMapAddedV1(
                             RepositoryPath,
                             projectAggregateId

@@ -11,6 +11,7 @@ using IdentityModule.Domain.Events;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using UUIDNext;
+using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace IdentityModule.Application.Tests;
 
@@ -60,7 +61,7 @@ internal sealed class IdentityTestContext : IEventStoreWithOutbox
     {
         foreach (var eventData in events)
         {
-            var payload = EventPayload.Create(Executor.Id, accountId, IdentityDefaults.StateMachineId, eventData);
+            var payload = EventPayload.Create(Executor.Id, accountId, StateMachineIds.Identity, eventData);
             payload.EventExecutionInfo.OrderNumber =
                 (uint)_history.Count(value => value.EventExecutionInfo.AggregateId == accountId) + 1;
             _history.Add(payload);
