@@ -88,13 +88,13 @@ internal sealed class SandboxTestWorld
             ArgsSchema = """{"type":"object","properties":{"target":{"type":"string"}},"required":["target"]}""",
             Weight = ActionWeight.Heavy, TimeoutMinutes = 5, AutoCompact = autoCompact,
             ToolResponse = toolResponse, ResultMessage = resultMessage
-        }.Execute(Administrator);
+        }.WithUserOrigin().Execute(Administrator);
         world.SandboxId = ((SandboxAddedCommandResult)await new AddSandboxCommand(world.Handler)
         {
             ProjectId = world.ProjectId, AgentId = world.Agent.Id.Value, RepositoryPath = RepositoryPath
-        }.Execute(Administrator)).SandboxId;
+        }.WithUserOrigin().Execute(Administrator)).SandboxId;
         await new SetSandboxAutoCreateCommand(world.Handler) { ProjectId = world.ProjectId, Enabled = true }
-            .Execute(Administrator);
+            .WithUserOrigin().Execute(Administrator);
 
         return world;
     }

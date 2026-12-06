@@ -26,7 +26,15 @@ public sealed class ProjectMcpFunctionsTests
         "project_proposal_note_list",
         "project_proposal_note_add",
         "project_proposal_note_update",
-        "project_proposal_note_remove"
+        "project_proposal_note_remove",
+        "project_sandbox_get",
+        "project_sandbox_auto_create_set",
+        "project_host_action_add",
+        "project_host_action_update",
+        "project_host_action_remove",
+        "project_sandbox_add",
+        "project_sandbox_update",
+        "project_sandbox_remove"
     ];
 
     [Fact]
@@ -57,6 +65,20 @@ public sealed class ProjectMcpFunctionsTests
             );
         }
     }
+    [Theory]
+    [InlineData("project_host_action_add", new[] { "projectId", "name", "description", "luaScript", "permissionId" })]
+    [InlineData("project_host_action_update", new[] { "projectId", "actionId", "name", "description", "luaScript", "permissionId" })]
+    [InlineData("project_sandbox_add", new[] { "projectId", "agentId", "repositoryPath" })]
+    [InlineData("project_sandbox_auto_create_set", new[] { "projectId", "enabled" })]
+    public void Sandbox_tools_require_only_the_fields_without_defaults(string name, string[] required)
+    {
+        var function = ProjectMcpFunctions.Create().Single(function => function.Name == name);
+
+        Assert.Equal(
+            required,
+            function.JsonSchema.GetProperty("required").EnumerateArray().Select(element => element.GetString()));
+    }
+
     [Fact]
     public void Project_list_requires_no_arguments_and_get_by_name_requires_name()
     {

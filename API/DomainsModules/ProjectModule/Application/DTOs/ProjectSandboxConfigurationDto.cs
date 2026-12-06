@@ -39,7 +39,9 @@ public sealed record ProjectSandboxConfigurationDto(
     bool AutoCreateSandboxes,
     List<string> RepositoryPaths,
     List<HostActionDto> Actions,
-    List<SandboxDto> Sandboxes
+    List<SandboxDto> Sandboxes,
+    // The permissions an action can require; granting them stays with the administrator.
+    List<ProjectPermissionDto> Permissions
 )
 {
     public static ProjectSandboxConfigurationDto FromStateData(ProjectStateData project) =>
@@ -56,6 +58,10 @@ public sealed record ProjectSandboxConfigurationDto(
                 .OrderBy(sandbox => sandbox.RepositoryPath, StringComparer.Ordinal)
                 .ThenBy(sandbox => sandbox.Id.Value)
                 .Select(SandboxDto.FromModel)
+                .ToList(),
+            project.Permissions
+                .OrderBy(permission => permission.Value, StringComparer.Ordinal)
+                .Select(permission => new ProjectPermissionDto(permission.Key.Value, permission.Value))
                 .ToList()
         );
 }

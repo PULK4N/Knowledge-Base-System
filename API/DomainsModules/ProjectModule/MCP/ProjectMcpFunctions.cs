@@ -8,7 +8,8 @@ public static class ProjectMcpFunctions
     [
         .. ProjectPolicyMcpFunctions.Create(),
         .. ProjectSkillMcpFunctions.Create(),
-        .. ProjectProposalNoteMcpFunctions.Create()
+        .. ProjectProposalNoteMcpFunctions.Create(),
+        .. ProjectSandboxMcpFunctions.Create()
         // Repository policies are intentionally not an MCP tool. They are served
         // only over HTTP so that the plugin hook loads them for a known agent
         // family instead of an agent fetching them ad hoc.

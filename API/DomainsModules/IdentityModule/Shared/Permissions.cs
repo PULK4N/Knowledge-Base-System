@@ -20,6 +20,12 @@ public static class Permissions
     public static readonly Permission AttachmentsWrite = new("attachments.write");
     public static readonly Permission KnowledgeRead = new("knowledge.read");
 
+    /// <summary>
+    /// Reads and changes a project's host actions, sandboxes and auto-create switch. Host action scripts run
+    /// on the host, so never grant it to an agent that runs in a sandbox.
+    /// </summary>
+    public static readonly Permission SandboxWrite = new("sandbox.write");
+
     public static readonly IReadOnlyList<Permission> All =
     [
         MemoryRead, MemoryWrite,
@@ -28,6 +34,7 @@ public static class Permissions
         PoliciesRead, PoliciesSuggest, PoliciesWrite,
         ProjectsRead, ProjectsWrite,
         AttachmentsRead, AttachmentsWrite,
-        KnowledgeRead
+        KnowledgeRead,
+        SandboxWrite
     ];
 }

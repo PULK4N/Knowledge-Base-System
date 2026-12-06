@@ -37,6 +37,7 @@ public sealed class ProjectSandboxController(
     {
         command.ProjectId = projectId;
         command.Enabled = request.Enabled;
+        command.UseUserOrigin();
         await Execute(command);
         return NoContent();
     }
@@ -49,6 +50,7 @@ public sealed class ProjectSandboxController(
     )
     {
         Map(command, projectId, request);
+        command.UseUserOrigin();
         return Ok((HostActionAddedCommandResult)await Execute(command));
     }
 
@@ -62,6 +64,7 @@ public sealed class ProjectSandboxController(
     {
         Map(command, projectId, request);
         command.ActionId = actionId;
+        command.UseUserOrigin();
         await Execute(command);
         return NoContent();
     }
@@ -75,6 +78,7 @@ public sealed class ProjectSandboxController(
     {
         command.ProjectId = projectId;
         command.ActionId = actionId;
+        command.UseUserOrigin();
         await Execute(command);
         return NoContent();
     }
@@ -87,6 +91,7 @@ public sealed class ProjectSandboxController(
     )
     {
         Map(command, projectId, request);
+        command.UseUserOrigin();
         return Ok((SandboxAddedCommandResult)await Execute(command));
     }
 
@@ -100,6 +105,7 @@ public sealed class ProjectSandboxController(
     {
         Map(command, projectId, request);
         command.SandboxId = sandboxId;
+        command.UseUserOrigin();
         await Execute(command);
         return NoContent();
     }
@@ -113,6 +119,7 @@ public sealed class ProjectSandboxController(
     {
         command.ProjectId = projectId;
         command.SandboxId = sandboxId;
+        command.UseUserOrigin();
         await Execute(command);
         return NoContent();
     }

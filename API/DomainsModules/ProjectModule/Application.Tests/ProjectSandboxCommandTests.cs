@@ -25,19 +25,18 @@ public sealed partial class ProjectCommandTests
         var agentId = await CreateAgent(handler, "codex");
         var permission = await AddPermission(handler, projectId, "sandbox.build");
 
-        await new SetSandboxAutoCreateCommand(handler) { ProjectId = projectId.Value, Enabled = true }
-            .Execute(Administrator);
+        await ExecuteAsAdministrator(new SetSandboxAutoCreateCommand(handler) { ProjectId = projectId.Value, Enabled = true });
         var actionId = await AddAction(handler, projectId, "build", permission);
-        await new UpdateHostActionCommand(handler)
+        await ExecuteAsAdministrator(new UpdateHostActionCommand(handler)
         {
             ProjectId = projectId.Value, ActionId = actionId, Name = "build", PermissionId = permission,
             LuaScript = BuildLua, Weight = ActionWeight.Heavy, TimeoutMinutes = 2, TimeoutSeconds = 30,
             AutoCompact = true, ToolResponse = "{actionName} queued", ResultMessage = "{actionName} {status}"
-        }.Execute(Administrator);
-        var sandboxId = Assert.IsType<SandboxAddedCommandResult>(await new AddSandboxCommand(handler)
+        });
+        var sandboxId = Assert.IsType<SandboxAddedCommandResult>(await ExecuteAsAdministrator(new AddSandboxCommand(handler)
         {
             ProjectId = projectId.Value, AgentId = agentId.Value, AgentCli = AgentCli.Codex, RepositoryPath = " /repo/one "
-        }.Execute(Administrator)).SandboxId;
+        })).SandboxId;
 
         var configuration = await new GetProjectSandboxConfigurationQuery(CreateCalculator(), eventStore)
         {
@@ -65,8 +64,7 @@ public sealed partial class ProjectCommandTests
 
         Assert.Equal(TimeSpan.FromMinutes(30), ProjectState(eventStore, projectId).HostActions[new(actionId)].Timeout);
 
-        await new RemoveHostActionCommand(handler) { ProjectId = projectId.Value, ActionId = actionId }
-            .Execute(Administrator);
+        await ExecuteAsAdministrator(new RemoveHostActionCommand(handler) { ProjectId = projectId.Value, ActionId = actionId });
         Assert.Empty(ProjectState(eventStore, projectId).HostActions);
     }
 
@@ -86,10 +84,10 @@ public sealed partial class ProjectCommandTests
         var permission = await AddPermission(handler, projectId, "sandbox.build");
         var writeCount = eventStore.WriteCount;
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => new AddHostActionCommand(handler)
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => ExecuteAsAdministrator(new AddHostActionCommand(handler)
         {
             ProjectId = projectId.Value, Name = "build", PermissionId = permission, ArgsSchema = schema, LuaScript = lua
-        }.Execute(Administrator));
+        }));
 
         Assert.Contains(expected, error.Message);
         Assert.Equal(writeCount, eventStore.WriteCount);
@@ -102,10 +100,10 @@ public sealed partial class ProjectCommandTests
         var handler = CreateHandler(eventStore);
         var projectId = await CreateSandboxProject(handler, "No agent", "/repo/one");
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new AddSandboxCommand(handler)
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ExecuteAsAdministrator(new AddSandboxCommand(handler)
         {
             ProjectId = projectId.Value, AgentId = Guid.NewGuid(), RepositoryPath = "/repo/one"
-        }.Execute(Administrator));
+        }));
     }
 
     [Fact]
@@ -115,37 +113,88 @@ public sealed partial class ProjectCommandTests
         var handler = CreateHandler(eventStore);
         var projectId = await CreateSandboxProject(handler, "Sandbox edits", "/repo/one", "/repo/two");
         var agentId = await CreateAgent(handler, "codex");
-        var sandboxId = Assert.IsType<SandboxAddedCommandResult>(await new AddSandboxCommand(handler)
+        var sandboxId = Assert.IsType<SandboxAddedCommandResult>(await ExecuteAsAdministrator(new AddSandboxCommand(handler)
         {
             ProjectId = projectId.Value, AgentId = agentId.Value, RepositoryPath = "/repo/one"
-        }.Execute(Administrator)).SandboxId;
+        })).SandboxId;
 
-        await new UpdateSandboxCommand(handler)
+        await ExecuteAsAdministrator(new UpdateSandboxCommand(handler)
         {
             ProjectId = projectId.Value, SandboxId = sandboxId, AgentId = agentId.Value, RepositoryPath = "/repo/two"
-        }.Execute(Administrator);
+        });
         Assert.Equal("/repo/two", ProjectState(eventStore, projectId).Sandboxes[new(sandboxId)].RepositoryPath);
 
-        await new RemoveSandboxCommand(handler) { ProjectId = projectId.Value, SandboxId = sandboxId }
-            .Execute(Administrator);
+        await ExecuteAsAdministrator(new RemoveSandboxCommand(handler) { ProjectId = projectId.Value, SandboxId = sandboxId });
         Assert.Empty(ProjectState(eventStore, projectId).Sandboxes);
     }
 
-    [Fact]
-    public async Task SandboxConfigurationCommandsAndQuery_AreForTheAdministratorOnly()
+    [Theory]
+    [InlineData("projects.write", false)]
+    [InlineData("sandbox.write", true)]
+    public async Task SandboxConfigurationCommandsAndQuery_NeedSandboxWrite(string permission, bool authorized)
     {
         var agent = new Executor
         {
             Id = EventExecutor.FromDatabaseGuid(Guid.NewGuid()),
-            Permissions = [new Permission("projects.write")]
+            Permissions = [new Permission(permission)]
         };
+        List<Func<Executor, Task<bool>>> checks =
+        [
+            new SetSandboxAutoCreateCommand(null!) { ProjectId = Guid.NewGuid() }.IsAuthorized,
+            new AddHostActionCommand(null!) { ProjectId = Guid.NewGuid() }.IsAuthorized,
+            new UpdateHostActionCommand(null!) { ProjectId = Guid.NewGuid() }.IsAuthorized,
+            new RemoveHostActionCommand(null!) { ProjectId = Guid.NewGuid() }.IsAuthorized,
+            new AddSandboxCommand(null!) { ProjectId = Guid.NewGuid() }.IsAuthorized,
+            new UpdateSandboxCommand(null!) { ProjectId = Guid.NewGuid() }.IsAuthorized,
+            new RemoveSandboxCommand(null!) { ProjectId = Guid.NewGuid() }.IsAuthorized,
+            new GetProjectSandboxConfigurationQuery(null!, null!) { ProjectId = Guid.NewGuid() }.IsAuthorized
+        ];
 
-        Assert.False(await new SetSandboxAutoCreateCommand(null!) { ProjectId = Guid.NewGuid() }.IsAuthorized(agent));
-        Assert.False(await new AddHostActionCommand(null!) { ProjectId = Guid.NewGuid() }.IsAuthorized(agent));
-        Assert.False(await new AddSandboxCommand(null!) { ProjectId = Guid.NewGuid() }.IsAuthorized(agent));
-        Assert.False(await new GetProjectSandboxConfigurationQuery(null!, null!) { ProjectId = Guid.NewGuid() }
-            .IsAuthorized(agent));
-        Assert.True(await new AddHostActionCommand(null!) { ProjectId = Guid.NewGuid() }.IsAuthorized(Administrator));
+        foreach (var check in checks)
+        {
+            Assert.Equal(authorized, await check(agent));
+            Assert.True(await check(Administrator));
+        }
+    }
+
+    [Fact]
+    public async Task SandboxChangeFromAnAgent_NeedsItsSession()
+    {
+        var eventStore = new CapturingEventStoreWithOutbox();
+        var handler = CreateHandler(eventStore);
+        var projectId = await CreateSandboxProject(handler, "Sandbox session project", "/repo/one");
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new SetSandboxAutoCreateCommand(handler) { ProjectId = projectId.Value, Enabled = true }
+                .Execute(Administrator));
+
+        Assert.Equal("A session ID is required.", error.Message);
+        Assert.False(ProjectState(eventStore, projectId).AutoCreateSandboxes);
+    }
+
+    [Fact]
+    public async Task SandboxConfiguration_ListsTheProjectPermissions()
+    {
+        var eventStore = new CapturingEventStoreWithOutbox();
+        var handler = CreateHandler(eventStore);
+        var projectId = await CreateSandboxProject(handler, "Sandbox permissions project", "/repo/one");
+        var build = await AddPermission(handler, projectId, "build.run");
+        var commit = await AddPermission(handler, projectId, "commit.run");
+
+        var configuration = await new GetProjectSandboxConfigurationQuery(CreateCalculator(), eventStore)
+        {
+            ProjectId = projectId.Value
+        }.Execute(Administrator);
+
+        Assert.Equal(
+            [(build, "build.run"), (commit, "commit.run")],
+            configuration!.Permissions.Select(permission => (permission.Id, permission.Key)));
+    }
+
+    private static Task<object> ExecuteAsAdministrator(ProjectCommand command)
+    {
+        command.UseUserOrigin();
+        return command.Execute(Administrator);
     }
 
     private static async Task<AggregateId> CreateSandboxProject(
@@ -172,8 +221,8 @@ public sealed partial class ProjectCommandTests
         string name,
         Guid permissionId
     ) =>
-        Assert.IsType<HostActionAddedCommandResult>(await new AddHostActionCommand(handler)
+        Assert.IsType<HostActionAddedCommandResult>(await ExecuteAsAdministrator(new AddHostActionCommand(handler)
         {
             ProjectId = projectId.Value, Name = name, PermissionId = permissionId, LuaScript = BuildLua
-        }.Execute(Administrator)).ActionId;
+        })).ActionId;
 }
