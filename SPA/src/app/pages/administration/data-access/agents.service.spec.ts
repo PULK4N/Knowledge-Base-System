@@ -137,4 +137,18 @@ describe('AgentsService', () => {
 
     await expect(resultPromise).resolves.toBe('secret-key');
   });
+  it('deletes an agent and drops it from the cached list', async () => {
+    const agentsPromise = firstValueFrom(service.watchAll());
+    http.expectOne('/api/agents').flush([codex, claude]);
+    await agentsPromise;
+
+    const deleted = firstValueFrom(service.delete(codex.id), { defaultValue: undefined });
+    const request = http.expectOne(`/api/agents/${codex.id}`);
+
+    expect(request.request.method).toBe('DELETE');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await deleted;
+
+    await expect(firstValueFrom(service.watchAll())).resolves.toEqual([claude]);
+  });
 });
