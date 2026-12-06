@@ -1,15 +1,24 @@
 """Sandbox agents on this host.
 
     python scripts/sandbox.py runner [--once]
+    python scripts/sandbox.py create --agent-id <id> --repository <path>
 
 The runner runs the host actions sandbox agents request through the Knowledge Base. It polls the
 KB for open requests in the project repositories that exist on this machine, claims them, runs
 each request's script in its repository folder, and reports how it ended. One action runs at a
 time per repository folder, and one Heavy action at a time on the whole host.
 
+The runner also keeps one container per sandbox of every project with auto-create on, for
+repositories on this machine: it creates missing ones, recreates changed ones and removes
+containers whose sandbox is gone. `create` starts a one-off container the runner leaves alone.
+
 Configuration is read from ~/.kb-sandbox/config.json (KB_SANDBOX_HOME moves ~/.kb-sandbox):
 
     { "kbUrl": "http://localhost:5231", "runnerApiKey": "<session key of an administrator agent>" }
+
+Optional: "containerKbUrl" (how containers reach the KB; default kbUrl with localhost replaced by
+host.docker.internal) and "image" (default kb-sandbox-codex, built from
+integrations/sandbox/Dockerfile).
 
 The log is ~/.kb-sandbox/logs/runner.log, rotated daily and kept for 7 days. Runs on Windows and
 Linux.
@@ -17,6 +26,7 @@ Linux.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import logging
 import logging.handlers
@@ -29,11 +39,18 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 POLL_SECONDS = 2.0
+SYNC_SECONDS = 30.0
+DEFAULT_IMAGE = "kb-sandbox-codex"
+LABEL_ID = "kb-sandbox.id"
+LABEL_HASH = "kb-sandbox.hash"
+LABEL_MANAGED = "kb-sandbox.managed"
+CONTAINER_HOME = "/home/sandbox"
 PROJECT_REFRESH_SECONDS = 60.0
 HEAVY = "Heavy"
 REQUESTED = "Requested"
@@ -57,6 +74,8 @@ def sandbox_home() -> Path:
 class Config:
     kb_url: str
     runner_api_key: str
+    container_kb_url: str = ""
+    image: str = DEFAULT_IMAGE
 
     @staticmethod
     def load(path: Path) -> "Config":
@@ -74,7 +93,9 @@ class Config:
         key = str(data.get("runnerApiKey") or "").strip()
         if not key:
             raise ConfigError(f"{path} has no runnerApiKey.")
-        return Config(kb_url, key)
+        container_url = str(data.get("containerKbUrl") or "").rstrip("/") or (
+            kb_url.replace("://localhost", "://host.docker.internal").replace("://127.0.0.1", "://host.docker.internal"))
+        return Config(kb_url, key, container_url, str(data.get("image") or DEFAULT_IMAGE))
 
 
 class KbError(Exception):
@@ -99,6 +120,12 @@ class KbClient:
             if page >= int(result.get("totalPages", 1)):
                 return paths
             page += 1
+
+    def runner_sandboxes(self) -> List[Dict[str, Any]]:
+        return self._request("GET", "/api/sandbox/runner/sandboxes") or []
+
+    def session_key(self, agent_id: str) -> str:
+        return str(self._request("POST", f"/api/agents/{agent_id}/session-keys", {})["sessionKey"])
 
     def open_requests(self, repository_paths: List[str]) -> List[Dict[str, Any]]:
         if not repository_paths:
@@ -411,6 +438,117 @@ class Runner:
         return Path(str(request["repositoryPath"])) / str(request["outputFolder"])
 
 
+class DockerError(Exception):
+    pass
+
+
+def docker(arguments: List[str]) -> str:
+    completed = subprocess.run(["docker", *arguments], capture_output=True, text=True, check=False)
+    if completed.returncode != 0:
+        raise DockerError(f"docker {' '.join(arguments[:2])} failed: {completed.stderr.strip()}")
+    return completed.stdout
+
+
+def container_name(sandbox_id: str) -> str:
+    return f"kb-sandbox-{sandbox_id}"
+
+
+@dataclass
+class ContainerSync:
+    """Keeps one container per sandbox; only containers labelled as managed are ever removed."""
+
+    client: Any
+    config: Config
+    home: Path
+    run_docker: Callable[[List[str]], str] = docker
+    path_exists: Callable[[str], bool] = os.path.isdir
+    codex_home: Path = field(default_factory=lambda: Path.home() / ".codex")
+
+    def sync(self) -> None:
+        image_id = self.run_docker(["image", "inspect", "--format", "{{.Id}}", self.config.image]).strip()
+        wanted = {
+            str(sandbox["sandboxId"]): sandbox
+            for sandbox in self.client.runner_sandboxes()
+            if sandbox.get("agentCli", "Codex") == "Codex" and self.path_exists(str(sandbox["repositoryPath"]))
+        }
+        existing = self._managed_containers()
+
+        for sandbox_id, (name, current_hash) in existing.items():
+            sandbox = wanted.get(sandbox_id)
+            if sandbox is not None and current_hash == definition_hash(sandbox, image_id):
+                wanted.pop(sandbox_id)
+                continue
+            LOGGER.info("Removing container %s (%s).", name, "sandbox removed" if sandbox is None else "changed")
+            self.run_docker(["rm", "-f", name])
+
+        for sandbox_id, sandbox in wanted.items():
+            try:
+                self.create(sandbox, image_id, managed=True)
+            except (DockerError, KbError, OSError) as error:
+                LOGGER.warning("Could not create the container of sandbox %s: %s", sandbox_id, error)
+
+    def create(self, sandbox: Dict[str, Any], image_id: str, managed: bool) -> str:
+        sandbox_id = str(sandbox["sandboxId"])
+        name = container_name(sandbox_id)
+        auth = self.codex_home / "auth.json"
+        if not auth.is_file():
+            raise OSError(f"{auth} does not exist; log in to Codex on this host first.")
+
+        logs = (self.home / "logs" / name).resolve()
+        logs.mkdir(parents=True, exist_ok=True)
+        # The Codex login is copied, not mounted, so the agent cannot change the host's login.
+        # Codex refreshes its tokens in this copy, which survives container restarts.
+        codex = (self.home / "codex" / name).resolve()
+        codex.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(auth, codex / "auth.json")
+        key = self.client.session_key(str(sandbox["agentId"]))
+        arguments = [
+            "create", "--name", name, "--restart", "unless-stopped",
+            "--label", f"{LABEL_ID}={sandbox_id}",
+            "--label", f"{LABEL_HASH}={definition_hash(sandbox, image_id)}",
+            "--label", f"{LABEL_MANAGED}={'true' if managed else 'false'}",
+            "-v", f"{sandbox['repositoryPath']}:/workspace",
+            "-v", "/workspace/.git",
+            "-v", f"{logs}:/logs",
+            "-v", f"{codex}:{CONTAINER_HOME}/.codex",
+            "-e", f"KB_URL={self.config.container_kb_url}",
+            "-e", f"KB_API_KEY={key}",
+            "-e", f"KB_PROJECT_ID={sandbox.get('projectId', '')}",
+            "-e", f"KB_REPOSITORY_PATH={sandbox['repositoryPath']}",
+        ]
+        if os.name != "nt":
+            # Files the agent writes in the repository belong to the host user, and the container
+            # reaches the host's KB the way Docker Desktop does on other systems.
+            arguments += ["--user", f"{os.getuid()}:{os.getgid()}", "--add-host", "host.docker.internal:host-gateway"]
+        self.run_docker(arguments + [self.config.image])
+        self.run_docker(["start", name])
+        LOGGER.info("Started container %s for %s.", name, sandbox["repositoryPath"])
+        return name
+
+    def _managed_containers(self) -> Dict[str, tuple]:
+        listed = self.run_docker([
+            "ps", "-a", "--filter", f"label={LABEL_MANAGED}=true",
+            "--format", '{{.Names}}\t{{.Label "%s"}}\t{{.Label "%s"}}' % (LABEL_ID, LABEL_HASH),
+        ])
+        containers = {}
+        for line in listed.splitlines():
+            parts = line.split("\t")
+            if len(parts) == 3:
+                containers[parts[1]] = (parts[0], parts[2])
+        return containers
+
+
+def definition_hash(sandbox: Dict[str, Any], image_id: str) -> str:
+    """Changes when anything the container is created from changes, including the image."""
+    definition = json.dumps({
+        "agentId": str(sandbox["agentId"]),
+        "agentCli": sandbox.get("agentCli", "Codex"),
+        "repositoryPath": str(sandbox["repositoryPath"]),
+        "image": image_id,
+    }, sort_keys=True)
+    return hashlib.sha256(definition.encode("utf-8")).hexdigest()[:16]
+
+
 def configure_logging(home: Path) -> None:
     logs = home / "logs"
     logs.mkdir(parents=True, exist_ok=True)
@@ -424,10 +562,13 @@ def configure_logging(home: Path) -> None:
     LOGGER.setLevel(logging.INFO)
 
 
-def run_runner(config: Config, once: bool) -> int:
-    runner = Runner(KbClient(config.kb_url, config.runner_api_key))
+def run_runner(config: Config, home: Path, once: bool) -> int:
+    client = KbClient(config.kb_url, config.runner_api_key)
+    runner = Runner(client)
+    containers = ContainerSync(client, config, home)
     LOGGER.info("Runner started against %s.", config.kb_url)
     recovered = False
+    synced_at: Optional[float] = None
     try:
         while True:
             try:
@@ -435,7 +576,10 @@ def run_runner(config: Config, once: bool) -> int:
                     runner.recover()
                     recovered = True
                 runner.tick()
-            except KbError as error:
+                if synced_at is None or time.monotonic() - synced_at >= SYNC_SECONDS:
+                    synced_at = time.monotonic()
+                    containers.sync()
+            except (KbError, DockerError) as error:
                 LOGGER.warning("%s", error)
             if once and not runner.running:
                 return 0
@@ -452,6 +596,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     runner = commands.add_parser("runner", help="Run requested host actions until stopped.")
     runner.add_argument("--once", action="store_true", help="Stop once nothing is running.")
     runner.add_argument("--config", type=Path, help="Config file; default ~/.kb-sandbox/config.json.")
+    create = commands.add_parser("create", help="Start a one-off sandbox container the runner leaves alone.")
+    create.add_argument("--agent-id", required=True, help="The agent account the container runs as.")
+    create.add_argument("--repository", required=True, help="The repository folder to mount at /workspace.")
+    create.add_argument("--project-id", default="", help="The project, passed to the container.")
+    create.add_argument("--config", type=Path, help="Config file; default ~/.kb-sandbox/config.json.")
     arguments = parser.parse_args(argv)
 
     home = sandbox_home()
@@ -462,7 +611,21 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1
 
     configure_logging(home)
-    return run_runner(config, arguments.once)
+    if arguments.command == "create":
+        sync = ContainerSync(KbClient(config.kb_url, config.runner_api_key), config, home)
+        repository = os.path.abspath(arguments.repository)
+        sandbox = {
+            "sandboxId": f"oneoff-{uuid.uuid4().hex[:8]}", "agentId": arguments.agent_id,
+            "projectId": arguments.project_id, "repositoryPath": repository,
+        }
+        try:
+            image_id = docker(["image", "inspect", "--format", "{{.Id}}", config.image]).strip()
+            print(sync.create(sandbox, image_id, managed=False))
+        except (DockerError, KbError, OSError) as error:
+            print(error, file=sys.stderr)
+            return 1
+        return 0
+    return run_runner(config, home, arguments.once)
 
 
 if __name__ == "__main__":

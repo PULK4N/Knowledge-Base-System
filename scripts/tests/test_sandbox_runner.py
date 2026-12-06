@@ -262,5 +262,136 @@ class ConfigTests(unittest.TestCase):
             self.assertEqual("http://localhost:5231", sandbox.Config.load(path).kb_url)
 
 
+class FakeDocker:
+    """Containers by name with their labels; records every docker command."""
+
+    def __init__(self) -> None:
+        self.containers: Dict[str, Dict[str, str]] = {}
+        self.commands: List[List[str]] = []
+
+    def __call__(self, arguments: List[str]) -> str:
+        self.commands.append(arguments)
+        verb = arguments[0]
+        if verb == "image":
+            return "sha256:image\n"
+        if verb == "ps":
+            return "".join(
+                f"{name}\t{labels.get(sandbox.LABEL_ID, '')}\t{labels.get(sandbox.LABEL_HASH, '')}\n"
+                for name, labels in self.containers.items() if labels.get(sandbox.LABEL_MANAGED) == "true")
+        if verb == "create":
+            name = arguments[arguments.index("--name") + 1]
+            labels = dict(
+                arguments[index + 1].split("=", 1)
+                for index, value in enumerate(arguments) if value == "--label")
+            self.containers[name] = labels
+        if verb == "rm":
+            self.containers.pop(arguments[-1], None)
+        return ""
+
+    def verbs(self) -> List[str]:
+        return [command[0] for command in self.commands if command[0] not in ("image", "ps")]
+
+
+class FakeSandboxKb:
+    def __init__(self) -> None:
+        self.sandboxes: List[Dict[str, Any]] = []
+        self.keys: List[str] = []
+
+    def runner_sandboxes(self) -> List[Dict[str, Any]]:
+        return self.sandboxes
+
+    def session_key(self, agent_id: str) -> str:
+        self.keys.append(agent_id)
+        return f"key-{agent_id}"
+
+
+class ContainerSyncTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._temp = tempfile.TemporaryDirectory()
+        root = Path(self._temp.name)
+        self.repo = root / "repo"
+        self.repo.mkdir()
+        codex = root / "codex"
+        codex.mkdir()
+        (codex / "auth.json").write_text("{}")
+        self.docker = FakeDocker()
+        self.kb = FakeSandboxKb()
+        config = sandbox.Config("http://localhost:5231", "runner", "http://host.docker.internal:5231")
+        self.sync = sandbox.ContainerSync(
+            self.kb, config, root / "home", run_docker=self.docker, codex_home=codex)
+
+    def tearDown(self) -> None:
+        self._temp.cleanup()
+
+    def add_sandbox(self, sandbox_id: str = "s1", agent_id: str = "a1", path: Optional[str] = None) -> Dict[str, Any]:
+        entry = {"projectId": "p1", "sandboxId": sandbox_id, "agentId": agent_id, "agentCli": "Codex",
+                 "repositoryPath": path or str(self.repo)}
+        self.kb.sandboxes.append(entry)
+        return entry
+
+    def test_a_missing_container_is_created_with_the_repository_key_and_login(self) -> None:
+        self.add_sandbox()
+
+        self.sync.sync()
+
+        self.assertEqual(["create", "start"], self.docker.verbs())
+        create = self.docker.commands[2]
+        self.assertIn(f"{self.repo}:/workspace", create)
+        self.assertIn("/workspace/.git", create)
+        self.assertIn("KB_API_KEY=key-a1", create)
+        self.assertIn(f"KB_REPOSITORY_PATH={self.repo}", create)
+        self.assertIn("KB_URL=http://host.docker.internal:5231", create)
+        codex = Path(self._temp.name) / "home" / "codex" / "kb-sandbox-s1"
+        self.assertIn(f"{codex.resolve()}:/home/sandbox/.codex", create)
+        self.assertEqual("{}", (codex / "auth.json").read_text())
+
+    def test_an_unchanged_container_is_left_running(self) -> None:
+        self.add_sandbox()
+        self.sync.sync()
+        self.docker.commands.clear()
+
+        self.sync.sync()
+
+        self.assertEqual([], self.docker.verbs())
+        self.assertEqual(["a1"], self.kb.keys)
+
+    def test_a_changed_sandbox_is_recreated_and_a_removed_one_is_removed(self) -> None:
+        changed = self.add_sandbox()
+        self.add_sandbox("s2", "a2")
+        self.sync.sync()
+        self.docker.commands.clear()
+
+        changed["agentId"] = "a3"
+        self.kb.sandboxes.pop()
+        self.sync.sync()
+
+        self.assertEqual(["rm", "rm", "create", "start"], self.docker.verbs())
+        self.assertEqual({"kb-sandbox-s1"}, set(self.docker.containers))
+
+    def test_repositories_not_on_this_host_and_one_off_containers_are_left_alone(self) -> None:
+        self.add_sandbox(path=str(Path(self._temp.name) / "elsewhere"))
+        self.docker.containers["kb-sandbox-oneoff"] = {sandbox.LABEL_ID: "oneoff", sandbox.LABEL_MANAGED: "false"}
+
+        self.sync.sync()
+
+        self.assertEqual([], self.docker.verbs())
+        self.assertIn("kb-sandbox-oneoff", self.docker.containers)
+
+    def test_without_a_codex_login_nothing_is_created(self) -> None:
+        self.add_sandbox()
+        (self.sync.codex_home / "auth.json").unlink()
+
+        self.sync.sync()
+
+        self.assertEqual([], self.docker.verbs())
+        self.assertEqual([], self.kb.keys)
+
+    def test_containers_reach_the_kb_through_the_docker_host(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "config.json"
+            path.write_text('{"runnerApiKey": "key"}')
+            self.assertEqual("http://host.docker.internal:5231", sandbox.Config.load(path).container_kb_url)
+
+
 if __name__ == "__main__":
     unittest.main()

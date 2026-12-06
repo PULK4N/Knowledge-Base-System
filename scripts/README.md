@@ -129,3 +129,27 @@ Each run writes `<repo>/.sandbox/<actionName>_<requestId>/output.log`, plus any 
 puts in `$SANDBOX_OUTPUT_DIR`. `.sandbox/` is added to the repository's `.git/info/exclude`. The
 runner's own log is `~/.kb-sandbox/logs/runner.log`, kept for 7 days. `KB_SANDBOX_HOME` moves
 `~/.kb-sandbox`.
+
+### Sandbox containers
+
+The runner also keeps one container per sandbox of every project with **Auto-create sandboxes**
+on, for repositories on this machine. Every 30 seconds it creates missing containers, recreates
+those whose agent, repository or image changed, and removes those whose sandbox is gone.
+
+Build the image first, from the repository root:
+
+```bash
+docker build -f integrations/sandbox/Dockerfile -t kb-sandbox-codex .
+```
+
+Each container:
+
+- mounts the repository at `/workspace`, with `.git` hidden behind an empty volume;
+- runs as the host user, so files it writes belong to you;
+- gets a new session key of its agent, and a copy of `~/.codex/auth.json` in
+  `~/.kb-sandbox/codex/<container>/` (log in to Codex on the host first);
+- writes `supervisor.log` to `~/.kb-sandbox/logs/<container>/`.
+
+`python scripts/sandbox.py create --agent-id <id> --repository <path>` starts a one-off container
+the runner never removes. Optional config keys: `containerKbUrl` (default: `kbUrl` with `localhost`
+replaced by `host.docker.internal`) and `image` (default `kb-sandbox-codex`).
