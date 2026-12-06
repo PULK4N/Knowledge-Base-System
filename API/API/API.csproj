@@ -48,6 +48,10 @@
     <ProjectReference Include="../DomainsModules/ProjectModule/Application/Application.csproj" />
     <ProjectReference Include="../DomainsModules/ProjectModule/Domain/Domain.csproj" />
     <ProjectReference Include="../DomainsModules/ProjectModule/MCP/MCP.csproj" />
+    <ProjectReference Include="../DomainsModules/SandboxModule/API/API.csproj" />
+    <ProjectReference Include="../DomainsModules/SandboxModule/Application/Application.csproj" />
+    <ProjectReference Include="../DomainsModules/SandboxModule/Domain/Domain.csproj" />
+    <ProjectReference Include="../DomainsModules/SandboxModule/MCP/MCP.csproj" />
     <ProjectReference Include="../DomainsModules/SkillsModule/API/API.csproj" />
     <ProjectReference Include="../DomainsModules/SkillsModule/Application/Application.csproj" />
     <ProjectReference Include="../DomainsModules/SkillsModule/Domain/Domain.csproj" />
