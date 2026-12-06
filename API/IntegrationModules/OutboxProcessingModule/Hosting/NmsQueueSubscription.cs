@@ -64,6 +64,16 @@ public sealed class NmsQueueSubscription(
     public Task Redeliver(CancellationToken cancellationToken) =>
         _session.RollbackAsync();
 
+    public Task Send(string queueName, string body, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        using var producer = _session.CreateProducer(_session.GetQueue(queueName));
+        producer.DeliveryMode = MsgDeliveryMode.Persistent;
+        producer.Send(_session.CreateTextMessage(body));
+        return Task.CompletedTask;
+    }
+
     public void Dispose()
     {
         _consumer.Dispose();

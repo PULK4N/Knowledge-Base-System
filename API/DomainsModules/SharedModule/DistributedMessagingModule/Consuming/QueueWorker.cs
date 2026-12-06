@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using SharedModule.DistributedMessaging.Publishing;
 using SharedModule.DistributedMessaging.Queues;
 
 namespace SharedModule.DistributedMessaging.Consuming;
@@ -63,6 +64,10 @@ public sealed class QueueWorker(
             {
                 await using var scope = _scopes.CreateAsyncScope();
                 await Resolve(scope.ServiceProvider).Handle(body, stoppingToken);
+
+                // Sent in the delivery's transaction: they leave only when it is acknowledged.
+                foreach (var message in scope.ServiceProvider.GetService<IDeliveryOutbox>()?.Messages ?? [])
+                    await subscription.Send(message.QueueName, message.Body, stoppingToken);
 
                 await subscription.Acknowledge(stoppingToken);
             }

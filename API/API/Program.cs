@@ -161,13 +161,7 @@ var provisionedQueues = new ProvisionedQueueProvider(
     new YamlStateMachineDefinitionProvider(builder.Configuration)
 ).GetAll();
 
-// Hook deliveries have no handler yet, so only the projection queues are
-// consumed. Their messages still publish and wait in the broker.
-builder.Services.AddStateMachineConsumers(
-    provisionedQueues
-        .Where(queue => queue.Role == DeliveryRole.Projections)
-        .ToList()
-);
+builder.Services.AddStateMachineConsumers(provisionedQueues);
 builder.Services
     .AddMcpServer()
     .WithHttpTransport()

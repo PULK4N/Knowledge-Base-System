@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using SharedModule.DistributedMessaging.Consuming;
+using SharedModule.DistributedMessaging.Publishing;
 using SharedModule.DistributedMessaging.Queues;
 
 namespace OutboxProcessingModule.Tests;
@@ -47,11 +48,39 @@ public sealed class QueueWorkerTests
         Assert.Empty(handler.Bodies);
     }
 
+    [Fact]
+    public async Task MessagesAHandlerQueuesAreSentBeforeTheDeliveryIsAcknowledged()
+    {
+        var handler = new CountingHandler(DeliveryRole.Projections, sends: "agent.queue");
+        var subscription = new FakeSubscription([ "first" ]);
+
+        await Run(subscription, handler);
+
+        Assert.Equal([ ("agent.queue", "first") ], subscription.Sent);
+        Assert.Equal([ "send", "ack" ], subscription.Calls);
+    }
+
+    [Fact]
+    public async Task AFailedDeliverySendsNothing()
+    {
+        var handler = new CountingHandler(DeliveryRole.Projections, throws: true, sends: "agent.queue");
+        var subscription = new FakeSubscription([ "first" ]);
+
+        await Run(subscription, handler);
+
+        Assert.Empty(subscription.Sent);
+    }
+
     private static async Task Run(
         FakeSubscription subscription, CountingHandler handler)
     {
         var services = new ServiceCollection();
-        services.AddScoped<IDeliveryHandler>(_ => handler);
+        services.AddScoped<IDeliveryOutbox, DeliveryOutbox>();
+        services.AddScoped<IDeliveryHandler>(provider =>
+        {
+            handler.Outbox = provider.GetRequiredService<IDeliveryOutbox>();
+            return handler;
+        });
 
         await using var provider = services.BuildServiceProvider();
 
@@ -74,15 +103,20 @@ public sealed class QueueWorkerTests
     }
 }
 
-internal sealed class CountingHandler(DeliveryRole role, bool throws = false)
+internal sealed class CountingHandler(DeliveryRole role, bool throws = false, string? sends = null)
     : IDeliveryHandler
 {
     public List<string> Bodies { get; } = [ ];
+
+    public IDeliveryOutbox? Outbox { get; set; }
 
     public DeliveryRole Role => role;
 
     public Task Handle(string body, CancellationToken cancellationToken)
     {
+        if (sends is not null)
+            Outbox!.Send(sends, body);
+
         if (throws)
             throw new InvalidOperationException("The projector failed.");
 
@@ -128,8 +162,11 @@ internal sealed class FakeSubscription(List<string> bodies) : IQueueSubscription
         return null;
     }
 
+    public List<string> Calls { get; } = [ ];
+
     public Task Acknowledge(CancellationToken cancellationToken)
     {
+        Calls.Add("ack");
         Acknowledged++;
         return Task.CompletedTask;
     }
@@ -137,6 +174,16 @@ internal sealed class FakeSubscription(List<string> bodies) : IQueueSubscription
     public Task Redeliver(CancellationToken cancellationToken)
     {
         Redelivered++;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Sent in the open transaction, in order; kept only when it is acknowledged.</summary>
+    public List<(string Queue, string Body)> Sent { get; } = [ ];
+
+    public Task Send(string queueName, string body, CancellationToken cancellationToken)
+    {
+        Calls.Add("send");
+        Sent.Add((queueName, body));
         return Task.CompletedTask;
     }
 
