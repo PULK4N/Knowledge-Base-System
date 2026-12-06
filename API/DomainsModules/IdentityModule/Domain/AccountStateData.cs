@@ -1,4 +1,5 @@
 using EventSourcing.Shared.Models;
+using ProjectModule.Shared;
 
 namespace IdentityModule.Domain;
 
@@ -17,4 +18,7 @@ public sealed class AccountStateData(AggregateId id) : ISharedStateData
     public string PasswordHash { get; set; } = string.Empty;
     public bool IsAdministrator { get; set; }
     public List<string> Permissions { get; set; } = [];
+
+    /// <summary>Project ID to the agent's permissions there; each project holds the same grants.</summary>
+    public Dictionary<AggregateId, HashSet<ProjectPermissionId>> ProjectPermissions { get; set; } = [];
 }

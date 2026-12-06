@@ -23,4 +23,18 @@ public class ProjectStateData(AggregateId id) : ISharedStateData
     public Dictionary<ReviewLevel, ReviewModel> ReviewLevelModels { get; set; } = [];
 
     public Dictionary<ProposalNoteId, ProposalNote> ProposalNotes { get; } = [];
+
+    /// <summary>The project's own permissions: ID used in code, key shown in the UI.</summary>
+    public Dictionary<ProjectPermissionId, string> Permissions { get; } = [];
+
+    /// <summary>
+    /// Agent account ID to its granted permissions. The agent's account keeps the same grants,
+    /// so deleting either side can clean up the other.
+    /// </summary>
+    public Dictionary<AggregateId, HashSet<ProjectPermissionId>> UserPermissions { get; } = [];
+
+    /// <remarks>The administrator is never stored; callers pass it through on the executor.</remarks>
+    public bool HasPermission(AggregateId userId, ProjectPermissionId permissionId) =>
+        UserPermissions.TryGetValue(userId, out var permissionIds)
+        && permissionIds.Contains(permissionId);
 }
