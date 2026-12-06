@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import shutil
 import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 import urllib.error
 import uuid
 from pathlib import Path
@@ -248,6 +250,57 @@ class KbClientTests(unittest.TestCase):
 
 
 class ConfigTests(unittest.TestCase):
+    def test_a_missing_config_is_created_and_the_runner_waits_for_a_working_key(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "home" / "config.json"
+            said: List[str] = []
+            problems = iter(["runnerApiKey is not the key of an administrator agent.", None])
+
+            def fill_key(_: float) -> None:
+                path.write_text('{"kbUrl": "http://kb", "runnerApiKey": "key"}')
+
+            config = sandbox.wait_for_config(
+                path, check=lambda config: next(problems), sleep=fill_key, say=said.append)
+
+            self.assertEqual("key", config.runner_api_key)
+            self.assertIn("Created", said[0])
+            self.assertIn("has no runnerApiKey", said[1])
+            self.assertIn("not the key of an administrator", said[2])
+            if os.name != "nt":
+                self.assertEqual(0o600, path.stat().st_mode & 0o777)
+                self.assertEqual(0o700, path.parent.stat().st_mode & 0o777)
+
+    def test_a_working_config_is_used_at_once(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "config.json"
+            path.write_text('{"runnerApiKey": "key"}')
+            said: List[str] = []
+
+            config = sandbox.wait_for_config(path, check=lambda config: None, sleep=self.fail, say=said.append)
+
+            self.assertEqual(("http://localhost:5231", "key"), (config.kb_url, config.runner_api_key))
+            self.assertEqual([], said)
+
+    def test_the_same_problem_is_reported_once(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "config.json"
+            path.write_text('{"runnerApiKey": "wrong"}')
+            said: List[str] = []
+            answers = iter(["The KB does not accept runnerApiKey."] * 3 + [None])
+
+            sandbox.wait_for_config(path, check=lambda config: next(answers), sleep=lambda _: None, say=said.append)
+
+            self.assertEqual(1, len(said))
+
+    def test_key_problems_name_the_reason(self) -> None:
+        config = sandbox.Config("http://kb", "key")
+        for status, expected in ((401, "does not accept"), (403, "administrator"), (None, "cannot be reached")):
+            with self.subTest(status=status):
+                failing = MagicMock()
+                failing.return_value.runner_sandboxes.side_effect = sandbox.KbError("failed", status)
+                with unittest.mock.patch.object(sandbox, "KbClient", failing):
+                    self.assertIn(expected, sandbox.key_problem(config))
+
     def test_a_config_without_a_key_is_refused(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "config.json"

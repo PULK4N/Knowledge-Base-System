@@ -98,8 +98,64 @@ class Config:
         return Config(kb_url, key, container_url, str(data.get("image") or DEFAULT_IMAGE))
 
 
+CONFIG_TEMPLATE = {"kbUrl": "http://localhost:5231", "runnerApiKey": ""}
+CONFIG_CHECK_SECONDS = 5.0
+
+
+def create_config_template(path: Path) -> None:
+    """Writes a config with an empty key that only the current user can read."""
+    if not path.parent.exists():
+        path.parent.mkdir(parents=True)
+        if os.name != "nt":
+            os.chmod(path.parent, 0o700)
+    path.write_text(json.dumps(CONFIG_TEMPLATE, indent=2) + "\n", encoding="utf-8")
+    if os.name != "nt":
+        os.chmod(path, 0o600)
+
+
+def key_problem(config: Config) -> Optional[str]:
+    """Why the runner cannot work with this config's key, or None when it can."""
+    try:
+        KbClient(config.kb_url, config.runner_api_key).runner_sandboxes()
+    except KbError as error:
+        if error.status == 401:
+            return "The KB does not accept runnerApiKey."
+        if error.status == 403:
+            return "runnerApiKey is not the key of an administrator agent."
+        return f"The KB cannot be reached: {error}"
+    return None
+
+
+def wait_for_config(
+    path: Path,
+    check: Callable[[Config], Optional[str]] = key_problem,
+    sleep: Callable[[float], None] = time.sleep,
+    say: Callable[[str], None] = lambda text: print(text, file=sys.stderr, flush=True),
+) -> Config:
+    """Creates the config when it is missing, then waits until it holds a working administrator key."""
+    if not path.exists():
+        create_config_template(path)
+        say(f"Created {path}. Put the key of an administrator agent in runnerApiKey "
+            "(Administration > Users, generate a key); the runner starts once the key works.")
+    reported = None
+    while True:
+        try:
+            config = Config.load(path)
+            problem = check(config)
+        except ConfigError as error:
+            problem = str(error)
+        if problem is None:
+            return config
+        if problem != reported:
+            say(f"{problem} Waiting for {path} to be fixed (Ctrl+C stops).")
+            reported = problem
+        sleep(CONFIG_CHECK_SECONDS)
+
+
 class KbError(Exception):
-    pass
+    def __init__(self, message: str, status: Optional[int] = None):
+        super().__init__(message)
+        self.status = status
 
 
 class KbClient:
@@ -177,7 +233,7 @@ class KbClient:
             detail = error.read().decode("utf-8", "replace")
             if error.code == 409:
                 raise _HttpConflict(detail)
-            raise KbError(f"{method} {path} failed with HTTP {error.code}: {detail}")
+            raise KbError(f"{method} {path} failed with HTTP {error.code}: {detail}", error.code)
         except urllib.error.URLError as error:
             raise KbError(f"{method} {path} failed: {error.reason}")
         return json.loads(text) if text.strip() else None
@@ -605,10 +661,9 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     home = sandbox_home()
     try:
-        config = Config.load(arguments.config or home / "config.json")
-    except ConfigError as error:
-        print(error, file=sys.stderr)
-        return 1
+        config = wait_for_config(arguments.config or home / "config.json")
+    except KeyboardInterrupt:
+        return 0
 
     configure_logging(home)
     if arguments.command == "create":

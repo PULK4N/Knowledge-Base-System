@@ -116,14 +116,16 @@ all feature writes and cleanup use MCP. Windows and PowerShell remain untested.
 machine; it serves every project repository that exists on that machine.
 
 1. Create an administrator agent in Administration → Users and generate its key.
-2. Write `~/.kb-sandbox/config.json`:
+2. Start it: `python scripts/sandbox.py runner`. Stop it with Ctrl+C; running actions are stopped
+   and reported failed.
+3. On the first start it creates `~/.kb-sandbox/config.json`, readable only by you, and waits.
+   Put the key in `runnerApiKey`; the runner starts within a few seconds of the key working:
 
    ```json
    { "kbUrl": "http://localhost:5231", "runnerApiKey": "<key>" }
    ```
 
-3. Start it: `python scripts/sandbox.py runner`. Stop it with Ctrl+C; running actions are stopped
-   and reported failed.
+   A key the KB rejects, or one that is not an administrator's, makes it wait the same way.
 
 Each run writes `<repo>/.sandbox/<actionName>_<requestId>/output.log`, plus any files the script
 puts in `$SANDBOX_OUTPUT_DIR`. `.sandbox/` is added to the repository's `.git/info/exclude`. The
