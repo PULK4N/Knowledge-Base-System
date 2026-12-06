@@ -1,0 +1,28 @@
+using EventSourcing.Core;
+using EventSourcing.Shared.Models;
+using ProjectModule.Domain;
+using SharedModule.Constants;
+
+namespace SandboxModule.Application;
+
+/// <summary>Reads the project aggregate that holds the host actions and sandboxes.</summary>
+public sealed class SandboxProjects(StateMachineHandler stateMachineHandler)
+{
+    public async Task<ProjectStateData?> Get(Guid projectId) =>
+        (await stateMachineHandler.GetByAggregateId(AggregateId.FromDatabaseGuid(projectId)))?.StateData
+            is ProjectStateData { IsDeleted: false } project
+            ? project
+            : null;
+
+    /// <summary>The project a repository path is linked to, by the exact path the hooks send.</summary>
+    public async Task<ProjectStateData?> GetByRepositoryPath(string repositoryPath)
+    {
+        var map = (await stateMachineHandler.GetByAggregateId(
+            AggregateId.FromDatabaseGuid(StateDataAggregateIds.RepositoryToProjectMap)))?.StateData
+            as RepositoryToProjectMapStateData;
+
+        return map is not null && map.RepositoryToProjectMap.TryGetValue(repositoryPath, out var projectId)
+            ? await Get(projectId.Value)
+            : null;
+    }
+}
