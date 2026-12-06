@@ -14,7 +14,7 @@ import {
   startWith,
   switchMap,
 } from 'rxjs';
-import { LoadState, toUserMessage } from '../../../core/http/load-state';
+import { LoadState, toCommandErrorMessage, toUserMessage } from '../../../core/http/load-state';
 import { Agent, AgentDraft } from '../data-access/agents.models';
 import { AgentsService } from '../data-access/agents.service';
 import { AgentFormComponent } from '../ui/agent-form.component';
@@ -48,6 +48,7 @@ export class UsersPage {
   private readonly editorEvents = new Subject<AgentsEvent>();
   private readonly saveRequests = new Subject<SaveRequest>();
   private readonly keyRequests = new Subject<Agent>();
+  private readonly deleteRequests = new Subject<Agent>();
   private readonly keyDialogClosed = new Subject<void>();
 
   private readonly load$ = this.reloadRequests.pipe(
@@ -80,7 +81,18 @@ export class UsersPage {
     }),
   );
 
-  private readonly state$ = merge(this.editorEvents, this.save$).pipe(
+  private readonly delete$: Observable<AgentsEvent> = this.deleteRequests.pipe(
+    exhaustMap(agent => this.agents.delete(agent.id).pipe(
+      map(() => ({ type: 'deleted', agent }) as AgentsEvent),
+      startWith({ type: 'submitted' } as AgentsEvent),
+      catchError(error => of({
+        type: 'failed',
+        message: `Agent ${agent.userName} could not be deleted. ${toCommandErrorMessage(error)}`,
+      } as AgentsEvent)),
+    )),
+  );
+
+  private readonly state$ = merge(this.editorEvents, this.save$, this.delete$).pipe(
     scan(reduceAgents, initialAgentsState),
     startWith(initialAgentsState),
   );
@@ -116,5 +128,6 @@ export class UsersPage {
   protected closeEditor(): void { this.editorEvents.next({ type: 'editor-closed' }); }
   protected save(agent: Agent | null, draft: AgentDraft): void { this.saveRequests.next({ agent, draft }); }
   protected generateKey(agent: Agent): void { this.keyRequests.next(agent); }
+  protected deleteAgent(agent: Agent): void { this.deleteRequests.next(agent); }
   protected closeKeyDialog(): void { this.keyDialogClosed.next(); }
 }

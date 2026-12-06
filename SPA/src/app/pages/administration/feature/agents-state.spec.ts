@@ -15,6 +15,18 @@ function reduce(...events: AgentsEvent[]): AgentsState {
 
 describe('reduceAgents', () => {
   it.each([
+    [
+      [{ type: 'submitted' }, { type: 'deleted', agent: codex }],
+      { editor: { mode: 'none' }, command: { status: 'saved', message: 'Agent codex was deleted.' } },
+    ],
+    [
+      [{ type: 'edit-opened', agent: codex }, { type: 'submitted' }, { type: 'deleted', agent: codex }],
+      { editor: { mode: 'none' }, command: { status: 'saved', message: 'Agent codex was deleted.' } },
+    ],
+    [
+      [{ type: 'create-opened' }, { type: 'submitted' }, { type: 'deleted', agent: codex }],
+      { editor: { mode: 'create' }, command: { status: 'saved', message: 'Agent codex was deleted.' } },
+    ],
     [[{ type: 'create-opened' }], { editor: { mode: 'create' }, command: { status: 'idle' } }],
     [
       [{ type: 'edit-opened', agent: codex }],

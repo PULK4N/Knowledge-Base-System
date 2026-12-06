@@ -15,14 +15,26 @@
         }
       </div>
       <div class="agent-actions">
-        <button type="button" [disabled]="disabled" (click)="keyRequested.emit(agent)"
-          [attr.aria-label]="'Generate a session key for ' + agent.userName">
-          Generate key
-        </button>
-        <button type="button" [disabled]="disabled" (click)="editRequested.emit(agent)"
-          [attr.aria-label]="'Edit user ' + agent.userName">
-          Edit user
-        </button>
+        @if (confirmingId() === agent.id) {
+          <span class="confirm-text">Delete this agent? Its project permissions are removed too.</span>
+          <button type="button" class="danger" [disabled]="disabled" (click)="confirmDelete(agent)">
+            Confirm
+          </button>
+          <button type="button" (click)="confirmingId.set(null)">Cancel</button>
+        } @else {
+          <button type="button" [disabled]="disabled" (click)="keyRequested.emit(agent)"
+            [attr.aria-label]="'Generate a session key for ' + agent.userName">
+            Generate key
+          </button>
+          <button type="button" [disabled]="disabled" (click)="editRequested.emit(agent)"
+            [attr.aria-label]="'Edit user ' + agent.userName">
+            Edit user
+          </button>
+          <button type="button" class="danger" [disabled]="disabled" (click)="confirmingId.set(agent.id)"
+            [attr.aria-label]="'Delete user ' + agent.userName">
+            Delete
+          </button>
+        }
       </div>
     </li>
   }

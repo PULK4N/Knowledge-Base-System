@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, signal } from '@angular/core';
 import { Agent } from '../data-access/agents.models';
 
 @Component({
@@ -12,4 +12,13 @@ export class AgentListComponent {
   @Input() disabled = false;
   @Output() readonly editRequested = new EventEmitter<Agent>();
   @Output() readonly keyRequested = new EventEmitter<Agent>();
+  @Output() readonly deleteConfirmed = new EventEmitter<Agent>();
+
+  /** The agent whose Delete waits for a confirm; only one row asks at a time. */
+  protected readonly confirmingId = signal<string | null>(null);
+
+  protected confirmDelete(agent: Agent): void {
+    this.confirmingId.set(null);
+    this.deleteConfirmed.emit(agent);
+  }
 }

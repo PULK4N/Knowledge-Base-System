@@ -16,6 +16,8 @@
   @if (vm$ | async; as vm) {
     @if (vm.state.command.status === 'saved') {
       <p class="panel-result success" role="status">{{ vm.state.command.message }}</p>
+    } @else if (vm.state.command.status === 'error' && vm.state.editor.mode === 'none') {
+      <p class="panel-result error" role="alert">{{ vm.state.command.message }}</p>
     }
 
     @if (vm.state.editor.mode !== 'none') {
@@ -49,6 +51,7 @@
         [disabled]="vm.state.command.status === 'saving'"
         (editRequested)="openEdit($event)"
         (keyRequested)="generateKey($event)"
+        (deleteConfirmed)="deleteAgent($event)"
       />
     }
 
