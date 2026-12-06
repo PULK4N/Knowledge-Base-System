@@ -3,6 +3,12 @@ stateData: HostActionRequestStateData
 initializationEvents:
   - HostActionRequestedV1
 events:
-  HostActionRequestedV1: {}
-  HostActionClaimedV1: {}
-  HostActionCompletedV1: {}
+  HostActionRequestedV1:
+    preEventValidators:
+      - HostActionRequestMustNotExistValidator
+  HostActionClaimedV1:
+    preEventValidators:
+      - HostActionRequestMustBeRequestedValidator
+  HostActionCompletedV1:
+    preEventValidators:
+      - HostActionRequestMustBeClaimedValidator
