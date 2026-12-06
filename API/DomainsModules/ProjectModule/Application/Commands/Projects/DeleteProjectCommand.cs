@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using ActionModule.Shared.Models;
 using EventSourcing.Core;
 using EventSourcing.Shared.Models;
+using IdentityModule.Domain.Events;
 using ProjectModule.Application.Models;
 using ProjectModule.Domain;
 using ProjectModule.Domain.Events;
@@ -63,6 +64,16 @@ public sealed class DeleteProjectCommand(
                                     SessionId,
                                     memoryAggregateId
                                 )
+                            )
+                        )
+                    )
+                    .Concat(
+                        project.UserPermissions.Keys.Select(
+                            userId => CreatePayload(
+                                executor,
+                                userId,
+                                StateMachineIds.Identity,
+                                new AccountProjectPermissionsSetV1(projectAggregateId, [])
                             )
                         )
                     )
