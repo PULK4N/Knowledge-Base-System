@@ -824,7 +824,8 @@ public sealed partial class ProjectCommandTests
                 typeof(GeneralPoliciesStateData).Assembly,
                 typeof(ProjectStateData).Assembly,
                 typeof(SkillsModule.Domain.SkillStateData).Assembly,
-                typeof(MemoryModule.Domain.MemoryStateData).Assembly
+                typeof(MemoryModule.Domain.MemoryStateData).Assembly,
+                typeof(IdentityModule.Domain.AccountStateData).Assembly
             );
             _typesRegistered = true;
         }
@@ -951,6 +952,8 @@ public sealed partial class ProjectCommandTests
                         new RepositoryToProjectMapStateData(aggregateId),
                     StateMachineIds.Skills =>
                         new SkillsModule.Domain.SkillStateData(aggregateId),
+                    StateMachineIds.Identity =>
+                        new IdentityModule.Domain.AccountStateData(aggregateId),
                     StateMachineIds.Memory =>
                         new MemoryModule.Domain.MemoryStateData(aggregateId),
                     StateMachineIds.SessionAggregateMap =>
