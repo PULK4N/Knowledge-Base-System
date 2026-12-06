@@ -127,6 +127,21 @@
             </li>
           }
         </ol>
+
+        @if (state.data.inSandbox) {
+          @if (sandboxTargets$ | async; as targets) {
+            @if (targets.length > 0) {
+              <section class="chat-reply" aria-label="Reply to the agent">
+                <h2 class="section-label">Reply in this thread</h2>
+                <app-sandbox-message-form
+                  [targets]="targets"
+                  [threadId]="state.data.conversation.threadId"
+                  hint="Continues this conversation in its sandbox"
+                />
+              </section>
+            }
+          }
+        }
       </section>
     }
   }
