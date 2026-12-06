@@ -14,6 +14,11 @@ public sealed class AccountValidatorTests
 
     private static readonly AdministratorCreatedV1 Administrator = new("admin");
     private static readonly AgentCreatedV1 Agent = new("codex", "Codex", false, ["memory.write"]);
+    private static readonly AgentDeletedV1 Deleted = new();
+    private static readonly AggregateId ProjectId =
+        AggregateId.FromDatabaseGuid(Guid.Parse("11111111-1111-1111-1111-111111111111"));
+    private static readonly ProjectModule.Shared.ProjectPermissionId Run =
+        new(Guid.Parse("33333333-3333-3333-3333-333333333333"));
 
     public static TheoryData<IEvent[], IEvent, string?> Cases => new()
     {
@@ -35,7 +40,18 @@ public sealed class AccountValidatorTests
 
         { [Agent], new AgentRenamedV1("codex-cli", "Codex CLI"), null },
         { [Administrator], new AgentRenamedV1("root", "Root"), nameof(AccountMustBeAgentValidator) },
-        { [Agent], new AgentRenamedV1(" ", "Codex"), nameof(UserNameRequiredValidator) }
+        { [Agent], new AgentRenamedV1(" ", "Codex"), nameof(UserNameRequiredValidator) },
+        { [Agent, Deleted], new AgentPermissionsSetV1(false, ["skills.read"]), nameof(AccountMustNotBeDeletedValidator) },
+        { [Agent, Deleted], new AgentRenamedV1("codex-cli", "Codex CLI"), nameof(AccountMustNotBeDeletedValidator) },
+
+        { [Agent], Deleted, null },
+        { [Administrator], Deleted, nameof(AccountMustBeAgentValidator) },
+        { [Agent, Deleted], Deleted, nameof(AccountMustNotBeDeletedValidator) },
+
+        { [Agent], new AccountProjectPermissionsSetV1(ProjectId, [Run]), null },
+        { [Agent], new AccountProjectPermissionsSetV1(ProjectId, []), null },
+        { [Administrator], new AccountProjectPermissionsSetV1(ProjectId, [Run]), nameof(AccountMustBeAgentValidator) },
+        { [Agent, Deleted], new AccountProjectPermissionsSetV1(ProjectId, [Run]), nameof(AccountMustNotBeDeletedValidator) }
     };
 
     [Theory]
