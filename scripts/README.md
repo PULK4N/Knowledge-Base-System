@@ -109,3 +109,23 @@ memory. They cover the inherited environment, each session variable, priority,
 blank values, missing settings and a refused key. Authenticated REST reads check
 that the saved summary history links to a memory with the expected session ID;
 all feature writes and cleanup use MCP. Windows and PowerShell remain untested.
+
+## Sandbox runner
+
+`scripts/sandbox.py runner` runs the host actions that sandbox agents request. Run one per host
+machine; it serves every project repository that exists on that machine.
+
+1. Create an administrator agent in Administration → Users and generate its key.
+2. Write `~/.kb-sandbox/config.json`:
+
+   ```json
+   { "kbUrl": "http://localhost:5231", "runnerApiKey": "<key>" }
+   ```
+
+3. Start it: `python scripts/sandbox.py runner`. Stop it with Ctrl+C; running actions are stopped
+   and reported failed.
+
+Each run writes `<repo>/.sandbox/<actionName>_<requestId>/output.log`, plus any files the script
+puts in `$SANDBOX_OUTPUT_DIR`. `.sandbox/` is added to the repository's `.git/info/exclude`. The
+runner's own log is `~/.kb-sandbox/logs/runner.log`, kept for 7 days. `KB_SANDBOX_HOME` moves
+`~/.kb-sandbox`.
