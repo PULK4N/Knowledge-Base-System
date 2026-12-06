@@ -50,6 +50,23 @@ class FakeClient:
 
 
 class LoadPoliciesTests(unittest.TestCase):
+    def test_sandbox_sends_the_host_path_and_writes_only_its_working_folder(self):
+        with tempfile.TemporaryDirectory() as root:
+            workspace, host_copy, data = [Path(root) / name for name in ("workspace", "host", "data")]
+            workspace.mkdir()
+            host_copy.mkdir()
+            client = FakeClient(
+                {"status": "OK", "policies": "# General policies\n## Tests\nCurrent."},
+                repository_paths=[str(host_copy)],
+            )
+            with mock.patch.dict(load_policies.os.environ, {"KB_REPOSITORY_PATH": str(host_copy)}):
+                load_policies.process_hook(
+                    self.event(str(workspace)), client_factory=lambda: client, data_directory=data)
+
+            self.assertEqual(str(host_copy), client.requested_repository)
+            self.assertEqual(client.result["policies"], (workspace / "AGENTS.md").read_text(encoding="utf-8"))
+            self.assertFalse((host_copy / "AGENTS.md").exists())
+
     def test_hook_input_is_read_as_utf8_with_or_without_bom(self):
         event = {"cwd": "C:\\Users\\Đorđe Á", "prompt": "Zdravo 😀 ’"}
         encoded = json.dumps(event, ensure_ascii=False).encode("utf-8")

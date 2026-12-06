@@ -181,7 +181,8 @@ def process_hook(
         cache_path.unlink(missing_ok=True)
         return None
 
-    repository_path = _repository_path(str(event.get("cwd", "")))
+    local_path = _repository_path(str(event.get("cwd", "")))
+    repository_path = _kb_repository_override() or local_path
     cached = _read_cache(cache_path)
     cached_result = cached.get("result") if cached else None
     if not (
@@ -212,7 +213,10 @@ def process_hook(
             f"Policy retrieval returned unexpected status '{status or 'missing'}'."
         )
 
-    output = _policy_file_output(event_name, repository_path, result, project)
+    output = _policy_file_output(
+        event_name, repository_path, result, project,
+        local_path if repository_path != local_path else None,
+    )
     if status == "OK":
         # A full policy document already covers every change since the baseline.
         if cached_result is not None and output is None:
@@ -315,8 +319,10 @@ def _fetch_policies(
 
 def _policy_file_output(
     event_name: str, repository_path: str, result: dict[str, Any],
-    project: dict[str, Any] | None,
+    project: dict[str, Any] | None, sandbox_path: str | None = None,
 ) -> dict[str, Any] | None:
+    """``sandbox_path`` is the working folder of a sandbox container, where the repository is
+    mounted under another path than the one the KB knows; only that folder gets the file."""
     status = str(_get_case_insensitive(result, "status") or "")
     if status == "RepositoryMappingRequired":
         return _context_output(
@@ -325,8 +331,12 @@ def _policy_file_output(
 
     policies = _get_case_insensitive(result, "policies") or ""
     document = _policy_document(str(policies))
-    announce = not _has_loaded_policies(repository_path)
-    _write_project_policy_files(repository_path, project, document)
+    if sandbox_path is not None:
+        announce = not _has_loaded_policies(sandbox_path)
+        _write_policy_file(sandbox_path, document)
+    else:
+        announce = not _has_loaded_policies(repository_path)
+        _write_project_policy_files(repository_path, project, document)
 
     if not announce:
         # The agent reads the policy file on its own; saying so every turn only
@@ -384,6 +394,18 @@ def _has_loaded_policies(repository_path: str) -> bool:
     except (OSError, UnicodeDecodeError):
         return False
     return POLICY_DOCUMENT_MARKER in existing
+
+
+def kb_repository_path(cwd: str) -> str:
+    """The repository path to send to the KB for a session working in ``cwd``."""
+    return _kb_repository_override() or _repository_path(cwd)
+
+
+def _kb_repository_override() -> str | None:
+    """Inside a sandbox container the repository is mounted at another path than on the host;
+    ``KB_REPOSITORY_PATH`` names the host path the KB knows it by."""
+    value = os.environ.get("KB_REPOSITORY_PATH", "").strip()
+    return value or None
 
 
 def _repository_path(cwd: str) -> str:
