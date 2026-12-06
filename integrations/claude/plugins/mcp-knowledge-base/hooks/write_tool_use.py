@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 from typing import Any, Callable
 
+from load_policies import kb_repository_path
 from write_memory import (
     MemoryHookError,
     MemoryHookQueue,
@@ -30,6 +31,10 @@ KNOWLEDGE_BASE_TOOL = re.compile(
     r"^mcp__.*mcp[-_]knowledge[-_]base__(?P<name>[a-z_]+)$"
 )
 """Matches tools of the knowledge base MCP server and captures the tool name."""
+
+
+HOST_ACTION_TOOL = "host_action_request"
+"""Runs a host action; the KB needs the repository path the session works in."""
 
 
 READ_TOOL_SUFFIXES = (
@@ -86,12 +91,21 @@ def _inject_mutation_session(event: dict[str, Any]) -> dict[str, Any] | None:
     if not isinstance(tool_input, dict):
         raise MemoryHookError("Claude PreToolUse input did not include tool_input.")
 
+    updated_input = {**tool_input, "sessionId": session_id}
+    if _tool_name(str(event.get("tool_name", ""))) == HOST_ACTION_TOOL:
+        updated_input["repositoryPath"] = kb_repository_path(str(event.get("cwd", "")))
+
     return {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
-            "updatedInput": {**tool_input, "sessionId": session_id},
+            "updatedInput": updated_input,
         }
     }
+
+
+def _tool_name(tool_name: str) -> str | None:
+    match = KNOWLEDGE_BASE_TOOL.match(tool_name)
+    return None if match is None else match.group("name")
 
 
 def _is_knowledge_base_mutation(tool_name: str) -> bool:
