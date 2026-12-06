@@ -1,0 +1,7 @@
+*
+!integrations/sandbox/marketplace.json
+!integrations/sandbox/supervisor.py
+!integrations/sandbox/entrypoint.sh
+!integrations/codex/plugins/mcp-knowledge-base/**
+**/__pycache__
+**/tests

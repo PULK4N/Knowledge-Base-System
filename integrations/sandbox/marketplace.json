@@ -1,0 +1,20 @@
+{
+  "name": "knowledge-base-codex",
+  "interface": {
+    "displayName": "Knowledge Base Codex"
+  },
+  "plugins": [
+    {
+      "name": "mcp-knowledge-base",
+      "source": {
+        "source": "local",
+        "path": "./plugins/mcp-knowledge-base"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

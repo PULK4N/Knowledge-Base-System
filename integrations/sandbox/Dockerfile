@@ -1,0 +1,23 @@
+# Sandbox agent image: Codex driven by the KB supervisor. Build from the repository root:
+#   docker build -f integrations/sandbox/Dockerfile -t kb-sandbox-codex .
+FROM node:22-bookworm-slim
+
+ARG CODEX_VERSION=latest
+
+# The plugin hooks run `python`; python-is-python3 provides that command.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends bash bubblewrap ca-certificates git python3 python-is-python3 ripgrep \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm install -g "@openai/codex@${CODEX_VERSION}" \
+    && npm cache clean --force
+
+# The runner starts containers as the host user (any uid), so the home folder must be writable by all.
+RUN mkdir -p /home/sandbox && chmod 1777 /home/sandbox
+ENV HOME=/home/sandbox
+
+COPY integrations/sandbox/marketplace.json /opt/kb-marketplace/.agents/plugins/marketplace.json
+COPY integrations/codex/plugins/mcp-knowledge-base /opt/kb-marketplace/plugins/mcp-knowledge-base
+COPY integrations/sandbox/supervisor.py integrations/sandbox/entrypoint.sh /opt/kb-sandbox/
+
+WORKDIR /workspace
+ENTRYPOINT ["/opt/kb-sandbox/entrypoint.sh"]
