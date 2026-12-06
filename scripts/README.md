@@ -49,6 +49,12 @@ After the area, the action words stay joined with `_`:
 | `skill_use_scenarios_set` | `scripts/skill/use_scenarios/set.py` |
 | `skill_reference_auto_load_update` | `scripts/skill/reference/auto_load_update.py` |
 
+Every MCP tool that writes has a script, including runtime tools such as `host_action_request`
+(`scripts/host/action/request.py`) and `memory_summary_add` (`scripts/memory/summary/add.py`).
+The sandbox scripts (`scripts/project/host_action/`, `scripts/project/sandbox/`,
+`scripts/project/sandbox_auto_create/`) need a key with `sandbox.write`; their `update.py` keeps
+every field not given, and Lua scripts, schemas and templates are read from files.
+
 A script that makes several calls takes the path of its main tool. Every tool that
 edits content also gets `append.py` and `prepend.py` next to its `update.py`
 (`scripts/skill/append.py`, `scripts/skill/reference/prepend.py`). Read tools get
@@ -100,6 +106,15 @@ python -m unittest -f scripts/tests/test_skill_scripts_flow.py
 python -m unittest -f scripts/tests/test_policy_scripts_flow.py
 python -m unittest -f scripts/tests/test_project_scripts_flow.py
 python -m unittest -f scripts/tests/test_feature_scripts_flow.py
+python -m unittest -f scripts/tests/test_sandbox_scripts_flow.py
+```
+
+The sandbox flow test needs an administrator key, because it makes a project permission and an
+agent over REST. `host/action/request.py` and `memory/summary/add.py` are tested without the
+Knowledge Base:
+
+```bash
+python -m unittest scripts/tests/test_runtime_scripts.py
 ```
 
 The refused-key test is skipped while the API runs with `Authentication__Enabled=false`.
