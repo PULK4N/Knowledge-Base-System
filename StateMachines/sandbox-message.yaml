@@ -7,3 +7,5 @@ events:
     preEventValidators:
       - SandboxMessageMustNotExistValidator
       - SandboxMessageTextRequiredValidator
+    hooks:
+      - SandboxAgentQueueHook

@@ -939,6 +939,65 @@ namespace PostgreSqlModule.Migrations.EventSourcing
                     b.ToTable("ProjectPolicyTopics");
                 });
 
+            modelBuilder.Entity("SandboxModule.Persistence.Models.HostActionRequestEntry", b =>
+                {
+                    b.Property<Guid>("RequestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActionName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("AgentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("ProjectedOrderNumber")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("RepositoryPath")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RunnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Script")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Shell")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<double>("TimeoutSeconds")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Weight")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("RequestId");
+
+                    b.HasIndex("Status", "RepositoryPath", "RequestedAt");
+
+                    b.ToTable("HostActionRequests", (string)null);
+                });
+
             modelBuilder.Entity("SharedModule.Persistence.EntityRelation", b =>
                 {
                     b.Property<long>("Id")

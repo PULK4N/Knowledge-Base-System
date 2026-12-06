@@ -1,3 +1,4 @@
+using SandboxModule.Persistence;
 using AdministrationModule.Application.Persistence;
 using AdministrationModule.Persistence;
 using AttachmentsModule.Application;
@@ -119,6 +120,12 @@ public static class InjectionSetup
         services.AddScoped<IProjectModuleDbContext>(
             serviceProvider =>
                 (IProjectModuleDbContext)serviceProvider
+                    .GetRequiredService<EventSourcingDbContext>()
+        );
+        services.RegisterSandboxModulePersistence();
+        services.AddScoped<ISandboxModuleDbContext>(
+            serviceProvider =>
+                (ISandboxModuleDbContext)serviceProvider
                     .GetRequiredService<EventSourcingDbContext>()
         );
         services.RegisterIdentityModulePersistence();
