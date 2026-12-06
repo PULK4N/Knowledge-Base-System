@@ -66,6 +66,13 @@ export class AgentsService {
       .pipe(tap(agent => this.store.upsert(AGENT_ENTITY_TYPE, agent)));
   }
 
+  /** Deletes the agent and drops it from the cached list; the API also clears its project permissions. */
+  delete(agentId: string): Observable<void> {
+    return this.http
+      .delete<void>(`${this.path}/${encodeURIComponent(agentId)}`)
+      .pipe(tap(() => this.store.remove(AGENT_ENTITY_TYPE, agentId)));
+  }
+
   /** The key is returned only once; nothing about it is cached. */
   generateSessionKey(agentId: string): Observable<string> {
     return this.http
