@@ -33,6 +33,15 @@ public class ProjectStateData(AggregateId id) : ISharedStateData
     /// </summary>
     public Dictionary<AggregateId, HashSet<ProjectPermissionId>> UserPermissions { get; } = [];
 
+    /// <summary>Host runners create, update and remove this project's sandbox containers.</summary>
+    public bool AutoCreateSandboxes { get; set; }
+
+    /// <summary>Commands sandboxed agents may ask the host to run.</summary>
+    public Dictionary<HostActionId, HostAction> HostActions { get; } = [];
+
+    /// <summary>Agent containers: one agent account, one agent program, one repository each.</summary>
+    public Dictionary<SandboxId, Sandbox> Sandboxes { get; } = [];
+
     /// <remarks>The administrator is never stored; callers pass it through on the executor.</remarks>
     public bool HasPermission(AggregateId userId, ProjectPermissionId permissionId) =>
         UserPermissions.TryGetValue(userId, out var permissionIds)

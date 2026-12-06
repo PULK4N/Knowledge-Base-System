@@ -124,3 +124,10 @@ events:
     preEventValidators:
       - ProjectMustBeActiveValidator
       - ProjectUserPermissionsMustExistValidator
+  SandboxAutoCreateSetV1: {}
+  HostActionAddedV1: {}
+  HostActionUpdatedV1: {}
+  HostActionRemovedV1: {}
+  SandboxAddedV1: {}
+  SandboxUpdatedV1: {}
+  SandboxRemovedV1: {}
