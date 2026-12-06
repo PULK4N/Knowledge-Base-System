@@ -1,0 +1,134 @@
+@if (mutation$ | async; as mutation) {
+  <section class="project-card-section surface-card" aria-labelledby="project-permissions-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="project-permissions-title">Permissions</h2>
+        <p class="section-hint">
+          Permissions that this project's background actions check. Tick them on an agent to let it act here.
+        </p>
+      </div>
+    </div>
+
+    @if (view$ | async; as loaded) {
+      @if (loaded.status === 'loading') {
+        <p class="muted" role="status">Loading permissions…</p>
+      } @else if (loaded.status === 'error') {
+        <p class="form-error" role="alert">Permissions could not be loaded. {{ loaded.message }}</p>
+      } @else {
+        @let view = loaded.data;
+
+        <div class="inline-form">
+          <label>
+            <span class="sr-only">New permission</span>
+            <input
+              #newKey
+              type="text"
+              placeholder="reviews.run"
+              aria-label="New permission"
+              (keydown.enter)="addPermission(view, newKey)"
+            />
+          </label>
+          <button
+            class="primary-button"
+            type="button"
+            [disabled]="mutation.status === 'saving'"
+            (click)="addPermission(view, newKey)"
+          >
+            {{ mutation.status === 'saving' && mutation.kind === 'add' ? 'Adding…' : 'Add permission' }}
+          </button>
+        </div>
+        @if (keyError(); as message) {
+          <p class="form-error" role="alert">{{ message }}</p>
+        }
+
+        <ul class="permission-tags" aria-label="Project permissions">
+          @for (permission of view.permissions; track permission.id) {
+            <li class="permission-tag">
+              @if (confirmingPermissionId() === permission.id) {
+                <span>Delete <strong>{{ permission.key }}</strong>? Every agent loses it.</span>
+                <button
+                  class="danger-button"
+                  type="button"
+                  [disabled]="mutation.status === 'saving'"
+                  (click)="removePermission(permission.id)"
+                >
+                  Confirm
+                </button>
+                <button class="secondary-button" type="button" (click)="confirmingPermissionId.set(null)">
+                  Cancel
+                </button>
+              } @else {
+                <span>{{ permission.key }}</span>
+                <button
+                  class="tag-remove"
+                  type="button"
+                  [attr.aria-label]="'Delete permission ' + permission.key"
+                  [disabled]="mutation.status === 'saving'"
+                  (click)="confirmingPermissionId.set(permission.id)"
+                >
+                  ×
+                </button>
+              }
+            </li>
+          } @empty {
+            <li class="muted">No permissions yet. Add one above.</li>
+          }
+        </ul>
+
+        @if (mutation.status === 'error') {
+          <p class="form-error" role="alert">{{ mutation.message }}</p>
+        }
+
+        <ul class="item-list" aria-label="Agents">
+          @for (row of view.rows; track row.agent.id) {
+            @let editing = editingUserId() === row.agent.id;
+            <li class="item permission-row">
+              <div class="permission-agent">
+                <strong>{{ row.agent.displayName }}</strong>
+                <span class="muted">{{ row.agent.userName }}</span>
+              </div>
+              <div class="permission-checks">
+                @for (permission of view.permissions; track permission.id) {
+                  <label>
+                    <input
+                      type="checkbox"
+                      [checked]="editing ? draft().has(permission.id) : row.grantedIds.has(permission.id)"
+                      [disabled]="!editing"
+                      (change)="toggle(permission.id)"
+                    />
+                    <span>{{ permission.key }}</span>
+                  </label>
+                }
+              </div>
+              <div class="item-actions">
+                @if (editing) {
+                  <button
+                    class="primary-button"
+                    type="button"
+                    [disabled]="mutation.status === 'saving'"
+                    (click)="saveUser(view, row.agent.id)"
+                  >
+                    {{ mutation.status === 'saving' && mutation.kind === 'save' ? 'Saving…' : 'Save' }}
+                  </button>
+                  <button class="secondary-button" type="button" (click)="cancelEdit()">Cancel</button>
+                } @else {
+                  <button
+                    class="row-button"
+                    type="button"
+                    [disabled]="mutation.status === 'saving' || view.permissions.length === 0"
+                    [attr.aria-label]="'Edit user ' + row.agent.userName"
+                    (click)="editUser(row.agent.id, row.grantedIds)"
+                  >
+                    Edit user
+                  </button>
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="muted">No agents yet. Create one in Administration → Users.</li>
+          }
+        </ul>
+      }
+    }
+  </section>
+}

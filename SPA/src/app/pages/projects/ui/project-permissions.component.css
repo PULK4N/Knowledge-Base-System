@@ -1,0 +1,66 @@
+.permission-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.permission-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px 3px 11px;
+  border-radius: 999px;
+  color: #27335a;
+  background: #f3f5f8;
+  font-size: 13px;
+}
+
+.tag-remove {
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  color: #6b7389;
+  background: transparent;
+  font-size: 15px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.tag-remove:hover:not(:disabled) {
+  color: #9e2f3c;
+  background: #fbe9ec;
+}
+
+.permission-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.permission-agent {
+  display: grid;
+  gap: 2px;
+}
+
+.permission-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.permission-checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .permission-row {
+    grid-template-columns: 1fr;
+  }
+}

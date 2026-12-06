@@ -20,6 +20,7 @@ import { PolicyCollectionComponent } from '../../policies/ui/policy-collection.c
 import { ImplicitSkillsComponent } from '../ui/implicit-skills.component';
 import { ProjectFeaturesComponent } from '../ui/project-features.component';
 import { ProjectOverviewComponent } from '../ui/project-overview.component';
+import { ProjectPermissionsComponent } from '../ui/project-permissions.component';
 import { ProjectReviewersComponent } from '../ui/project-reviewers.component';
 import { ProposalNotesComponent } from '../ui/proposal-notes.component';
 import { PROJECT_TABS, parseProjectTab } from './project-tabs';
@@ -32,6 +33,7 @@ import { PROJECT_TABS, parseProjectTab } from './project-tabs';
     PolicyCollectionComponent,
     ProjectFeaturesComponent,
     ProjectOverviewComponent,
+    ProjectPermissionsComponent,
     ProjectReviewersComponent,
     ProposalNotesComponent,
     RouterLink,

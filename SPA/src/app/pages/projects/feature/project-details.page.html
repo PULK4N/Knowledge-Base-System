@@ -70,6 +70,9 @@
         @case ('proposal-notes') {
           <app-proposal-notes [project]="vm.state.data" />
         }
+        @case ('permissions') {
+          <app-project-permissions [project]="vm.state.data" />
+        }
       }
     }
   }

@@ -13,9 +13,13 @@ export interface MutationRequest<TKind extends string> {
   readonly done?: () => void;
 }
 
-/** Runs one write at a time and reports it as idle, saving or error. */
+/**
+ * Runs one write at a time and reports it as idle, saving or error.
+ * `toMessage` turns a failure into the shown text; pass `toCommandErrorMessage` to show validator reasons.
+ */
 export function mutationStates<TKind extends string>(
   requests: Observable<MutationRequest<TKind>>,
+  toMessage: (error: unknown) => string = toUserMessage,
 ): Observable<MutationState<TKind>> {
   return requests.pipe(
     exhaustMap(({ kind, request, done }) =>
@@ -27,7 +31,7 @@ export function mutationStates<TKind extends string>(
           of<MutationState<TKind>>({
             status: 'error',
             kind,
-            message: toUserMessage(error),
+            message: toMessage(error),
           }),
         ),
       ),
