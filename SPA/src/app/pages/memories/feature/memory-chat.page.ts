@@ -13,6 +13,9 @@ import {
   switchMap,
 } from 'rxjs';
 import { LoadState, toUserMessage } from '../../../core/http/load-state';
+import { SandboxTarget } from '../../projects/data-access/project-sandbox.models';
+import { ProjectSandboxService } from '../../projects/data-access/project-sandbox.service';
+import { SandboxMessageFormComponent } from '../../projects/ui/sandbox-message-form.component';
 import { MarkdownContentComponent } from '../../skills/ui/markdown-content.component';
 import {
   MemoryConversation,
@@ -22,6 +25,7 @@ import {
 } from '../data-access/memory.models';
 import { MemoryService } from '../data-access/memory.service';
 import { memoryTitle } from './memory-title';
+import { isSandboxConversation } from './sandbox-conversation';
 
 const ROLE_LABELS: Readonly<Record<MemoryMessageRole, string>> = {
   user: 'Prompt',
@@ -37,6 +41,8 @@ interface MemoryChatView {
   readonly conversation: MemoryConversation;
   readonly title: string;
   readonly messages: readonly MemoryChatMessage[];
+  /** Recorded in a sandbox container, so the chat box can reply to its thread. */
+  readonly inSandbox: boolean;
 }
 
 // Groups the tool calls of a prompt under the message that started it, so a
@@ -77,7 +83,7 @@ function toChatMessages(
 
 @Component({
   selector: 'app-memory-chat-page',
-  imports: [AsyncPipe, DatePipe, MarkdownContentComponent, RouterLink],
+  imports: [AsyncPipe, DatePipe, MarkdownContentComponent, RouterLink, SandboxMessageFormComponent],
   templateUrl: './memory-chat.page.html',
   styleUrl: './memory-chat.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,6 +91,7 @@ function toChatMessages(
 export class MemoryChatPage {
   private readonly route = inject(ActivatedRoute);
   private readonly memories = inject(MemoryService);
+  private readonly sandboxes = inject(ProjectSandboxService);
 
   protected readonly emptyBlocks = [];
 
@@ -101,6 +108,7 @@ export class MemoryChatPage {
               conversation,
               title: memoryTitle(conversation),
               messages: toChatMessages(conversation),
+              inSandbox: isSandboxConversation(conversation),
             },
           }) as const),
           startWith({ status: 'loading' } as const),
@@ -112,6 +120,14 @@ export class MemoryChatPage {
           ),
         ),
       ),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
+
+  /** Every sandbox, for the reply box; without them, or without access, there is no reply box. */
+  protected readonly sandboxTargets$: Observable<readonly SandboxTarget[]> = this.sandboxes
+    .listTargets()
+    .pipe(
+      catchError(() => of([])),
       shareReplay({ bufferSize: 1, refCount: true }),
     );
 

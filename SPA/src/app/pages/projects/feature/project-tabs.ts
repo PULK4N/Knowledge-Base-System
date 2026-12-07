@@ -5,7 +5,8 @@ export type ProjectTab =
   | 'reviewers'
   | 'features'
   | 'proposal-notes'
-  | 'permissions';
+  | 'permissions'
+  | 'sandbox';
 
 export const PROJECT_TABS: readonly { readonly id: ProjectTab; readonly label: string }[] = [
   { id: 'overview', label: 'Overview' },
@@ -15,6 +16,7 @@ export const PROJECT_TABS: readonly { readonly id: ProjectTab; readonly label: s
   { id: 'features', label: 'Features' },
   { id: 'proposal-notes', label: 'Proposal notes' },
   { id: 'permissions', label: 'Permissions' },
+  { id: 'sandbox', label: 'Sandbox' },
 ];
 
 /** Unknown or missing tab names open the Overview tab. */

@@ -1,0 +1,90 @@
+@let draft = this.draft();
+<form class="stacked-form action-editor" (submit)="$event.preventDefault(); save()">
+  <div class="action-editor-row">
+    <label>
+      <span>Name</span>
+      <input name="name" type="text" placeholder="build" required [(ngModel)]="draft.name" />
+    </label>
+    <label>
+      <span>Permission</span>
+      <select name="permission" required [(ngModel)]="draft.permissionId">
+        <option value="">Choose a permission</option>
+        @for (permission of permissions(); track permission.id) {
+          <option [value]="permission.id">{{ permission.key }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      <span>Weight</span>
+      <select name="weight" [(ngModel)]="draft.weight">
+        <option value="None">None</option>
+        <option value="Heavy">Heavy (one at a time on the host)</option>
+      </select>
+    </label>
+  </div>
+
+  <label>
+    <span>Description</span>
+    <textarea name="description" rows="2" [(ngModel)]="draft.description"></textarea>
+  </label>
+
+  <div class="action-editor-row">
+    <label>
+      <span>Timeout minutes</span>
+      <input name="timeoutMinutes" type="number" min="0" step="1" [(ngModel)]="draft.timeoutMinutes" />
+    </label>
+    <label>
+      <span>Timeout seconds</span>
+      <input name="timeoutSeconds" type="number" min="0" max="59" step="1" [(ngModel)]="draft.timeoutSeconds" />
+    </label>
+    <label class="checkbox-field">
+      <input name="autoCompact" type="checkbox" [(ngModel)]="draft.autoCompact" />
+      <span>Compact the thread while the action runs</span>
+    </label>
+  </div>
+
+  <label>
+    <span>Arguments (JSON Schema)</span>
+    <textarea class="code-field" name="argsSchema" rows="7" spellcheck="false" [(ngModel)]="draft.argsSchema"></textarea>
+  </label>
+
+  <label>
+    <span>Lua script</span>
+    <textarea class="code-field" name="luaScript" rows="10" spellcheck="false" [(ngModel)]="draft.luaScript"></textarea>
+    <span class="section-hint">
+      <code>build(args, ctx)</code> returns <code>&#123; shell = "bash" | "pwsh", script = "…" &#125;</code>,
+      or <code>nil, "reason"</code> to refuse. <code>ctx</code> has <code>os</code>, <code>repoPath</code>,
+      <code>projectId</code>, <code>agentId</code> and <code>sessionId</code>; <code>quote_bash(s)</code> and
+      <code>quote_pwsh(s)</code> quote values.
+    </span>
+  </label>
+
+  <label>
+    <span>Tool response</span>
+    <textarea name="toolResponse" rows="2" placeholder="Empty uses the default." [(ngModel)]="draft.toolResponse"></textarea>
+    <span class="section-hint">
+      What the tool returns when the request is accepted. Placeholders: <code>&#123;actionName&#125;</code>,
+      <code>&#123;actionId&#125;</code>, <code>&#123;outputDir&#125;</code>.
+    </span>
+  </label>
+
+  <label>
+    <span>Result message</span>
+    <textarea name="resultMessage" rows="2" placeholder="Empty uses the default." [(ngModel)]="draft.resultMessage"></textarea>
+    <span class="section-hint">
+      Sent to the thread when the action finishes. Adds <code>&#123;status&#125;</code>,
+      <code>&#123;exitCode&#125;</code> and <code>&#123;files&#125;</code>.
+    </span>
+  </label>
+
+  @if (error(); as message) {
+    <p class="form-error" role="alert">{{ message }}</p>
+  }
+
+  <div class="item-actions">
+    <button class="primary-button" type="submit" [disabled]="saving()">
+      {{ saving() ? 'Saving…' : 'Save action' }}
+    </button>
+    <button class="secondary-button" type="button" (click)="cancelled.emit()">Cancel</button>
+  </div>
+</form>

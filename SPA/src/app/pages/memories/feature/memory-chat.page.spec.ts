@@ -4,6 +4,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { provideKnowledgeMarkdown } from '../../../shared/markdown/markdown.providers';
 import { MemoryConversation } from '../data-access/memory.models';
+import { ProjectSandboxService } from '../../projects/data-access/project-sandbox.service';
 import { MemoryService } from '../data-access/memory.service';
 import { MemoryChatPage } from './memory-chat.page';
 
@@ -86,6 +87,7 @@ describe('MemoryChatPage', () => {
         ]),
         ...provideKnowledgeMarkdown(),
         { provide: MemoryService, useValue: memories },
+        { provide: ProjectSandboxService, useValue: { listTargets: () => of([]) } },
       ],
     }).compileComponents();
 
