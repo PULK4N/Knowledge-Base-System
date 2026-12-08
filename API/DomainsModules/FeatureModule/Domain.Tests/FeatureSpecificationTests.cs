@@ -59,6 +59,61 @@ public sealed class FeatureSpecificationTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Requirement_comments_replay_from_v2_events_and_stay_empty_for_v1(bool onPlan)
+    {
+        var (state, planId) = NewState(onPlan);
+        var old = RequirementId.FromDatabaseGuid(Guid.NewGuid());
+        var commented = RequirementId.FromDatabaseGuid(Guid.NewGuid());
+
+        Replay(state, new FeatureRequirementsAddedV1(planId, [
+            new(old, RequirementType.Functional, 1, "Old", "FR1", "")], Guid.Empty, MemoryId));
+        Replay(state, new FeatureRequirementsAddedV2(planId, [
+            new(commented, RequirementType.Business, 1, "New", "BR7", "https://wiki/7", "Means the export")],
+            Guid.Empty, MemoryId));
+        var requirements = state.SpecificationOf(planId).Requirements;
+        Assert.Equal("", requirements.Single(item => item.Id == old).Comment);
+        Assert.Equal(("BR7", "https://wiki/7", "Means the export"),
+            (requirements[1].ExternalId, requirements[1].Source, requirements[1].Comment));
+
+        Replay(state, new FeatureRequirementsUpdatedV2(planId, [
+            new(old, RequirementType.Technical, 1, "Old changed", "TR3", "", "Clarified")], Guid.Empty, MemoryId));
+        var updated = requirements.Single(item => item.Id == old);
+        Assert.Equal((RequirementType.Technical, "Old changed", "TR3", "Clarified"),
+            (updated.Type, updated.Description, updated.ExternalId, updated.Comment));
+        Assert.Equal(1, state.SpecificationOf(planId).LastRequirementNumber(RequirementType.Technical));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Plan_copy_adds_requirements_with_origin_and_the_comment_of_its_version(int version)
+    {
+        var (state, planId) = NewState(true);
+        var plan = planId!.Value;
+        var copy = RequirementId.FromDatabaseGuid(Guid.NewGuid());
+        var origin = RequirementId.FromDatabaseGuid(Guid.NewGuid());
+        var reviewNote = new CopiedReviewNoteEntry(FeatureReviewNoteId.FromDatabaseGuid(Guid.NewGuid()),
+            FeatureReviewNoteId.FromDatabaseGuid(Guid.NewGuid()),
+            "Note", "Content");
+
+        Replay(state, version == 1
+            ? new FeaturePlanCopiedToFeatureV1(plan,
+                [new(copy, origin, RequirementType.Functional, 4, "Copied", "FR12", "")], [], [], [reviewNote], [],
+                Guid.Empty, MemoryId)
+            : new FeaturePlanCopiedToFeatureV2(plan,
+                [new(copy, origin, RequirementType.Functional, 4, "Copied", "FR12", "", "Kept")], [], [], [reviewNote], [],
+                Guid.Empty, MemoryId));
+
+        var requirement = Assert.Single(state.Specification.Requirements);
+        Assert.Equal((copy, "FR12", version == 2 ? "Kept" : "", new ItemOrigin(plan, origin.Value)),
+            (requirement.Id, requirement.ExternalId, requirement.Comment, requirement.Origin));
+        Assert.Equal(4, state.Specification.LastRequirementNumber(RequirementType.Functional));
+        Assert.Equal(new ItemOrigin(plan, reviewNote.OriginId.Value), Assert.Single(state.ReviewNotes).Origin);
+    }
+
+    [Theory]
     [InlineData(RequirementType.Functional, 3, true)]
     [InlineData(RequirementType.Functional, 2, false)]
     [InlineData(RequirementType.Business, 1, true)]
