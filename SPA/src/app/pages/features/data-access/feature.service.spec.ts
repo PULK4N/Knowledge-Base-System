@@ -130,8 +130,10 @@ describe('FeatureService', () => {
   });
 
   it.each([
-    [null, { kind: 'add-requirements', requirements: [{ type: 'Functional', description: 'Copy' }] },
-      'requirements', { requirements: [{ type: 'Functional', description: 'Copy' }] }],
+    [null, { kind: 'add-requirements', requirements: [{ type: 'Functional', description: 'Copy', externalId: 'FR12', comment: 'Means copy' }] },
+      'requirements', { requirements: [{ type: 'Functional', description: 'Copy', externalId: 'FR12', comment: 'Means copy' }] }],
+    ['plan-1', { kind: 'update-requirements', requirements: [{ id: 'r1', externalId: 'FR9', comment: 'Note' }] },
+      'plans/plan-1/requirements/update', { requirements: [{ id: 'r1', externalId: 'FR9', comment: 'Note' }] }],
     ['plan-1', { kind: 'set-definition-of-done-states', states: [{ id: 'd1', state: 'Confirmed', stateDescription: 'Tested' }] },
       'plans/plan-1/definitions-of-done/states', { states: [{ id: 'd1', state: 'Confirmed', stateDescription: 'Tested' }] }],
     ['plan-1', { kind: 'move-definitions-of-done', targetPlanId: 'plan-2', definitionOfDoneIds: ['d1'] },
