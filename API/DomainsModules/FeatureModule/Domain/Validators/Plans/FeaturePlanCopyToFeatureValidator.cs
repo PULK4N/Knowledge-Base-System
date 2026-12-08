@@ -13,13 +13,21 @@ public sealed class FeaturePlanCopyToFeatureValidator : IPreEventValidator
 {
     public EventValidationResult Validate(object stateData, EventPayload payload)
     {
-        var error = payload.EventData is FeaturePlanCopiedToFeatureV1 data
-            ? Check((FeatureStateData)stateData, data)
-            : $"{nameof(FeaturePlanCopyToFeatureValidator)} cannot validate {payload.EventData.GetType().Name}.";
+        var state = (FeatureStateData)stateData;
+        var error = payload.EventData switch
+        {
+            FeaturePlanCopiedToFeatureV1 data => Check(state, new CopiedItems(data.PlanId,
+                [.. data.Requirements.Select(entry => new CopiedRequirement(entry.Id, entry.OriginId, entry.Type, entry.Number))],
+                data.DefinitionsOfDone, data.Scripts, data.ReviewNotes, data.Reviewers)),
+            FeaturePlanCopiedToFeatureV2 data => Check(state, new CopiedItems(data.PlanId,
+                [.. data.Requirements.Select(entry => new CopiedRequirement(entry.Id, entry.OriginId, entry.Type, entry.Number))],
+                data.DefinitionsOfDone, data.Scripts, data.ReviewNotes, data.Reviewers)),
+            _ => $"{nameof(FeaturePlanCopyToFeatureValidator)} cannot validate {payload.EventData.GetType().Name}."
+        };
         return EventValidationResult.FromPayload(payload, nameof(FeaturePlanCopyToFeatureValidator), error is null, error);
     }
 
-    private static string? Check(FeatureStateData state, FeaturePlanCopiedToFeatureV1 data)
+    private static string? Check(FeatureStateData state, CopiedItems data)
     {
         var plan = state.Plans.SingleOrDefault(item => item.Id == data.PlanId);
         if (plan is null)
@@ -62,7 +70,7 @@ public sealed class FeaturePlanCopyToFeatureValidator : IPreEventValidator
         if (data.Requirements.Any(entry => entry.Number <= feature.LastRequirementNumber(entry.Type))
             || data.Requirements.GroupBy(entry => (entry.Type, entry.Number)).Any(group => group.Count() > 1)
             || data.DefinitionsOfDone.Any(entry => entry.Number <= feature.LastDefinitionOfDoneNumber)
-            || data.DefinitionsOfDone.Select(entry => entry.Number).Distinct().Count() != data.DefinitionsOfDone.Length)
+            || data.DefinitionsOfDone.Select(entry => entry.Number).Distinct().Count() != data.DefinitionsOfDone.Count)
             return "A feature copy needs a number never used in the feature.";
 
         var requirementIds = feature.Requirements.Select(item => item.Id)
@@ -74,4 +82,17 @@ public sealed class FeaturePlanCopyToFeatureValidator : IPreEventValidator
             return "Feature copies can link only feature items.";
         return null;
     }
+
+    /// <summary>The requirement values every version of the copy event carries.</summary>
+    private sealed record CopiedRequirement(RequirementId Id, RequirementId OriginId, RequirementType Type, int Number);
+
+    /// <summary>The copied items of any version of the copy event.</summary>
+    private sealed record CopiedItems(
+        FeaturePlanId PlanId,
+        List<CopiedRequirement> Requirements,
+        IReadOnlyList<CopiedDefinitionOfDoneEntry> DefinitionsOfDone,
+        IReadOnlyList<CopiedScriptEntry> Scripts,
+        IReadOnlyList<CopiedReviewNoteEntry> ReviewNotes,
+        IReadOnlyList<CopiedReviewerEntry> Reviewers
+    );
 }

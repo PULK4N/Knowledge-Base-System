@@ -8,6 +8,7 @@ namespace FeatureModule.Domain.Validators;
 /// <summary>
 /// Requirements need a known type and a description, and a new number is always
 /// above the highest number ever used for its type, so removed numbers stay retired.
+/// From version 2 on a requirement also needs an external ID, which is its label.
 /// </summary>
 public sealed class FeatureRequirementsValidator : IPreEventValidator
 {
@@ -23,6 +24,12 @@ public sealed class FeatureRequirementsValidator : IPreEventValidator
                 : SpecificationEventScope.MissingPlan,
             FeatureRequirementsUpdatedV1 data => state.FindSpecification(data.PlanId) is { } spec
                 ? CheckUpdated(spec, data.Requirements)
+                : SpecificationEventScope.MissingPlan,
+            FeatureRequirementsAddedV2 data => state.FindSpecification(data.PlanId) is { } spec
+                ? CheckExternalIds(data.Requirements) ?? CheckAdded(spec, ToEntries(data.Requirements))
+                : SpecificationEventScope.MissingPlan,
+            FeatureRequirementsUpdatedV2 data => state.FindSpecification(data.PlanId) is { } spec
+                ? CheckExternalIds(data.Requirements) ?? CheckUpdated(spec, ToEntries(data.Requirements))
                 : SpecificationEventScope.MissingPlan,
             FeatureRequirementsRemovedV1 data => state.FindSpecification(data.PlanId) is { } spec
                 ? SpecificationEventScope.CheckIds( data.RequirementIds, spec.Requirements.Select(item => item.Id), true, ItemName)
@@ -61,4 +68,11 @@ public sealed class FeatureRequirementsValidator : IPreEventValidator
             : entries.GroupBy(entry => (entry.Type, entry.Number)).Any(group => group.Count() > 1)
                 ? "Two requirements of the same type have the same number."
                 : null;
+
+    private static string? CheckExternalIds(IReadOnlyCollection<RequirementEntryV2> entries) =>
+        entries.Any(entry => string.IsNullOrWhiteSpace(entry.ExternalId)) ? "A requirement external ID is required." : null;
+
+    private static List<RequirementEntry> ToEntries(IEnumerable<RequirementEntryV2> entries) =>
+        [.. entries.Select(entry => new RequirementEntry(entry.Id, entry.Type, entry.Number, entry.Description,
+            entry.ExternalId, entry.Source))];
 }
