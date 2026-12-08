@@ -248,8 +248,9 @@ class FeatureScriptsFlowTests(unittest.TestCase):
         def spec(plan_id: str | None = None) -> dict:
             return self.plan(plan_id)["specification"] if plan_id else self.feature()["specification"]
 
-        wide = self.run_script("requirement/add.py", self.feature_id, "Business", "Feature-wide need")["items"][0]
-        self.eventually(lambda: self.assertEqual([("BR-1", "Feature-wide need")],
+        wide = self.run_script("requirement/add.py", self.feature_id, "Business", "Feature-wide need",
+                               "--external-id", "BR7")["items"][0]
+        self.eventually(lambda: self.assertEqual([("BR7", "Feature-wide need")],
                                                  [(r["label"], r["description"]) for r in spec()["requirements"]]))
         self.run_script("requirement/remove.py", self.feature_id, wide["id"])
         self.eventually(lambda: self.assertEqual([], spec()["requirements"]))
@@ -257,9 +258,11 @@ class FeatureScriptsFlowTests(unittest.TestCase):
         plan = ["--plan-id", first]
         requirement = self.run_script("requirement/add.py", self.feature_id, "Functional", "Scripts call the MCP",
                                       "--external-id", "EXT-1", *plan)["items"][0]["id"]
-        self.run_script("requirement/update.py", self.feature_id, requirement, "--description", "Scripts use MCP", *plan)
-        self.eventually(lambda: self.assertEqual([("FR-1", "Scripts use MCP", "EXT-1")],
-                                                 [(r["label"], r["description"], r["externalId"]) for r in spec(first)["requirements"]]))
+        self.run_script("requirement/update.py", self.feature_id, requirement, "--description", "Scripts use MCP",
+                        "--comment", "Means every script", *plan)
+        self.eventually(lambda: self.assertEqual([("EXT-1", "Scripts use MCP", "EXT-1", "Means every script")],
+                                                 [(r["label"], r["description"], r["externalId"], r["comment"])
+                                                  for r in spec(first)["requirements"]]))
 
         dod = self.run_script("dod/add.py", self.feature_id, "Flow test passes", "--requirement-id", requirement, *plan)["items"][0]["id"]
         self.run_script("dod/update.py", self.feature_id, dod, "--description", "Flow test is green", *plan)

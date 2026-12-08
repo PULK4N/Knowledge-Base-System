@@ -27,17 +27,17 @@ internal static class FeatureSpecificationMcpFunctions
         FeatureMcpFunctions.CreateFunction(
             (Func<IServiceProvider, Guid, List<RequirementInput>, Guid?, Guid?, Guid?, Task<FeatureSpecificationItemsCreatedCommandResult>>)AddRequirements,
             "feature_requirement_add",
-            "Adds requirements. type is Business (BR), Functional (FR), NonFunctional (NFR) or Technical (TR); each gets the next unused number of its type, returned as a label such as FR-3. externalId is the ID in an outside system such as Confluence and need not be unique; source is a link or text."
+            "Adds requirements. type is Business (BR), Functional (FR), NonFunctional (NFR) or Technical (TR). externalId is required: it is the requirement's ID as the analyst wrote it, such as FR12, returned and shown as its label, and need not be unique. source is a link or text; a requirement without a source is an internal one. comment is optional text that explains what the requirement means."
         ),
         FeatureMcpFunctions.CreateFunction(
             (Func<IServiceProvider, Guid, List<RequirementChangeInput>, Guid?, Guid?, Guid?, Task<FeatureCommandResult>>)UpdateRequirements,
             "feature_requirement_update",
-            "Updates requirements by ID; omitted values are kept. Changing the type gives the requirement the next number of the new type, and its old number is never reused."
+            "Updates requirements by ID; omitted values are kept, and comment can be changed too. The result must have an externalId, so a requirement saved without one needs it on any update. Its label is its externalId."
         ),
         FeatureMcpFunctions.CreateFunction(
             (Func<IServiceProvider, Guid, List<Guid>, Guid?, Guid?, Guid?, Task<FeatureCommandResult>>)RemoveRequirements,
             "feature_requirement_remove",
-            "Removes requirements and their definition-of-done links. Their numbers are never reused."
+            "Removes requirements and their definition-of-done links."
         ),
         FeatureMcpFunctions.CreateFunction(
             (Func<IServiceProvider, Guid, List<DefinitionOfDoneInput>, Guid?, Guid?, Guid?, Task<FeatureSpecificationItemsCreatedCommandResult>>)AddDefinitionsOfDone,
