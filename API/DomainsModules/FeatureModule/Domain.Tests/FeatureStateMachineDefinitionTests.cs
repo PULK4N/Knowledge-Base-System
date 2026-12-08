@@ -98,6 +98,8 @@ public sealed class FeatureStateMachineDefinitionTests
                 nameof(FeatureReviewerRemovedV1),
                 nameof(FeatureRequirementsAddedV1),
                 nameof(FeatureRequirementsUpdatedV1),
+                nameof(FeatureRequirementsAddedV2),
+                nameof(FeatureRequirementsUpdatedV2),
                 nameof(FeatureRequirementsRemovedV1),
                 nameof(FeatureDefinitionsOfDoneAddedV1),
                 nameof(FeatureDefinitionsOfDoneUpdatedV1),
@@ -114,7 +116,8 @@ public sealed class FeatureStateMachineDefinitionTests
                 nameof(FeaturePlanReviewerAddedV1),
                 nameof(FeaturePlanReviewerUpdatedV1),
                 nameof(FeaturePlanReviewerRemovedV1),
-                nameof(FeaturePlanCopiedToFeatureV1)
+                nameof(FeaturePlanCopiedToFeatureV1),
+                nameof(FeaturePlanCopiedToFeatureV2)
             ],
             definition.Events.Keys
         );
@@ -395,6 +398,8 @@ public sealed class FeatureStateMachineDefinitionTests
         typeof(FeatureReviewerRemovedV1),
         typeof(FeatureRequirementsAddedV1),
         typeof(FeatureRequirementsUpdatedV1),
+        typeof(FeatureRequirementsAddedV2),
+        typeof(FeatureRequirementsUpdatedV2),
         typeof(FeatureRequirementsRemovedV1),
         typeof(FeatureDefinitionsOfDoneAddedV1),
         typeof(FeatureDefinitionsOfDoneUpdatedV1),
@@ -411,7 +416,8 @@ public sealed class FeatureStateMachineDefinitionTests
         typeof(FeaturePlanReviewerAddedV1),
         typeof(FeaturePlanReviewerUpdatedV1),
         typeof(FeaturePlanReviewerRemovedV1),
-        typeof(FeaturePlanCopiedToFeatureV1)
+        typeof(FeaturePlanCopiedToFeatureV1),
+        typeof(FeaturePlanCopiedToFeatureV2)
     ];
 
     private static List<Type> ValidatorTypes { get; } =

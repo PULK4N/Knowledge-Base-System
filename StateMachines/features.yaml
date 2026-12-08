@@ -246,6 +246,8 @@ events:
     preEventValidators:
       - FeatureMustBeActiveValidator
       - FeatureRequirementsValidator
+  FeatureRequirementsAddedV2: {}
+  FeatureRequirementsUpdatedV2: {}
   FeatureRequirementsRemovedV1:
     preEventValidators:
       - FeatureMustBeActiveValidator
@@ -314,3 +316,4 @@ events:
     preEventValidators:
       - FeatureMustBeActiveValidator
       - FeaturePlanCopyToFeatureValidator
+  FeaturePlanCopiedToFeatureV2: {}

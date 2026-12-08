@@ -20,5 +20,8 @@ public sealed class Requirement
     /// <summary>Where the requirement comes from, as a link or text.</summary>
     public string Source { get; set; } = string.Empty;
 
+    /// <summary>The user's own note on what the requirement means.</summary>
+    public string Comment { get; set; } = string.Empty;
+
     public ItemOrigin? Origin { get; set; }
 }
