@@ -25,7 +25,7 @@ public sealed class FeaturePlanFeatureCopyTests
     private static readonly FeatureReviewerId Reviewer = FeatureReviewerId.FromDatabaseGuid(Guid.NewGuid());
 
     [Fact]
-    public async Task Completing_a_plan_copies_its_items_to_the_feature_with_new_ids_origins_numbers_and_links()
+    public async Task Completing_a_plan_copies_its_items_to_the_feature_with_new_ids_origins_numbers_comments_and_links()
     {
         var history = PlanHistory();
         history.Add(new FeatureRequirementsAddedV1(null,
@@ -35,7 +35,7 @@ public sealed class FeaturePlanFeatureCopyTests
 
         await Complete(store);
 
-        var copy = Assert.IsType<FeaturePlanCopiedToFeatureV1>(store.Written.Last().EventData);
+        var copy = Assert.IsType<FeaturePlanCopiedToFeatureV2>(store.Written.Last().EventData);
         var state = Replay(history, store.Written.Select(payload => payload.EventData));
         Assert.True(new FeaturePlanCopyToFeatureValidator().Validate(Replay(history, store.Written.SkipLast(1)
             .Select(payload => payload.EventData)), Payload(copy)).Succeded);
@@ -43,7 +43,8 @@ public sealed class FeaturePlanFeatureCopyTests
         var requirement = feature.Requirements.Single(item => item.Origin is not null);
         var dod = Assert.Single(feature.DefinitionsOfDone);
         var script = Assert.Single(feature.Scripts);
-        Assert.Equal(("FR-7", new ItemOriginDto(PlanId.Value, Requirement.Value)), (requirement.Label, requirement.Origin));
+        Assert.Equal(("FR12", 7, "Kept", new ItemOriginDto(PlanId.Value, Requirement.Value)),
+            (requirement.Label, requirement.Number, requirement.Comment, requirement.Origin));
         Assert.NotEqual(Requirement.Value, requirement.Id);
         Assert.Equal(("DOD-1", DefinitionOfDoneState.Confirmed, "Checked"), (dod.Label, dod.State, dod.StateDescription));
         Assert.Equal([requirement.Id], dod.RequirementIds);
@@ -69,7 +70,7 @@ public sealed class FeaturePlanFeatureCopyTests
 
         await Complete(second);
 
-        var copy = Assert.IsType<FeaturePlanCopiedToFeatureV1>(second.Written.Last().EventData);
+        var copy = Assert.IsType<FeaturePlanCopiedToFeatureV2>(second.Written.Last().EventData);
         Assert.Empty(copy.Requirements);
         Assert.Empty(copy.DefinitionsOfDone);
         Assert.Empty(copy.ReviewNotes);
@@ -99,7 +100,7 @@ public sealed class FeaturePlanFeatureCopyTests
     [
         new FeaturePlanAddedV4(PlanId, "Plan", "", FeaturePlanContentType.Markdown, "", FeaturePlanStatus.InProgress,
             "feature/plan", "", null, Guid.Empty, MemoryId),
-        new FeatureRequirementsAddedV1(PlanId, [new(Requirement, RequirementType.Functional, 1, "Copy", "CONF-1", "")],
+        new FeatureRequirementsAddedV2(PlanId, [new(Requirement, RequirementType.Functional, 1, "Copy", "FR12", "", "Kept")],
             Guid.Empty, MemoryId),
         new FeatureDefinitionsOfDoneAddedV1(PlanId, [new(Dod, 1, "Copied", [Requirement])], Guid.Empty, MemoryId),
         new FeatureDefinitionsOfDoneStateSetV1(PlanId, [new(Dod, DefinitionOfDoneState.Confirmed, "Checked")], Guid.Empty, MemoryId),

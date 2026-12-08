@@ -7,6 +7,7 @@ using FeatureModule.Application.Models;
 using FeatureModule.Domain;
 using FeatureModule.Domain.Events;
 using FeatureModule.Domain.Models;
+using FeatureModule.Domain.Validators;
 using IdentityModule.Shared;
 using UUIDNext;
 
@@ -22,7 +23,7 @@ public sealed class FeatureSpecificationCommandTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Added_requirements_continue_numbering_per_type(bool onPlan)
+    public async Task Added_requirements_are_labelled_by_external_id_and_keep_numbering_per_type(bool onPlan)
     {
         var (store, history) = Store(onPlan);
         var result = (FeatureSpecificationItemsCreatedCommandResult)await Run(
@@ -32,17 +33,64 @@ public sealed class FeatureSpecificationCommandTests
                 PlanId = onPlan ? PlanId.Value : null,
                 Requirements =
                 [
-                    new(RequirementType.Functional, " Second "),
-                    new(RequirementType.Business, "Goal", " CONF-7 ", " https://wiki "),
-                    new(RequirementType.Functional, "Third")
+                    new(RequirementType.Functional, " Second ", "FR12"),
+                    new(RequirementType.Business, "Goal", " CONF-7 ", " https://wiki ", " Means the export "),
+                    new(RequirementType.Functional, "Third", "FR2")
                 ]
             });
 
-        Assert.Equal(["FR-3", "BR-1", "FR-4"], result.Items.Select(item => item.Label));
+        Assert.Equal(["FR12", "CONF-7", "FR2"], result.Items.Select(item => item.Label));
+        Assert.IsType<FeatureRequirementsAddedV2>(Assert.Single(store.Written).EventData);
         var specification = Replay(history, store).SpecificationOf(onPlan ? PlanId : null);
         var business = specification.Requirements.Single(item => item.Type == RequirementType.Business);
-        Assert.Equal(("Goal", "CONF-7", "https://wiki"), (business.Description, business.ExternalId, business.Source));
+        Assert.Equal(("Goal", "CONF-7", "https://wiki", "Means the export", 1),
+            (business.Description, business.ExternalId, business.Source, business.Comment, business.Number));
         Assert.Equal("Second", specification.Requirements.Single(item => item.Number == 3).Description);
+        Assert.Equal(4, specification.LastRequirementNumber(RequirementType.Functional));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    public async Task Adding_a_requirement_without_an_external_id_is_rejected(string? externalId)
+    {
+        var (store, history) = Store(true);
+
+        await Run(new AddFeatureRequirementsCommand(store.CreateHandler())
+        {
+            FeatureId = FeatureId.Value,
+            PlanId = PlanId.Value,
+            Requirements = [new(RequirementType.Functional, "No ID", externalId)]
+        });
+
+        Assert.False(IsValid(history, Assert.Single(store.Written)));
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("FR9", true)]
+    public async Task Updating_an_old_requirement_without_an_external_id_needs_one(string? externalId, bool valid)
+    {
+        var old = RequirementId.FromDatabaseGuid(Guid.NewGuid());
+        var (_, history) = Store(true);
+        history.Add(new FeatureRequirementsAddedV1(PlanId, [new(old, RequirementType.Functional, 3, "Old", "", "")],
+            Guid.Empty, MemoryId));
+        var store = new FeatureCommandEventStore(FeatureId, [.. history]);
+        Assert.Equal("FR-3", RequirementDto.FromModel(Replay(history, store).SpecificationOf(PlanId).Requirements
+            .Single(item => item.Id == old)).Label);
+
+        await Run(new UpdateFeatureRequirementsCommand(store.CreateHandler())
+        {
+            FeatureId = FeatureId.Value,
+            PlanId = PlanId.Value,
+            Requirements = [new(old.Value, ExternalId: externalId, Comment: " Only a note ")]
+        });
+
+        Assert.Equal(valid, IsValid(history, Assert.Single(store.Written)));
+        var requirement = RequirementDto.FromModel(Replay(history, store).SpecificationOf(PlanId).Requirements
+            .Single(item => item.Id == old));
+        Assert.Equal((externalId ?? "FR-3", "Only a note", "Old", 3),
+            (requirement.Label, requirement.Comment, requirement.Description, requirement.Number));
     }
 
     [Theory]
@@ -65,6 +113,7 @@ public sealed class FeatureSpecificationCommandTests
             .Single(item => item.Id == ExistingRequirement);
         Assert.Equal((newType ?? RequirementType.Functional, expectedNumber, "Changed", "CONF-1"),
             (requirement.Type, requirement.Number, requirement.Description, requirement.ExternalId));
+        Assert.IsType<FeatureRequirementsUpdatedV2>(Assert.Single(store.Written).EventData);
         Assert.Equal(2, Replay(history, store).SpecificationOf(PlanId).LastRequirementNumber(RequirementType.Functional));
     }
 
@@ -126,7 +175,7 @@ public sealed class FeatureSpecificationCommandTests
             DefinitionOfDoneIds = [dod.Value]
         });
 
-        Assert.Equal([("FR-1", "FR-2"), ("DOD-1", "DOD-1")], result.Items.Select(item => (item.PreviousLabel, item.Label)));
+        Assert.Equal([("CONF-1", "CONF-1"), ("DOD-1", "DOD-1")], result.Items.Select(item => (item.PreviousLabel, item.Label)));
         var moved = Assert.IsType<FeatureDefinitionsOfDoneMovedV1>(Assert.Single(store.Written).EventData);
         Assert.Equal([script], moved.ScriptIds.ToList());
     }
@@ -154,6 +203,14 @@ public sealed class FeatureSpecificationCommandTests
         var retired = ((FeatureRequirementsAddedV1)history[1]).Requirements[1].Id;
         history.Add(new FeatureRequirementsRemovedV1(planScope, [retired], Guid.Empty, MemoryId));
         return (new FeatureCommandEventStore(FeatureId, [.. history]), history);
+    }
+
+    private static bool IsValid(List<IEvent> history, EventPayload written)
+    {
+        var state = new FeatureStateData(FeatureId);
+        foreach (var data in history)
+            data.Apply(state, new EventExecutionInfo { AggregateId = FeatureId, EventName = data.GetType().Name });
+        return new FeatureRequirementsValidator().Validate(state, written).Succeded;
     }
 
     private static FeatureStateData Replay(List<IEvent> history, FeatureCommandEventStore store)
