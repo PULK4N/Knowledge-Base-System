@@ -7,7 +7,10 @@ using FeatureModule.Domain.Models;
 
 namespace FeatureModule.Application.Commands;
 
-/// <summary>Adds requirements; each gets the next unused number of its type.</summary>
+/// <summary>
+/// Adds requirements labelled by their external ID; each also gets the next unused
+/// number of its type, which is only shown for requirements without an external ID.
+/// </summary>
 public sealed class AddFeatureRequirementsCommand(StateMachineHandler stateMachineHandler)
     : FeatureSpecificationCommand(stateMachineHandler)
 {
@@ -26,16 +29,17 @@ public sealed class AddFeatureRequirementsCommand(StateMachineHandler stateMachi
             {
                 var number = nextNumbers[input.Type] =
                     nextNumbers.GetValueOrDefault(input.Type, specification.LastRequirementNumber(input.Type)) + 1;
-                return new RequirementEntry(RequirementId.New(), input.Type, number, input.Description.Trim(),
-                    input.ExternalId?.Trim() ?? string.Empty, input.Source?.Trim() ?? string.Empty);
+                return new RequirementEntryV2(RequirementId.New(), input.Type, number, input.Description.Trim(),
+                    input.ExternalId?.Trim() ?? string.Empty, input.Source?.Trim() ?? string.Empty,
+                    input.Comment?.Trim() ?? string.Empty);
             })
             .ToList();
 
         await ExecuteEvent(executor,
-            new FeatureRequirementsAddedV1(ScopePlanId, [.. entries], SessionId, memoryAggregateId), memoryAggregateId);
+            new FeatureRequirementsAddedV2(ScopePlanId, [.. entries], SessionId, memoryAggregateId), memoryAggregateId);
 
         return FeatureSpecificationItemsCreatedCommandResult.Ok(entries
-            .Select(entry => new CreatedSpecificationItem(entry.Id.Value, SpecificationLabels.Requirement(entry.Type, entry.Number)))
+            .Select(entry => new CreatedSpecificationItem(entry.Id.Value, SpecificationLabels.Requirement(entry.Type, entry.Number, entry.ExternalId)))
             .ToList());
     }
 }

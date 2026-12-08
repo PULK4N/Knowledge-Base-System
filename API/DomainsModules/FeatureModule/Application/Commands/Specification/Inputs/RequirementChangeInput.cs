@@ -8,5 +8,6 @@ public sealed record RequirementChangeInput(
     RequirementType? Type = null,
     string? Description = null,
     string? ExternalId = null,
-    string? Source = null
+    string? Source = null,
+    string? Comment = null
 );

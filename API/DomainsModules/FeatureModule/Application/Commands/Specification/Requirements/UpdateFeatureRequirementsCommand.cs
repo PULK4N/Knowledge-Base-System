@@ -9,7 +9,8 @@ namespace FeatureModule.Application.Commands;
 
 /// <summary>
 /// Updates requirements; omitted values are kept. A requirement whose type
-/// changes gets the next unused number of the new type.
+/// changes gets the next unused number of the new type. The result must have
+/// an external ID, so an old requirement without one needs it on any update.
 /// </summary>
 public sealed class UpdateFeatureRequirementsCommand(StateMachineHandler stateMachineHandler)
     : FeatureSpecificationCommand(stateMachineHandler)
@@ -34,14 +35,15 @@ public sealed class UpdateFeatureRequirementsCommand(StateMachineHandler stateMa
                 var number = type == existing.Type && current.ContainsKey(id)
                     ? existing.Number
                     : nextNumbers[type] = nextNumbers.GetValueOrDefault(type, specification.LastRequirementNumber(type)) + 1;
-                return new RequirementEntry(id, type, number,
+                return new RequirementEntryV2(id, type, number,
                     input.Description?.Trim() ?? existing.Description,
                     input.ExternalId?.Trim() ?? existing.ExternalId,
-                    input.Source?.Trim() ?? existing.Source);
+                    input.Source?.Trim() ?? existing.Source,
+                    input.Comment?.Trim() ?? existing.Comment);
             })
             .ToList();
 
         return await ExecuteEvent(executor,
-            new FeatureRequirementsUpdatedV1(ScopePlanId, [.. entries], SessionId, memoryAggregateId), memoryAggregateId);
+            new FeatureRequirementsUpdatedV2(ScopePlanId, [.. entries], SessionId, memoryAggregateId), memoryAggregateId);
     }
 }

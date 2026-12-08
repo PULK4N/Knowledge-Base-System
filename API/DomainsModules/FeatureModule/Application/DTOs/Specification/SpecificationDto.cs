@@ -30,7 +30,7 @@ public sealed record SpecificationDto(
         return specification.Requirements
             .OrderBy(item => item.Type).ThenBy(item => item.Number)
             .Where(item => !fulfilled.Contains(item.Id))
-            .Select(item => $"{SpecificationLabels.Requirement(item.Type, item.Number)} has no definition of done")
+            .Select(item => $"{SpecificationLabels.Requirement(item)} has no definition of done")
             .Concat(specification.DefinitionsOfDone.OrderBy(item => item.Number).SelectMany(item =>
                 new[]
                 {

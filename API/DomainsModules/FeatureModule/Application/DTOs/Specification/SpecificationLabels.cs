@@ -15,5 +15,12 @@ public static class SpecificationLabels
             _ => type.ToString()
         } + "-" + number;
 
+    /// <summary>The external ID, or the type and number for requirements saved before the external ID was required.</summary>
+    public static string Requirement(RequirementType type, int number, string externalId) =>
+        string.IsNullOrWhiteSpace(externalId) ? Requirement(type, number) : externalId;
+
+    public static string Requirement(Requirement requirement) =>
+        Requirement(requirement.Type, requirement.Number, requirement.ExternalId);
+
     public static string DefinitionOfDone(int number) => "DOD-" + number;
 }

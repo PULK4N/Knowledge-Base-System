@@ -12,7 +12,7 @@ namespace FeatureModule.Application.Commands;
 /// </summary>
 internal static class FeaturePlanFeatureCopy
 {
-    internal static FeaturePlanCopiedToFeatureV1? Create(
+    internal static FeaturePlanCopiedToFeatureV2? Create(
         FeatureStateData feature,
         FeaturePlan plan,
         Guid sessionId,
@@ -34,8 +34,8 @@ internal static class FeaturePlanFeatureCopy
                 var id = requirementCopies[item.Id] = RequirementId.New();
                 var number = nextRequirementNumbers[item.Type] =
                     nextRequirementNumbers.GetValueOrDefault(item.Type, target.LastRequirementNumber(item.Type)) + 1;
-                return new CopiedRequirementEntry(id, item.Id, item.Type, number, item.Description, item.ExternalId,
-                    item.Source);
+                return new CopiedRequirementEntryV2(id, item.Id, item.Type, number, item.Description, item.ExternalId,
+                    item.Source, item.Comment);
             })
             .ToList();
 
@@ -75,7 +75,7 @@ internal static class FeaturePlanFeatureCopy
 
         return requirements.Count + definitionsOfDone.Count + scripts.Count + reviewNotes.Count + reviewers.Count == 0
             ? null
-            : new FeaturePlanCopiedToFeatureV1(plan.Id, [.. requirements], [.. definitionsOfDone], [.. scripts],
+            : new FeaturePlanCopiedToFeatureV2(plan.Id, [.. requirements], [.. definitionsOfDone], [.. scripts],
                 [.. reviewNotes], [.. reviewers], sessionId, memoryAggregateId);
     }
 }

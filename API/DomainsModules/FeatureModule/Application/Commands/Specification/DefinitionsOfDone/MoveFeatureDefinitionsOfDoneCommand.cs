@@ -67,8 +67,8 @@ public sealed class MoveFeatureDefinitionsOfDoneCommand(StateMachineHandler stat
 
         return FeatureSpecificationItemsMovedCommandResult.Ok(
             requirements.Zip(movedRequirements, (item, entry) => new MovedSpecificationItem(item.Id.Value,
-                    SpecificationLabels.Requirement(item.Type, item.Number),
-                    SpecificationLabels.Requirement(item.Type, entry.Number)))
+                    SpecificationLabels.Requirement(item),
+                    SpecificationLabels.Requirement(item.Type, entry.Number, item.ExternalId)))
                 .Concat(definitionsOfDone.Zip(movedDefinitionsOfDone, (item, entry) => new MovedSpecificationItem(
                     item.Id.Value, SpecificationLabels.DefinitionOfDone(item.Number),
                     SpecificationLabels.DefinitionOfDone(entry.Number))))
