@@ -114,6 +114,86 @@ public sealed class FeatureSpecificationTests
     }
 
     [Theory]
+    [InlineData("added", "FR12", true)]
+    [InlineData("added", " ", false)]
+    [InlineData("added", "", false)]
+    [InlineData("updated", "FR12", true)]
+    [InlineData("updated", " ", false)]
+    [InlineData("v1-added", "", true)]
+    public void Requirement_v2_events_need_an_external_id(string variant, string externalId, bool expected)
+    {
+        var (state, planId) = NewState(true);
+        var id = RequirementId.FromDatabaseGuid(Guid.NewGuid());
+        state.SpecificationOf(planId).Requirements.Add(new Requirement { Id = id, Type = RequirementType.Functional, Number = 1 });
+        state.SpecificationOf(planId).UseRequirementNumber(RequirementType.Functional, 1);
+        var newId = RequirementId.FromDatabaseGuid(Guid.NewGuid());
+        IEvent data = variant switch
+        {
+            "added" => new FeatureRequirementsAddedV2(planId,
+                [new(newId, RequirementType.Functional, 2, "Description", externalId, "", "")], Guid.Empty, MemoryId),
+            "updated" => new FeatureRequirementsUpdatedV2(planId,
+                [new(id, RequirementType.Functional, 1, "Description", externalId, "", "Comment")], Guid.Empty, MemoryId),
+            _ => new FeatureRequirementsAddedV1(planId,
+                [new(newId, RequirementType.Functional, 2, "Description", externalId, "")], Guid.Empty, MemoryId)
+        };
+
+        Assert.Equal(expected, Validate(new FeatureRequirementsValidator(), state, data));
+    }
+
+    [Theory]
+    [InlineData("used-number", false)]
+    [InlineData("blank-description", false)]
+    [InlineData("type-change-keeps-number", false)]
+    public void Requirement_v2_events_keep_the_v1_number_and_description_rules(string variant, bool expected)
+    {
+        var (state, planId) = NewState(true);
+        var id = RequirementId.FromDatabaseGuid(Guid.NewGuid());
+        state.SpecificationOf(planId).Requirements.Add(new Requirement { Id = id, Type = RequirementType.Functional, Number = 1 });
+        state.SpecificationOf(planId).UseRequirementNumber(RequirementType.Functional, 1);
+        state.SpecificationOf(planId).UseRequirementNumber(RequirementType.Business, 1);
+        IEvent data = variant switch
+        {
+            "used-number" => new FeatureRequirementsAddedV2(planId,
+                [new(RequirementId.FromDatabaseGuid(Guid.NewGuid()), RequirementType.Functional, 1, "D", "FR1", "", "")],
+                Guid.Empty, MemoryId),
+            "blank-description" => new FeatureRequirementsAddedV2(planId,
+                [new(RequirementId.FromDatabaseGuid(Guid.NewGuid()), RequirementType.Functional, 2, " ", "FR2", "", "")],
+                Guid.Empty, MemoryId),
+            _ => new FeatureRequirementsUpdatedV2(planId,
+                [new(id, RequirementType.Business, 1, "D", "BR1", "", "")], Guid.Empty, MemoryId)
+        };
+
+        Assert.Equal(expected, Validate(new FeatureRequirementsValidator(), state, data));
+    }
+
+    [Theory]
+    [InlineData("valid", true)]
+    [InlineData("not-completed", false)]
+    [InlineData("already-copied", false)]
+    [InlineData("used-number", false)]
+    public void Plan_copy_v2_is_checked_like_v1(string variant, bool expected)
+    {
+        var (state, planId) = NewState(true);
+        var plan = state.Plans.Single();
+        plan.Status = variant == "not-completed" ? FeaturePlanStatus.InProgress : FeaturePlanStatus.Completed;
+        var origin = RequirementId.FromDatabaseGuid(Guid.NewGuid());
+        if (variant == "already-copied")
+            state.Specification.Requirements.Add(new Requirement
+            {
+                Id = RequirementId.FromDatabaseGuid(Guid.NewGuid()), Type = RequirementType.Functional, Number = 1,
+                Origin = new ItemOrigin(planId!.Value, origin.Value)
+            });
+        if (variant == "used-number")
+            state.Specification.UseRequirementNumber(RequirementType.Functional, 1);
+
+        Assert.Equal(expected, Validate(new FeaturePlanCopyToFeatureValidator(), state,
+            new FeaturePlanCopiedToFeatureV2(planId!.Value,
+                [new(RequirementId.FromDatabaseGuid(Guid.NewGuid()), origin, RequirementType.Functional,
+                    variant == "already-copied" ? 2 : 1, "Copied", "", "", "Comment")],
+                [], [], [], [], Guid.Empty, MemoryId)));
+    }
+
+    [Theory]
     [InlineData(RequirementType.Functional, 3, true)]
     [InlineData(RequirementType.Functional, 2, false)]
     [InlineData(RequirementType.Business, 1, true)]

@@ -239,6 +239,32 @@ public sealed class FeatureStateMachineDefinitionTests
         );
     }
 
+    [Theory]
+    [InlineData("added", typeof(FeatureRequirementsValidator))]
+    [InlineData("updated", typeof(FeatureRequirementsValidator))]
+    [InlineData("copied", typeof(FeaturePlanCopyToFeatureValidator))]
+    public void ResolvesRequirementCommentEventValidatorsFromYaml(string variant, Type expected)
+    {
+        RegisterTypesOnce();
+        var provider = new EventValidatorProvider(CreateDefinitionProvider());
+        var memoryId = AggregateId.FromDatabaseGuid(Guid.NewGuid());
+        EventSourcing.Shared.Interfaces.IEvent eventData = variant switch
+        {
+            "added" => new FeatureRequirementsAddedV2(null, [], Guid.Empty, memoryId),
+            "updated" => new FeatureRequirementsUpdatedV2(null, [], Guid.Empty, memoryId),
+            _ => new FeaturePlanCopiedToFeatureV2(FeaturePlanId.FromDatabaseGuid(Guid.NewGuid()), [], [], [], [], [],
+                Guid.Empty, memoryId)
+        };
+
+        var validators = provider.GetPreEventStateValidators(CreatePayload(eventData));
+
+        Assert.Collection(
+            validators,
+            validator => Assert.IsType<FeatureMustBeActiveValidator>(validator),
+            validator => Assert.IsType(expected, validator)
+        );
+    }
+
     [Fact]
     public void ResolvesResearchDiscoveryValidatorsFromYaml()
     {
