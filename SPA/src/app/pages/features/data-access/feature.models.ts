@@ -62,15 +62,17 @@ export type DefinitionOfDoneState = 'NotConfirmed' | 'Confirmed' | 'Failed' | 'P
 
 export interface Requirement {
   readonly id: string;
-  /** Readable label such as FR-3. */
+  /** The external ID, or a label such as FR-3 for requirements saved without one. */
   readonly label: string;
   readonly type: RequirementType;
   readonly number: number;
   readonly description: string;
-  /** ID in an outside system such as Confluence; not unique. */
+  /** The requirement's ID as the analyst wrote it, such as FR12; not unique. */
   readonly externalId: string;
-  /** Where the requirement comes from, as a link or text. */
+  /** Where the requirement comes from, as a link or text; empty for internal requirements. */
   readonly source: string;
+  /** The user's own note on what the requirement means. */
+  readonly comment: string;
   readonly origin?: ItemOrigin | null;
 }
 
@@ -124,8 +126,10 @@ export const EMPTY_SPECIFICATION: Specification = {
 export interface RequirementInput {
   readonly type: RequirementType;
   readonly description: string;
+  /** Required by the API when adding; an update must leave the requirement with one. */
   readonly externalId?: string;
   readonly source?: string;
+  readonly comment?: string;
 }
 
 /** Omitted values keep the current value. */
