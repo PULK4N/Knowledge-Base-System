@@ -13,6 +13,7 @@ export const PERMISSION_AREAS: readonly PermissionArea[] = [
   { name: 'Attachments', permissions: ['attachments.read', 'attachments.write'] },
   { name: 'Knowledge search', permissions: ['knowledge.read'] },
   { name: 'Sandbox', permissions: ['sandbox.write'] },
+  { name: 'Message', permissions: ['message.prevent-interrupt'] },
 ];
 
 const allPermissions = PERMISSION_AREAS.flatMap(area => area.permissions);

@@ -11,6 +11,7 @@ describe('togglePermission', () => {
     [['memory.read'], 'memory.read', true, ['memory.read']],
     [[], 'sandbox.write', true, ['sandbox.write']],
     [['sandbox.write'], 'sandbox.write', false, []],
+    [['sandbox.write'], 'message.prevent-interrupt', true, ['sandbox.write', 'message.prevent-interrupt']],
   ] as [string[], string, boolean, string[]][])(
     'changes %j by setting %s to %s',
     (selected, permission, checked, expected) => {
@@ -31,6 +32,7 @@ describe('permissionLabel', () => {
   it.each([
     ['memory.write', 'write'],
     ['policies.suggest', 'suggest'],
+    ['message.prevent-interrupt', 'prevent-interrupt'],
   ])('labels %s as %s', (permission, label) => {
     expect(permissionLabel(permission)).toBe(label);
   });
