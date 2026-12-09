@@ -132,12 +132,16 @@ describe('FeaturePlanDetailsPage completion', () => {
     description.value = ' Copy notes ';
     description.dispatchEvent(new Event('input'));
     await settle();
+    const externalId = element().querySelector<HTMLInputElement>('app-specification-requirements input[name="externalId"]')!;
+    externalId.value = ' FR12 ';
+    externalId.dispatchEvent(new Event('input'));
+    await settle();
     element().querySelector('app-specification-requirements form')!.dispatchEvent(new Event('submit'));
     await settle();
 
     expect(changeSpecification).toHaveBeenCalledWith('feature-1', 'x2', {
       kind: 'add-requirements',
-      requirements: [{ type: 'Functional', description: 'Copy notes', externalId: '', source: '' }],
+      requirements: [{ type: 'Functional', externalId: 'FR12', source: '', description: 'Copy notes', comment: '' }],
     });
   });
 

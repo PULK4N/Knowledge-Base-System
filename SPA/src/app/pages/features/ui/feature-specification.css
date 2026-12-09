@@ -115,6 +115,19 @@
   white-space: pre-wrap;
 }
 
+.spec-item-body .spec-comment {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.spec-comment > span {
+  font-weight: 680;
+}
+
+.spec-controls {
+  margin-top: 16px;
+}
+
 .label-chip {
   padding: 3px 8px;
   border-radius: 999px;

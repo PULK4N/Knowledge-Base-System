@@ -20,6 +20,8 @@ export interface ListControlOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ListControlsComponent {
+  /** False hides the search box, for lists that only sort. */
+  readonly showSearch = input(true);
   readonly search = input('');
   readonly searchLabel = input('Search items');
   readonly searchPlaceholder = input('Search');

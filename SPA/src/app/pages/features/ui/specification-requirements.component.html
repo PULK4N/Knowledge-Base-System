@@ -12,33 +12,48 @@
     </div>
   </div>
 
+  @if (specification().requirements.length > 1) {
+    <app-list-controls
+      class="spec-controls"
+      [showSearch]="false"
+      sortBy="label"
+      [sortOptions]="sortOptions"
+      [sortDirection]="direction()"
+      (sortDirectionChanged)="direction.set($event)"
+    />
+  }
+
   @if (adding()) {
     <form
       class="spec-editor"
       #addForm="ngForm"
-      (ngSubmit)="add(newType.value, newDescription.value, newExternalId.value ?? '', newSource.value ?? '')"
+      (ngSubmit)="add(addForm.value)"
     >
       <div class="editor-row">
         <label>
           <span>Type</span>
-          <select #newType="ngModel" name="type" required [ngModel]="'Functional'">
+          <select name="type" required [ngModel]="'Functional'">
             @for (type of types; track type.value) {
               <option [ngValue]="type.value">{{ type.label }}</option>
             }
           </select>
         </label>
         <label>
-          <span>External ID (optional)</span>
-          <input #newExternalId="ngModel" name="externalId" type="text" placeholder="For example a Confluence ID" ngModel />
+          <span>External ID</span>
+          <input name="externalId" type="text" placeholder="For example FR12" required pattern=".*\S.*" ngModel />
         </label>
         <label>
           <span>Source (optional)</span>
-          <input #newSource="ngModel" name="source" type="text" placeholder="Link or text" ngModel />
+          <input name="source" type="text" placeholder="Link or text; empty for an internal requirement" ngModel />
         </label>
       </div>
       <label>
         <span>Description</span>
-        <textarea #newDescription="ngModel" name="description" rows="3" required ngModel></textarea>
+        <textarea name="description" rows="3" required ngModel></textarea>
+      </label>
+      <label>
+        <span>Comment (optional)</span>
+        <textarea name="comment" rows="2" placeholder="What this requirement means" ngModel></textarea>
       </label>
       <div class="editor-actions">
         <button type="submit" class="primary-button" [disabled]="addForm.invalid || saving()">Add requirement</button>
@@ -58,9 +73,6 @@
           <header>
             <div class="spec-item-meta">
               <span class="label-chip">{{ requirement.label }}</span>
-              @if (requirement.externalId) {
-                <span class="detail-chip">{{ requirement.externalId }}</span>
-              }
               <app-origin-link
                 [featureId]="feature()?.id ?? ''"
                 [origin]="requirement.origin | originLink: feature()"
@@ -84,12 +96,12 @@
             <form
               class="spec-editor"
               #editForm="ngForm"
-              (ngSubmit)="update(requirement.id, editType.value, editDescription.value, editExternalId.value ?? '', editSource.value ?? '')"
+              (ngSubmit)="update(requirement.id, editForm.value)"
             >
               <div class="editor-row">
                 <label>
                   <span>Type</span>
-                  <select #editType="ngModel" name="type" required [ngModel]="requirement.type">
+                  <select name="type" required [ngModel]="requirement.type">
                     @for (type of types; track type.value) {
                       <option [ngValue]="type.value">{{ type.label }}</option>
                     }
@@ -97,18 +109,26 @@
                 </label>
                 <label>
                   <span>External ID</span>
-                  <input #editExternalId="ngModel" name="externalId" type="text" [ngModel]="requirement.externalId" />
+                  <input name="externalId" type="text" placeholder="For example FR12" required pattern=".*\S.*"
+                    [ngModel]="requirement.externalId" />
                 </label>
                 <label>
-                  <span>Source</span>
-                  <input #editSource="ngModel" name="source" type="text" [ngModel]="requirement.source" />
+                  <span>Source (optional)</span>
+                  <input name="source" type="text" [ngModel]="requirement.source" />
                 </label>
               </div>
               <label>
                 <span>Description</span>
-                <textarea #editDescription="ngModel" name="description" rows="3" required [ngModel]="requirement.description"></textarea>
+                <textarea name="description" rows="3" required [ngModel]="requirement.description"></textarea>
               </label>
-              <p class="spec-description">Changing the type gives the requirement the next number of the new type.</p>
+              <label>
+                <span>Comment (optional)</span>
+                <textarea name="comment" rows="2" placeholder="What this requirement means"
+                  [ngModel]="requirement.comment"></textarea>
+              </label>
+              @if (!requirement.externalId) {
+                <p class="spec-description">Saved before external IDs were required: enter one to save.</p>
+              }
               <div class="editor-actions">
                 <button type="submit" class="primary-button" [disabled]="editForm.invalid || saving()">Save requirement</button>
               </div>
@@ -116,6 +136,9 @@
           } @else {
             <div class="spec-item-body">
               <p>{{ requirement.description }}</p>
+              @if (requirement.comment) {
+                <p class="spec-comment"><span>Comment:</span> {{ requirement.comment }}</p>
+              }
               @if (requirement.source) {
                 <div class="links-row">
                   <span>Source:</span>
