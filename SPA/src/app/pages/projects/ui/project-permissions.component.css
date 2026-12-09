@@ -64,3 +64,18 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Dark theme: the tag colours above are written for the light theme. */
+:host-context([data-theme="dark"]) .permission-tag {
+  color: var(--text-strong);
+  background: var(--surface-soft);
+}
+
+:host-context([data-theme="dark"]) .tag-remove {
+  color: var(--muted);
+}
+
+:host-context([data-theme="dark"]) .tag-remove:hover:not(:disabled) {
+  color: var(--danger);
+  background: var(--danger-surface);
+}

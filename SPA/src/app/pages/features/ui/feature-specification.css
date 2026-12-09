@@ -368,3 +368,78 @@ button:disabled {
     flex-direction: column;
   }
 }
+
+/* Dark theme: the colours above are written for the light theme. */
+:host-context([data-theme="dark"]) .count-badge,
+:host-context([data-theme="dark"]) .detail-chip,
+:host-context([data-theme="dark"]) .state-NotConfirmed {
+  color: var(--text-strong);
+  background: var(--surface-soft);
+}
+
+:host-context([data-theme="dark"]) .label-chip {
+  color: var(--indigo);
+  background: #262f5c;
+}
+
+:host-context([data-theme="dark"]) .state-Confirmed {
+  color: var(--success);
+  background: var(--success-surface);
+}
+
+:host-context([data-theme="dark"]) .state-Failed {
+  color: var(--danger);
+  background: var(--danger-surface);
+}
+
+:host-context([data-theme="dark"]) .state-Postponed {
+  color: var(--amber);
+  background: #3a2f1c;
+}
+
+:host-context([data-theme="dark"]) .spec-group-title,
+:host-context([data-theme="dark"]) .spec-editor label > span,
+:host-context([data-theme="dark"]) .select-toggle {
+  color: var(--muted);
+}
+
+:host-context([data-theme="dark"]) .spec-item-body,
+:host-context([data-theme="dark"]) .code-path {
+  color: var(--text-strong);
+}
+
+:host-context([data-theme="dark"]) .links-row .link-chip,
+:host-context([data-theme="dark"]) .item-actions button,
+:host-context([data-theme="dark"]) .secondary-button,
+:host-context([data-theme="dark"]) .add-toggle {
+  color: var(--text-strong);
+  border-color: var(--line);
+  background: var(--control);
+}
+
+:host-context([data-theme="dark"]) .item-actions .danger-text {
+  color: var(--danger);
+  border-color: #733d4b;
+}
+
+:host-context([data-theme="dark"]) .spec-editor {
+  border-color: var(--line);
+  background: var(--surface-soft);
+}
+
+:host-context([data-theme="dark"]) .spec-editor :is(input, select, textarea) {
+  background: var(--canvas) !important;
+}
+
+:host-context([data-theme="dark"]) .empty-section {
+  border-color: var(--line);
+}
+
+:host-context([data-theme="dark"]) .selection-bar {
+  border-color: #3a4580;
+  background: #1f2747;
+}
+
+:host-context([data-theme="dark"]) .selection-bar select {
+  border-color: var(--line);
+}
