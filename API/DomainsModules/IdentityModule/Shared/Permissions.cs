@@ -26,6 +26,8 @@ public static class Permissions
     /// </summary>
     public static readonly Permission SandboxWrite = new("sandbox.write");
 
+    public static readonly Permission MessagePreventInterrupt = new("message.prevent-interrupt");
+
     public static readonly IReadOnlyList<Permission> All =
     [
         MemoryRead, MemoryWrite,
@@ -35,6 +37,7 @@ public static class Permissions
         ProjectsRead, ProjectsWrite,
         AttachmentsRead, AttachmentsWrite,
         KnowledgeRead,
-        SandboxWrite
+        SandboxWrite,
+        MessagePreventInterrupt
     ];
 }

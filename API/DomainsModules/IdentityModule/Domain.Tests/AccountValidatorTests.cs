@@ -35,6 +35,7 @@ public sealed class AccountValidatorTests
         { [], Agent with { Permissions = ["memory.write", "everything"] }, nameof(KnownPermissionsValidator) },
 
         { [Agent], new AgentPermissionsSetV1(true, ["skills.read"]), null },
+        { [Agent], new AgentPermissionsSetV1(false, ["message.prevent-interrupt"]), null },
         { [Administrator], new AgentPermissionsSetV1(false, ["skills.read"]), nameof(AccountMustBeAgentValidator) },
         { [Agent], new AgentPermissionsSetV1(false, ["skills.admin"]), nameof(KnownPermissionsValidator) },
 
