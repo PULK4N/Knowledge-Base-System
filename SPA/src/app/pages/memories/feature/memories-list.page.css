@@ -55,20 +55,13 @@ app-memories-tabs {
   font-size: 16px;
 }
 
-.memory-item {
-  border-bottom: 1px solid #e1e5ec;
-}
-
 .memory-row {
   min-height: 112px;
   padding: 16px 4px;
-  cursor: pointer;
-  list-style: none;
+  border-bottom: 1px solid #e1e5ec;
+  color: inherit;
+  text-decoration: none;
   transition: background-color 140ms ease;
-}
-
-.memory-row::-webkit-details-marker {
-  display: none;
 }
 
 .memory-row:hover {
@@ -141,73 +134,6 @@ app-memories-tabs {
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.8;
-  transition: transform 160ms ease;
-}
-
-.memory-item[open] .chevron {
-  transform: rotate(180deg);
-}
-
-.memory-item[open] .memory-row {
-  background: #f8fbfc;
-}
-
-.memory-details {
-  display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.75fr);
-  gap: 34px;
-  padding: 2px 24px 30px 82px;
-}
-
-.detail-label {
-  color: var(--teal);
-  font-size: 12px;
-  font-weight: 760;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.summary-content p {
-  margin: 10px 0 0;
-  color: #344260;
-  font-size: 16px;
-  line-height: 1.7;
-  white-space: pre-wrap;
-}
-
-.summary-content .empty-summary {
-  color: var(--muted);
-  font-style: italic;
-}
-
-.memory-metadata {
-  display: grid;
-  gap: 14px;
-  margin: 0;
-  padding: 18px 20px;
-  border-radius: 10px;
-  background: #f5f7fa;
-}
-
-.memory-metadata div {
-  min-width: 0;
-}
-
-.memory-metadata dt {
-  margin-bottom: 3px;
-  color: #6a7690;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.memory-metadata dd {
-  overflow-wrap: anywhere;
-  margin: 0;
-  color: #2b3855;
-  font-size: 14px;
-  line-height: 1.45;
 }
 
 .empty-state {
@@ -250,11 +176,6 @@ app-memories-tabs {
   .memory-row time {
     display: none;
   }
-
-  .memory-details {
-    grid-template-columns: 1fr;
-    padding-left: 82px;
-  }
 }
 
 @media (max-width: 720px) {
@@ -294,20 +215,4 @@ app-memories-tabs {
   .memory-name {
     gap: 14px;
   }
-
-  .memory-details {
-    padding: 4px 4px 26px;
-  }
-}
-
-.open-chat {
-  justify-self: start;
-  margin-top: 4px;
-  color: var(--indigo);
-  font-weight: 680;
-  text-decoration: none;
-}
-
-.open-chat:hover {
-  text-decoration: underline;
 }

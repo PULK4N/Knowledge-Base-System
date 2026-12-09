@@ -61,7 +61,6 @@ const SUMMARY_FILTER_OPTIONS: readonly ListControlOption[] = [
 
 interface MemoryListItem extends MemorySummary {
   readonly title: string;
-  readonly modelsLabel: string;
 }
 
 @Component({
@@ -104,7 +103,6 @@ export class MemoriesListPage {
             items: result.items.map(memory => ({
               ...memory,
               title: memoryTitle(memory),
-              modelsLabel: memory.models.join(', ') || '—',
             })),
           },
         }) as const),
