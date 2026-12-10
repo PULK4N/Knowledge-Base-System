@@ -571,6 +571,7 @@ class ContainerSync:
             "-e", f"KB_API_KEY={key}",
             "-e", f"KB_PROJECT_ID={sandbox.get('projectId', '')}",
             "-e", f"KB_REPOSITORY_PATH={sandbox['repositoryPath']}",
+            "-e", f"KB_SANDBOX_ID={sandbox_id}",
         ]
         if os.name != "nt":
             # Files the agent writes in the repository belong to the host user, and the container

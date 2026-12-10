@@ -393,6 +393,7 @@ class ContainerSyncTests(unittest.TestCase):
         self.assertIn("/workspace/.git", create)
         self.assertIn("KB_API_KEY=key-a1", create)
         self.assertIn(f"KB_REPOSITORY_PATH={self.repo}", create)
+        self.assertIn("KB_SANDBOX_ID=s1", create)
         self.assertIn("KB_URL=http://host.docker.internal:5231", create)
         codex = Path(self._temp.name) / "home" / "codex" / "kb-sandbox-s1"
         self.assertIn(f"{codex.resolve()}:/home/sandbox/.codex", create)
