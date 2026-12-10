@@ -1,0 +1,24 @@
+<form class="settings-form" [formGroup]="form" (ngSubmit)="submit()">
+  <fieldset [disabled]="saving">
+    <div class="form-field">
+      <label for="host-action-wait-minutes">Minutes</label>
+      <input id="host-action-wait-minutes" class="batch-input" type="number" step="1"
+        [min]="limits.min" [max]="limits.max" formControlName="defaultWaitMinutes"
+        aria-describedby="host-action-wait-help" />
+      <p id="host-action-wait-help" class="field-help">
+        How long a host action wait blocks before it returns 'still running'.
+      </p>
+      @if (form.controls.defaultWaitMinutes.invalid && form.controls.defaultWaitMinutes.touched) {
+        <p class="field-error" role="alert">
+          Enter a whole number of minutes from {{ limits.min }} to {{ limits.max }}.
+        </p>
+      }
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" [disabled]="saving || form.invalid">
+        {{ saving ? 'Saving…' : 'Save wait time' }}
+      </button>
+    </div>
+  </fieldset>
+</form>

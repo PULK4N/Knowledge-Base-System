@@ -16,8 +16,8 @@ export const ADMINISTRATION_ROUTES: Routes = [
       {
         path: 'code-reviewers',
         loadComponent: () =>
-          import('./feature/code-review-settings.page').then(
-            module => module.CodeReviewSettingsPage,
+          import('./feature/settings.page').then(
+            module => module.SettingsPage,
           ),
       },
       {
