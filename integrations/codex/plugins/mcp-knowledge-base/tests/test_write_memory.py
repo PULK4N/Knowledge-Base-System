@@ -123,6 +123,20 @@ class WriteMemoryTests(unittest.TestCase):
             self.assertEqual(1, len(queued))
             self.assertIn("Remember this", queued[0].read_text(encoding="utf-8"))
 
+    def test_recorded_payload_carries_the_sandbox_id_only_inside_a_sandbox(self):
+        for sandbox_id, expected in (("s1", "s1"), ("", None)):
+            with self.subTest(sandbox_id=sandbox_id), tempfile.TemporaryDirectory() as data:
+                queue = write_memory.MemoryHookQueue(Path(data))
+                with mock.patch.dict(os.environ, {"KB_SANDBOX_ID": sandbox_id}):
+                    write_memory.process_hook(
+                        self.event("UserPromptSubmit", prompt="Hi"),
+                        queue=queue,
+                        worker_starter=lambda: None,
+                    )
+
+                queued = json.loads(next(Path(data).glob("*.json")).read_text(encoding="utf-8"))
+                self.assertEqual(expected, queued.get("kb_sandbox_id"))
+
     def test_stop_payload_is_forwarded_by_queue_drain(self):
         with tempfile.TemporaryDirectory() as data:
             queue = write_memory.MemoryHookQueue(Path(data))

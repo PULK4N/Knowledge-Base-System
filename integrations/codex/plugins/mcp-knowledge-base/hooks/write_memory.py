@@ -40,6 +40,7 @@ IMAGE_EXTENSIONS = {
 
 
 API_KEY_VARIABLE = "KB_API_KEY"
+SANDBOX_ID_VARIABLE = "KB_SANDBOX_ID"
 
 
 def _add_api_key(request: urllib.request.Request) -> None:
@@ -249,6 +250,11 @@ def process_hook(
         previous_failure = memory_queue.last_failure()
         if event_name == "UserPromptSubmit" and event.get("transcript_path"):
             event = dict(event, memory_submitted_at_ms=int(time.time() * 1000))
+        sandbox_id = os.environ.get(SANDBOX_ID_VARIABLE, "").strip()
+        if sandbox_id:
+            # A sandbox container sets KB_SANDBOX_ID, so the KB can reply to this
+            # conversation in the sandbox it ran in.
+            event = dict(event, kb_sandbox_id=sandbox_id)
         memory_queue.enqueue(event)
         start_worker()
         return _backlog_warning(previous_failure)
