@@ -184,16 +184,10 @@ internal sealed class InMemoryEventStore : IEventStoreWithOutbox, IEventStore
         return Task.CompletedTask;
     }
 
-    /// <summary>Runs before every read, so a test can change the store between two reads.</summary>
-    public Action<List<AggregateId>>? BeforeRead { get; set; }
-
-    public Task<Dictionary<AggregateId, List<EventPayload>>> GetEvents(List<AggregateId> aggregateIds)
-    {
-        BeforeRead?.Invoke(aggregateIds);
-        return Task.FromResult(aggregateIds.ToDictionary(
+    public Task<Dictionary<AggregateId, List<EventPayload>>> GetEvents(List<AggregateId> aggregateIds) =>
+        Task.FromResult(aggregateIds.ToDictionary(
             aggregateId => aggregateId,
             aggregateId => _events.TryGetValue(aggregateId, out var events) ? events.ToList() : []));
-    }
 
     public List<IEvent> EventsOf<TEvent>() where TEvent : IEvent =>
         Written.Select(payload => payload.EventData).OfType<TEvent>().Cast<IEvent>().ToList();

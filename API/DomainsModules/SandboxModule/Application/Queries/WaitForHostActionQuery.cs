@@ -12,7 +12,8 @@ namespace SandboxModule.Application.Queries;
 
 /// <summary>
 /// Blocks until the host action request completes or the default wait time from settings runs out.
-/// Null when the request does not exist.
+/// Null when the request has no waiter and is not completed: it does not exist, or it was requested
+/// before the API restarted.
 /// </summary>
 public sealed class WaitForHostActionQuery(
     HostActionWaiters waiters,
@@ -32,16 +33,10 @@ public sealed class WaitForHostActionQuery(
     {
         if (!waiters.TryGet(RequestId, out var result))
         {
-            // No entry, for example after an API restart: the state decides, and a new entry is added.
+            // Completing a request removes its waiter, so a wait that starts afterwards reads the result.
+            // Any other request without a waiter (unknown, or open across an API restart) is an error.
             var request = await Read();
-            if (request is null || request.Status == HostActionRequestStatus.Completed)
-                return ToResult(request);
-
-            waiters.TryAdd(RequestId);
-            // The request may have completed between the read and TryAdd, when no entry could be completed.
-            request = await Read();
-            if (request!.Status == HostActionRequestStatus.Completed || !waiters.TryGet(RequestId, out result))
-                return ToResult(await Read());
+            return request?.Status == HostActionRequestStatus.Completed ? ToResult(request) : null;
         }
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Aborted);

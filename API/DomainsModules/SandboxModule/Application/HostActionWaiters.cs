@@ -5,8 +5,8 @@ namespace SandboxModule.Application;
 
 /// <summary>
 /// One completion source per open host action request, so callers of the wait endpoint wake as soon
-/// as the request completes. It lives only in memory: the request's events stay the source of truth,
-/// and a wait that finds no entry (after a restart) reads the state instead.
+/// as the request completes. It lives only in memory, so requests made before an API restart have no
+/// entry and cannot be waited on.
 /// </summary>
 public sealed class HostActionWaiters
 {

@@ -78,42 +78,15 @@ public sealed class HostActionWaitTests
     }
 
     [Fact]
-    public async Task WithoutAWaiterTheWaitAddsOneAndWakesOnCompletion()
+    public async Task AnOpenRequestWithoutAWaiterCannotBeWaitedOn()
     {
-        var world = await SandboxTestWorld.Create(interrupt: false, resultMessage: "{status}");
+        // As after an API restart: the request is open but no waiter exists for it.
+        var world = await SandboxTestWorld.Create(interrupt: false);
         var requestId = await Request(world);
         var afterRestart = new HostActionWaiters();
 
-        var waiting = Wait(world, requestId, Long, afterRestart);
-        Assert.True(afterRestart.TryGet(requestId, out _));
-        await Complete(world, requestId, runHook: false);
-        afterRestart.Complete(requestId, "succeeded");
-
-        Assert.Equal(new HostActionWaitResult(true, HostActionRequestStatus.Completed, "succeeded"),
-            await waiting.WaitAsync(TimeSpan.FromSeconds(10)));
-    }
-
-    [Fact]
-    public async Task ACompletionBetweenTheReadAndTheAddIsNotMissed()
-    {
-        var world = await SandboxTestWorld.Create(interrupt: false, resultMessage: "{status}");
-        var requestId = await Request(world);
-        var aggregateId = AggregateId.FromDatabaseGuid(requestId);
-        var reads = 0;
-        world.Store.BeforeRead = ids =>
-        {
-            // The wait's second read: complete the request before it, with no hook to wake the new waiter.
-            if (ids.Contains(aggregateId) && ++reads == 2)
-            {
-                world.Store.BeforeRead = null;
-                Complete(world, requestId, runHook: false).GetAwaiter().GetResult();
-            }
-        };
-
-        // Without the second read the wait would only see the result once its full wait time ran out.
-        var result = await Wait(world, requestId, Long, new HostActionWaiters()).WaitAsync(TimeSpan.FromSeconds(10));
-
-        Assert.Equal(new HostActionWaitResult(true, HostActionRequestStatus.Completed, "succeeded"), result);
+        Assert.Null(await Wait(world, requestId, Long, afterRestart));
+        Assert.False(afterRestart.TryGet(requestId, out _));
     }
 
     [Fact]

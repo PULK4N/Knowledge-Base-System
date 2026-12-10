@@ -15,7 +15,8 @@ public sealed class HostActionRequestsController(
 {
     /// <summary>
     /// Blocks until the request completes or the Default Wait Time from settings runs out; then
-    /// <c>completed</c> is false and <c>status</c> says where the request is.
+    /// <c>completed</c> is false and <c>status</c> says where the request is. 404 when the request is
+    /// unknown, or still open but requested before the API restarted.
     /// </summary>
     [HttpGet("{requestId:guid}/wait")]
     public async Task<ActionResult<HostActionWaitResult>> Wait(
