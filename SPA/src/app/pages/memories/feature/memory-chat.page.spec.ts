@@ -4,6 +4,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { provideKnowledgeMarkdown } from '../../../shared/markdown/markdown.providers';
 import { MemoryConversation } from '../data-access/memory.models';
+import { SandboxTarget } from '../../projects/data-access/project-sandbox.models';
 import { ProjectSandboxService } from '../../projects/data-access/project-sandbox.service';
 import { MemoryService } from '../data-access/memory.service';
 import { MemoryChatPage } from './memory-chat.page';
@@ -174,5 +175,55 @@ describe('MemoryChatPage', () => {
       'This hook carries no prompt or assistant message.',
     );
     expect(hookMessage.textContent).toContain('SessionStart');
+  });
+});
+
+describe('MemoryChatPage reply box', () => {
+  const target = (id: string, repositoryPath: string): SandboxTarget => ({
+    projectId: 'project-1',
+    projectName: 'KB',
+    sandbox: { id, agentId: `agent-${id}`, agentCli: 'Codex', repositoryPath },
+  });
+
+  const sandboxConversation = (payloadJson: string): MemoryConversation => ({
+    ...conversation,
+    messages: [{ ...conversation.messages[0], payloadJson }],
+    toolCalls: [],
+  });
+
+  async function render(payloadJson: string): Promise<HTMLElement> {
+    await TestBed.configureTestingModule({
+      imports: [MemoryChatPage],
+      providers: [
+        provideRouter([{ path: 'memories/:memoryId', component: MemoryChatPage }]),
+        ...provideKnowledgeMarkdown(),
+        { provide: MemoryService, useValue: { getConversation: () => of(sandboxConversation(payloadJson)) } },
+        {
+          provide: ProjectSandboxService,
+          useValue: { listTargets: () => of([target('s1', '/repos/api'), target('s2', '/repos/spa')]) },
+        },
+      ],
+    }).compileComponents();
+
+    const harness = await RouterTestingHarness.create('/memories/memory-1');
+    return harness.routeNativeElement as HTMLElement;
+  }
+
+  it('sends replies only to the sandbox the conversation ran in', async () => {
+    const element = await render('{"cwd":"/workspace","kb_sandbox_id":"s2"}');
+
+    const reply = element.querySelector('.chat-reply');
+    expect(reply?.querySelector('.reply-sandbox')?.textContent).toContain('KB: /repos/spa');
+    expect(reply?.querySelector('select')).toBeNull();
+    expect(reply?.querySelector('textarea')).not.toBeNull();
+  });
+
+  it.each([
+    ['names no sandbox', '{"cwd":"/workspace"}'],
+    ['names a sandbox that no longer exists', '{"cwd":"/workspace","kb_sandbox_id":"gone"}'],
+  ])('has no reply box when the conversation %s', async (_case, payloadJson) => {
+    const element = await render(payloadJson);
+
+    expect(element.querySelector('.chat-reply')).toBeNull();
   });
 });

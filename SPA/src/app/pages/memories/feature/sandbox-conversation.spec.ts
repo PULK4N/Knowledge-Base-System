@@ -1,5 +1,5 @@
 import { MemoryConversation } from '../data-access/memory.models';
-import { isSandboxConversation } from './sandbox-conversation';
+import { conversationSandboxId, isSandboxConversation } from './sandbox-conversation';
 
 const conversation = (...payloads: string[]): MemoryConversation => ({
   memoryId: 'm',
@@ -30,5 +30,16 @@ describe('isSandboxConversation', () => {
     [[], false],
   ])('reads %o as %s', (payloads, expected) => {
     expect(isSandboxConversation(conversation(...payloads))).toBe(expected);
+  });
+});
+
+describe('conversationSandboxId', () => {
+  it.each([
+    [['{"cwd":"/workspace","kb_sandbox_id":"s1"}'], 's1'],
+    [['not json', '{"kb_sandbox_id":""}', '{"kb_sandbox_id":"s2"}'], 's2'],
+    [['{"cwd":"/workspace"}', '{"kb_sandbox_id":5}', 'null'], null],
+    [[], null],
+  ])('reads %o as %s', (payloads, expected) => {
+    expect(conversationSandboxId(conversation(...payloads))).toBe(expected);
   });
 });

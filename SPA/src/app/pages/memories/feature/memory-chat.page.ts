@@ -25,7 +25,7 @@ import {
 } from '../data-access/memory.models';
 import { MemoryService } from '../data-access/memory.service';
 import { memoryTitle } from './memory-title';
-import { isSandboxConversation } from './sandbox-conversation';
+import { conversationSandboxId } from './sandbox-conversation';
 
 const ROLE_LABELS: Readonly<Record<MemoryMessageRole, string>> = {
   user: 'Prompt',
@@ -41,8 +41,8 @@ interface MemoryChatView {
   readonly conversation: MemoryConversation;
   readonly title: string;
   readonly messages: readonly MemoryChatMessage[];
-  /** Recorded in a sandbox container, so the chat box can reply to its thread. */
-  readonly inSandbox: boolean;
+  /** The sandbox the conversation ran in; the reply box sends only there. */
+  readonly sandboxId: string | null;
 }
 
 // Groups the tool calls of a prompt under the message that started it, so a
@@ -108,7 +108,7 @@ export class MemoryChatPage {
               conversation,
               title: memoryTitle(conversation),
               messages: toChatMessages(conversation),
-              inSandbox: isSandboxConversation(conversation),
+              sandboxId: conversationSandboxId(conversation),
             },
           }) as const),
           startWith({ status: 'loading' } as const),
@@ -123,13 +123,27 @@ export class MemoryChatPage {
       shareReplay({ bufferSize: 1, refCount: true }),
     );
 
-  /** Every sandbox, for the reply box; without them, or without access, there is no reply box. */
-  protected readonly sandboxTargets$: Observable<readonly SandboxTarget[]> = this.sandboxes
+  /** Every sandbox; without access the list is empty. */
+  private readonly sandboxTargets$: Observable<readonly SandboxTarget[]> = this.sandboxes
     .listTargets()
-    .pipe(
-      catchError(() => of([])),
-      shareReplay({ bufferSize: 1, refCount: true }),
-    );
+    .pipe(catchError(() => of([])));
+
+  /**
+   * The sandbox the conversation ran in, as the only reply target: the reply can't go anywhere
+   * else. Empty when the conversation names no sandbox, or names one that no longer exists.
+   */
+  protected readonly replyTargets$: Observable<readonly SandboxTarget[]> = this.state$.pipe(
+    map(state => (state.status === 'success' ? state.data.sandboxId : null)),
+    distinctUntilChanged(),
+    switchMap(sandboxId =>
+      sandboxId === null
+        ? of([])
+        : this.sandboxTargets$.pipe(
+            map(targets => targets.filter(target => target.sandbox.id === sandboxId)),
+          ),
+    ),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
 
   protected roleLabel(role: MemoryMessageRole): string {
     return ROLE_LABELS[role];
