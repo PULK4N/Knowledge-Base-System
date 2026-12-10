@@ -21,6 +21,7 @@ public abstract class HostActionDefinitionCommand(
     public int TimeoutMinutes { get; set; }
     public int TimeoutSeconds { get; set; }
     public bool AutoCompact { get; set; }
+    public bool Interrupt { get; set; }
     public string ToolResponse { get; set; } = string.Empty;
     public string ResultMessage { get; set; } = string.Empty;
 

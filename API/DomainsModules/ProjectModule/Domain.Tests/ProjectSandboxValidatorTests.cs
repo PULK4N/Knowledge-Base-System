@@ -22,6 +22,7 @@ public sealed class ProjectSandboxValidatorTests
     private static readonly ProjectPermissionId Unknown = new(Guid.Parse("77777777-7777-7777-7777-777777777777"));
     private static readonly UserId Agent = new(Guid.Parse("66666666-6666-6666-6666-666666666666"));
     private static readonly UserId OtherAgent = new(Guid.Parse("88888888-8888-8888-8888-888888888888"));
+    private static readonly TimeSpan ThirtyMinutes = TimeSpan.FromMinutes(30);
 
     public static TheoryData<IPreEventValidator, IEvent, string?> Cases => new()
     {
@@ -45,6 +46,19 @@ public sealed class ProjectSandboxValidatorTests
 
         { new HostActionTimeoutMustBePositiveValidator(), Added(Other, "test"), null },
         { new HostActionTimeoutMustBePositiveValidator(), Added(Other, "test", timeout: TimeSpan.Zero), "longer than zero" },
+
+        { new HostActionMustNotExistValidator(), AddedV2(Other, "test", Run, ThirtyMinutes), null },
+        { new HostActionMustNotExistValidator(), AddedV2(Build, "test", Run, ThirtyMinutes), "already exists" },
+        { new HostActionMustExistValidator(), UpdatedV2(Build, "build", Run, ThirtyMinutes), null },
+        { new HostActionMustExistValidator(), UpdatedV2(Other, "build", Run, ThirtyMinutes), "does not exist" },
+        { new HostActionNameValidator(), AddedV2(Other, "Git Diff", Run, ThirtyMinutes), "lowercase letters" },
+        { new HostActionNameValidator(), UpdatedV2(Build, "Git Diff", Run, ThirtyMinutes), "lowercase letters" },
+        { new HostActionNameMustBeUniqueValidator(), AddedV2(Other, "build", Run, ThirtyMinutes), "already has the host action" },
+        { new HostActionNameMustBeUniqueValidator(), UpdatedV2(Build, "build", Run, ThirtyMinutes), null },
+        { new HostActionPermissionMustExistValidator(), AddedV2(Other, "test", Unknown, ThirtyMinutes), "does not exist" },
+        { new HostActionPermissionMustExistValidator(), UpdatedV2(Build, "build", Unknown, ThirtyMinutes), "does not exist" },
+        { new HostActionTimeoutMustBePositiveValidator(), AddedV2(Other, "test", Run, TimeSpan.Zero), "longer than zero" },
+        { new HostActionTimeoutMustBePositiveValidator(), UpdatedV2(Build, "build", Run, TimeSpan.Zero), "longer than zero" },
 
         { new SandboxMustNotExistValidator(), new SandboxAddedV1(NewSandbox, OtherAgent, AgentCli.Codex, "/repo/one"), null },
         { new SandboxMustNotExistValidator(), new SandboxAddedV1(Coder, OtherAgent, AgentCli.Codex, "/repo/one"), "already exists" },
@@ -99,4 +113,20 @@ public sealed class ProjectSandboxValidatorTests
 
     private static HostActionUpdatedV1 Updated(HostActionId id, string name) =>
         new(id, name, "", "{}", "", Run, ActionWeight.None, TimeSpan.FromMinutes(30), false, "", "");
+
+    private static HostActionAddedV2 AddedV2(
+        HostActionId id,
+        string name,
+        ProjectPermissionId permissionId,
+        TimeSpan timeout
+    ) =>
+        new(id, name, "", "{}", "", permissionId, ActionWeight.None, timeout, false, true, "", "");
+
+    private static HostActionUpdatedV2 UpdatedV2(
+        HostActionId id,
+        string name,
+        ProjectPermissionId permissionId,
+        TimeSpan timeout
+    ) =>
+        new(id, name, "", "{}", "", permissionId, ActionWeight.None, timeout, false, true, "", "");
 }

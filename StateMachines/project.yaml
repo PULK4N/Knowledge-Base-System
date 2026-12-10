@@ -135,7 +135,23 @@ events:
       - HostActionNameMustBeUniqueValidator
       - HostActionPermissionMustExistValidator
       - HostActionTimeoutMustBePositiveValidator
+  HostActionAddedV2:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - HostActionMustNotExistValidator
+      - HostActionNameValidator
+      - HostActionNameMustBeUniqueValidator
+      - HostActionPermissionMustExistValidator
+      - HostActionTimeoutMustBePositiveValidator
   HostActionUpdatedV1:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - HostActionMustExistValidator
+      - HostActionNameValidator
+      - HostActionNameMustBeUniqueValidator
+      - HostActionPermissionMustExistValidator
+      - HostActionTimeoutMustBePositiveValidator
+  HostActionUpdatedV2:
     preEventValidators:
       - ProjectMustBeActiveValidator
       - HostActionMustExistValidator

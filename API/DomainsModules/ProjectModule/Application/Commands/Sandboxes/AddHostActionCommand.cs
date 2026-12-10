@@ -16,10 +16,10 @@ public sealed class AddHostActionCommand(
         EnsureValidDefinition();
         var actionId = new HostActionId(DatabaseFriendlyGuidGenerator.NewGuid());
 
-        await ExecuteProjectEvent(executor, new HostActionAddedV1(
+        await ExecuteProjectEvent(executor, new HostActionAddedV2(
             actionId, Name.Trim(), Description, ArgsSchema, LuaScript,
             ProjectPermissionId.FromDatabaseGuid(PermissionId), Weight, Timeout, AutoCompact,
-            ToolResponse, ResultMessage
+            Interrupt, ToolResponse, ResultMessage
         ));
 
         return new HostActionAddedCommandResult(actionId.Value);

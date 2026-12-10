@@ -11,7 +11,9 @@ public sealed class HostActionPermissionMustExistValidator : IPreEventValidator
         var permissionId = payload.EventData switch
         {
             HostActionAddedV1 data => data.PermissionId,
+            HostActionAddedV2 data => data.PermissionId,
             HostActionUpdatedV1 data => data.PermissionId,
+            HostActionUpdatedV2 data => data.PermissionId,
             _ => throw new InvalidCastException()
         };
         var exists = ((ProjectStateData)stateData).Permissions.ContainsKey(permissionId);

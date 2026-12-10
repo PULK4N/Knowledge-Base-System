@@ -16,7 +16,7 @@ public sealed class SandboxMessageAndQueueTests
     [Fact]
     public async Task AMessageToASandboxGoesToItsAgent()
     {
-        var world = await SandboxTestWorld.Create();
+        var world = await SandboxTestWorld.Create(interrupt: false);
         var threadId = Guid.NewGuid();
 
         await new SendSandboxMessageCommand(world.Handler, world.Projects)
@@ -31,7 +31,7 @@ public sealed class SandboxMessageAndQueueTests
     [Fact]
     public async Task AMessageToAnUnknownSandboxIsRefused()
     {
-        var world = await SandboxTestWorld.Create();
+        var world = await SandboxTestWorld.Create(interrupt: false);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new SendSandboxMessageCommand(world.Handler, world.Projects)
@@ -45,7 +45,7 @@ public sealed class SandboxMessageAndQueueTests
     [InlineData(false)]
     public async Task ARequestWithAutoCompactQueuesACompactForItsThread(bool autoCompact)
     {
-        var world = await SandboxTestWorld.Create(autoCompact: autoCompact);
+        var world = await SandboxTestWorld.Create(interrupt: false, autoCompact: autoCompact);
         await world.Request("""{"target":"API"}""").Execute(world.Agent);
 
         var sent = await RunHook(world, world.Store.Written.Single(p => p.EventData is HostActionRequestedV1));
@@ -65,7 +65,7 @@ public sealed class SandboxMessageAndQueueTests
     [Fact]
     public async Task ACompletedRequestQueuesTheRenderedResultForItsThread()
     {
-        var world = await SandboxTestWorld.Create(resultMessage: "{actionName} {status} {exitCode} {files} {outputDir}");
+        var world = await SandboxTestWorld.Create(interrupt: false, resultMessage: "{actionName} {status} {exitCode} {files} {outputDir}");
         var requestId = (await world.Request("""{"target":"API"}""").Execute(world.Agent)).RequestId!.Value;
         await new ClaimHostActionRequestCommand(world.Handler) { RequestId = requestId }.Execute(SandboxTestWorld.Administrator);
         await new CompleteHostActionRequestCommand(world.Handler)
@@ -83,7 +83,7 @@ public sealed class SandboxMessageAndQueueTests
     [Fact]
     public async Task ASentMessageIsQueuedForTheAgent()
     {
-        var world = await SandboxTestWorld.Create();
+        var world = await SandboxTestWorld.Create(interrupt: false);
         await new SendSandboxMessageCommand(world.Handler, world.Projects)
         {
             ProjectId = world.ProjectId, SandboxId = world.SandboxId, Text = "Start"
@@ -98,7 +98,7 @@ public sealed class SandboxMessageAndQueueTests
     [Fact]
     public async Task AnAgentPullsAndAcknowledgesOnlyItsOwnQueue()
     {
-        var world = await SandboxTestWorld.Create();
+        var world = await SandboxTestWorld.Create(interrupt: false);
         var queue = new FakePullQueue();
         var body = JsonSerializer.Serialize(
             new AgentQueueMessage(AgentQueueMessage.MessageKind, null, "hi", null), AgentQueueJson.Options);
@@ -116,7 +116,7 @@ public sealed class SandboxMessageAndQueueTests
     [Fact]
     public async Task TheRunnerSeesSandboxesOfAutoCreateProjects()
     {
-        var world = await SandboxTestWorld.Create();
+        var world = await SandboxTestWorld.Create(interrupt: false);
         var summaries = new StubProjectSummaries(world.ProjectId, Guid.NewGuid());
 
         var sandbox = Assert.Single(await new GetRunnerSandboxesQuery(summaries, world.Projects)

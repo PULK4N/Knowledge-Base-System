@@ -11,6 +11,7 @@ public sealed class HostActionMustNotExistValidator : IPreEventValidator
         var actionId = payload.EventData switch
         {
             HostActionAddedV1 data => data.ActionId,
+            HostActionAddedV2 data => data.ActionId,
             _ => throw new InvalidCastException()
         };
         var exists = ((ProjectStateData)stateData).HostActions.ContainsKey(actionId);

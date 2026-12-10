@@ -18,10 +18,10 @@ public sealed class UpdateHostActionCommand(
     {
         EnsureValidDefinition();
 
-        await ExecuteProjectEvent(executor, new HostActionUpdatedV1(
+        await ExecuteProjectEvent(executor, new HostActionUpdatedV2(
             HostActionId.FromDatabaseGuid(ActionId), Name.Trim(), Description, ArgsSchema, LuaScript,
             ProjectPermissionId.FromDatabaseGuid(PermissionId), Weight, Timeout, AutoCompact,
-            ToolResponse, ResultMessage
+            Interrupt, ToolResponse, ResultMessage
         ));
 
         return PolicyCommandResult.Ok;

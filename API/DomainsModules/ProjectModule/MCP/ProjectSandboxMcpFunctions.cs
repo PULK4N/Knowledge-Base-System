@@ -108,6 +108,8 @@ internal static class ProjectSandboxMcpFunctions
         string luaScript,
         [Description("ID of the project permission an agent needs to run the action.")]
         Guid permissionId,
+        [Description("Stop the agent's turn as soon as it requests this action, unless the agent holds message.prevent-interrupt.")]
+        bool interrupt,
         [Description("JSON Schema of the arguments, as JSON text. Empty means an object with any fields.")]
         string? argsSchema = null,
         [Description("None, or Heavy: only one Heavy action runs on the host at a time.")]
@@ -127,7 +129,7 @@ internal static class ProjectSandboxMcpFunctions
             services,
             command => MapHostAction(
                 command, projectId, name, description, luaScript, permissionId, argsSchema, weight,
-                timeoutMinutes, timeoutSeconds, autoCompact, toolResponse, resultMessage, sessionId,
+                timeoutMinutes, timeoutSeconds, autoCompact, interrupt, toolResponse, resultMessage, sessionId,
                 memoryAggregateId
             )
         );
@@ -144,6 +146,8 @@ internal static class ProjectSandboxMcpFunctions
         string luaScript,
         [Description("ID of the project permission an agent needs to run the action.")]
         Guid permissionId,
+        [Description("Stop the agent's turn as soon as it requests this action, unless the agent holds message.prevent-interrupt.")]
+        bool interrupt,
         [Description("JSON Schema of the arguments, as JSON text. Empty means an object with any fields.")]
         string? argsSchema = null,
         [Description("None, or Heavy: only one Heavy action runs on the host at a time.")]
@@ -166,7 +170,7 @@ internal static class ProjectSandboxMcpFunctions
                 command.ActionId = actionId;
                 MapHostAction(
                     command, projectId, name, description, luaScript, permissionId, argsSchema, weight,
-                    timeoutMinutes, timeoutSeconds, autoCompact, toolResponse, resultMessage, sessionId,
+                    timeoutMinutes, timeoutSeconds, autoCompact, interrupt, toolResponse, resultMessage, sessionId,
                     memoryAggregateId
                 );
             }
@@ -257,6 +261,7 @@ internal static class ProjectSandboxMcpFunctions
         int timeoutMinutes,
         int timeoutSeconds,
         bool autoCompact,
+        bool interrupt,
         string? toolResponse,
         string? resultMessage,
         Guid? sessionId,
@@ -273,6 +278,7 @@ internal static class ProjectSandboxMcpFunctions
         command.TimeoutMinutes = timeoutMinutes;
         command.TimeoutSeconds = timeoutSeconds;
         command.AutoCompact = autoCompact;
+        command.Interrupt = interrupt;
         command.ToolResponse = toolResponse ?? string.Empty;
         command.ResultMessage = resultMessage ?? string.Empty;
         SetSession(command, sessionId, memoryAggregateId);

@@ -58,6 +58,7 @@ internal sealed class SandboxTestWorld
     }
 
     public static async Task<SandboxTestWorld> Create(
+        bool interrupt,
         string toolResponse = "",
         string resultMessage = "",
         bool autoCompact = true
@@ -87,7 +88,7 @@ internal sealed class SandboxTestWorld
             ProjectId = world.ProjectId, Name = "build", PermissionId = permission, LuaScript = BuildLua,
             ArgsSchema = """{"type":"object","properties":{"target":{"type":"string"}},"required":["target"]}""",
             Weight = ActionWeight.Heavy, TimeoutMinutes = 5, AutoCompact = autoCompact,
-            ToolResponse = toolResponse, ResultMessage = resultMessage
+            Interrupt = interrupt, ToolResponse = toolResponse, ResultMessage = resultMessage
         }.WithUserOrigin().Execute(Administrator);
         world.SandboxId = ((SandboxAddedCommandResult)await new AddSandboxCommand(world.Handler)
         {

@@ -53,6 +53,34 @@ public sealed partial class ProjectCommandTests
         Assert.Equal((sandboxId, agentId.Value, "/repo/one"), (sandbox.Id, sandbox.AgentId, sandbox.RepositoryPath));
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task HostActionInterrupt_IsSavedOnAddAndUpdateAndReadBack(bool added, bool updated)
+    {
+        var eventStore = new CapturingEventStoreWithOutbox();
+        var handler = CreateHandler(eventStore);
+        var projectId = await CreateSandboxProject(handler, "Interrupt", "/repo/one");
+        var permission = await AddPermission(handler, projectId, "sandbox.build");
+        var query = new GetProjectSandboxConfigurationQuery(CreateCalculator(), eventStore) { ProjectId = projectId.Value };
+
+        var actionId = Assert.IsType<HostActionAddedCommandResult>(await ExecuteAsAdministrator(new AddHostActionCommand(handler)
+        {
+            ProjectId = projectId.Value, Name = "build", PermissionId = permission, LuaScript = BuildLua,
+            Interrupt = added
+        })).ActionId;
+        Assert.Equal(added, ProjectState(eventStore, projectId).HostActions[new(actionId)].Interrupt);
+        Assert.Equal(added, Assert.Single((await query.Execute(Administrator))!.Actions).Interrupt);
+
+        await ExecuteAsAdministrator(new UpdateHostActionCommand(handler)
+        {
+            ProjectId = projectId.Value, ActionId = actionId, Name = "build", PermissionId = permission,
+            LuaScript = BuildLua, Interrupt = updated
+        });
+        Assert.Equal(updated, ProjectState(eventStore, projectId).HostActions[new(actionId)].Interrupt);
+        Assert.Equal(updated, Assert.Single((await query.Execute(Administrator))!.Actions).Interrupt);
+    }
+
     [Fact]
     public async Task HostActionWithoutTimeout_GetsTheDefaultAndRemoveDropsIt()
     {

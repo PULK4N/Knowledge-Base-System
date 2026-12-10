@@ -66,8 +66,8 @@ public sealed class ProjectMcpFunctionsTests
         }
     }
     [Theory]
-    [InlineData("project_host_action_add", new[] { "projectId", "name", "description", "luaScript", "permissionId" })]
-    [InlineData("project_host_action_update", new[] { "projectId", "actionId", "name", "description", "luaScript", "permissionId" })]
+    [InlineData("project_host_action_add", new[] { "projectId", "name", "description", "luaScript", "permissionId", "interrupt" })]
+    [InlineData("project_host_action_update", new[] { "projectId", "actionId", "name", "description", "luaScript", "permissionId", "interrupt" })]
     [InlineData("project_sandbox_add", new[] { "projectId", "agentId", "repositoryPath" })]
     [InlineData("project_sandbox_auto_create_set", new[] { "projectId", "enabled" })]
     public void Sandbox_tools_require_only_the_fields_without_defaults(string name, string[] required)

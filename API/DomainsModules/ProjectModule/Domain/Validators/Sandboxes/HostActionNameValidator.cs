@@ -13,7 +13,9 @@ public sealed partial class HostActionNameValidator : IPreEventValidator
         var name = payload.EventData switch
         {
             HostActionAddedV1 data => data.Name,
+            HostActionAddedV2 data => data.Name,
             HostActionUpdatedV1 data => data.Name,
+            HostActionUpdatedV2 data => data.Name,
             _ => throw new InvalidCastException()
         };
         var valid = ValidName().IsMatch(name);

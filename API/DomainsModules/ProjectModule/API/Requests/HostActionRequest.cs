@@ -12,6 +12,7 @@ public sealed record HostActionRequest(
     int TimeoutMinutes,
     int TimeoutSeconds,
     bool AutoCompact,
+    bool Interrupt,
     string? ToolResponse,
     string? ResultMessage
 );

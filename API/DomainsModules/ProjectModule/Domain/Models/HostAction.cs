@@ -30,6 +30,9 @@ public sealed class HostAction
     /// <summary>Compact the requesting thread once its turn ends, while the action runs.</summary>
     public bool AutoCompact { get; set; }
 
+    /// <summary>Stop the requesting agent's turn right after it requests this action.</summary>
+    public bool Interrupt { get; set; }
+
     /// <summary>Template returned by the tool when the request is accepted.</summary>
     public string ToolResponse { get; set; } = string.Empty;
 

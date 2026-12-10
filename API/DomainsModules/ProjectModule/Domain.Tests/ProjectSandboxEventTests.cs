@@ -44,6 +44,7 @@ public sealed class ProjectSandboxEventTests
         Assert.Equal(ActionWeight.Heavy, action.Weight);
         Assert.Equal(TimeSpan.FromSeconds(90), action.Timeout);
         Assert.True(action.AutoCompact);
+        Assert.False(action.Interrupt);
         Assert.Equal("{actionName} queued", action.ToolResponse);
         Assert.Equal("{actionName} {status}", action.ResultMessage);
     }
@@ -63,6 +64,57 @@ public sealed class ProjectSandboxEventTests
         Assert.Equal("build_api", action.Name);
         Assert.Equal(ActionWeight.None, action.Weight);
         Assert.False(action.AutoCompact);
+    }
+
+    [Fact]
+    public void HostActionAddedV2_StoresEveryFieldWithInterrupt()
+    {
+        var state = Replay(new HostActionAddedV2(Build, "build", "Builds the API", "{\"type\":\"object\"}",
+            "function build(args, ctx) end", Run, ActionWeight.Heavy, TimeSpan.FromSeconds(90), true, true,
+            "{actionName} queued", "{actionName} {status}"));
+
+        var action = state.HostActions[Build];
+        Assert.Equal(Build, action.Id);
+        Assert.Equal("build", action.Name);
+        Assert.Equal("Builds the API", action.Description);
+        Assert.Equal("{\"type\":\"object\"}", action.ArgsSchema);
+        Assert.Equal("function build(args, ctx) end", action.LuaScript);
+        Assert.Equal(Run, action.PermissionId);
+        Assert.Equal(ActionWeight.Heavy, action.Weight);
+        Assert.Equal(TimeSpan.FromSeconds(90), action.Timeout);
+        Assert.True(action.AutoCompact);
+        Assert.True(action.Interrupt);
+        Assert.Equal("{actionName} queued", action.ToolResponse);
+        Assert.Equal("{actionName} {status}", action.ResultMessage);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HostActionUpdatedV2_SetsInterrupt(bool interrupt)
+    {
+        var state = Replay(
+            Added(Build, "build"),
+            new HostActionUpdatedV2(Build, "build_api", "Other", "{}", "x", Run,
+                ActionWeight.None, TimeSpan.FromMinutes(30), false, interrupt, "a", "b")
+        );
+
+        var action = state.HostActions[Build];
+        Assert.Equal("build_api", action.Name);
+        Assert.Equal(interrupt, action.Interrupt);
+    }
+
+    [Fact]
+    public void HostActionUpdatedV1_ClearsInterrupt()
+    {
+        var state = Replay(
+            new HostActionAddedV2(Build, "build", "", "{}", "x", Run, ActionWeight.None,
+                TimeSpan.FromMinutes(30), false, true, "", ""),
+            new HostActionUpdatedV1(Build, "build", "", "{}", "x", Run,
+                ActionWeight.None, TimeSpan.FromMinutes(30), false, "", "")
+        );
+
+        Assert.False(state.HostActions[Build].Interrupt);
     }
 
     [Fact]

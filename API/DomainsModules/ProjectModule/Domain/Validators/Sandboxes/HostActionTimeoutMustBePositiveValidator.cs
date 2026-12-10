@@ -11,7 +11,9 @@ public sealed class HostActionTimeoutMustBePositiveValidator : IPreEventValidato
         var timeout = payload.EventData switch
         {
             HostActionAddedV1 data => data.Timeout,
+            HostActionAddedV2 data => data.Timeout,
             HostActionUpdatedV1 data => data.Timeout,
+            HostActionUpdatedV2 data => data.Timeout,
             _ => throw new InvalidCastException()
         };
         var valid = timeout > TimeSpan.Zero;

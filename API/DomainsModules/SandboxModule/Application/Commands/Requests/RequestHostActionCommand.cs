@@ -60,7 +60,7 @@ public sealed class RequestHostActionCommand(
                 executor.Id.Value, SessionId, requestId, action.Name)
         );
         if (!build.IsAccepted)
-            return new HostActionRequestResult(false, null, build.RejectionReason!);
+            return new HostActionRequestResult(false, null, build.RejectionReason!, false);
 
         await stateMachineHandler.ExecuteEvents(EventPayload.Create(
             executor.Id,
@@ -80,6 +80,8 @@ public sealed class RequestHostActionCommand(
                 ["actionId"] = requestId.ToString("D"),
                 ["outputDir"] = HostActionOutput.ContainerDir(action.Name, requestId)
             });
-        return new HostActionRequestResult(true, requestId, response);
+        // Administrators hold every permission, so they are never interrupted either.
+        var interrupt = action.Interrupt && !executor.Has(Permissions.MessagePreventInterrupt);
+        return new HostActionRequestResult(true, requestId, response, interrupt);
     }
 }

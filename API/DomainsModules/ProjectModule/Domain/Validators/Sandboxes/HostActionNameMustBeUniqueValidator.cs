@@ -11,7 +11,9 @@ public sealed class HostActionNameMustBeUniqueValidator : IPreEventValidator
         var (actionId, name) = payload.EventData switch
         {
             HostActionAddedV1 data => (data.ActionId, data.Name),
+            HostActionAddedV2 data => (data.ActionId, data.Name),
             HostActionUpdatedV1 data => (data.ActionId, data.Name),
+            HostActionUpdatedV2 data => (data.ActionId, data.Name),
             _ => throw new InvalidCastException()
         };
         var taken = ((ProjectStateData)stateData).HostActions.Values

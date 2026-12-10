@@ -15,6 +15,7 @@ public sealed record HostActionDto(
     int TimeoutMinutes,
     int TimeoutSeconds,
     bool AutoCompact,
+    bool Interrupt,
     string ToolResponse,
     string ResultMessage
 )
@@ -23,7 +24,7 @@ public sealed record HostActionDto(
         new(
             action.Id.Value, action.Name, action.Description, action.ArgsSchema, action.LuaScript,
             action.PermissionId.Value, action.Weight, (int)action.Timeout.TotalMinutes, action.Timeout.Seconds,
-            action.AutoCompact, action.ToolResponse, action.ResultMessage
+            action.AutoCompact, action.Interrupt, action.ToolResponse, action.ResultMessage
         );
 }
 

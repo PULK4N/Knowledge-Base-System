@@ -136,6 +136,7 @@ public sealed class ProjectSandboxController(
         command.TimeoutMinutes = request.TimeoutMinutes;
         command.TimeoutSeconds = request.TimeoutSeconds;
         command.AutoCompact = request.AutoCompact;
+        command.Interrupt = request.Interrupt;
         command.ToolResponse = request.ToolResponse ?? string.Empty;
         command.ResultMessage = request.ResultMessage ?? string.Empty;
     }

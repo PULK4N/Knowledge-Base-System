@@ -1,4 +1,6 @@
+using ActionModule.Shared.Models;
 using EventSourcing.Shared.Exceptions;
+using IdentityModule.Shared;
 using SandboxModule.Application.Commands;
 using SandboxModule.Domain.Events;
 using SandboxModule.Shared;
@@ -10,7 +12,7 @@ public sealed class HostActionRequestCommandTests
     [Fact]
     public async Task AnAcceptedRequestStoresTheBuiltScriptAndRendersTheToolResponse()
     {
-        var world = await SandboxTestWorld.Create(toolResponse: "{actionName} {actionId} -> {outputDir}");
+        var world = await SandboxTestWorld.Create(interrupt: false, toolResponse: "{actionName} {actionId} -> {outputDir}");
 
         var result = await world.Request("""{"target":"API"}""").Execute(world.Agent);
 
@@ -27,7 +29,7 @@ public sealed class HostActionRequestCommandTests
     [Fact]
     public async Task WithoutAToolResponseTheDefaultTextIsReturned()
     {
-        var world = await SandboxTestWorld.Create();
+        var world = await SandboxTestWorld.Create(interrupt: false);
 
         var result = await world.Request("""{"target":"API"}""").Execute(world.Agent);
 
@@ -39,7 +41,7 @@ public sealed class HostActionRequestCommandTests
     [InlineData("""{}""", "do not match the action's schema")]
     public async Task ARejectedRequestReturnsTheReasonAndWritesNothing(string args, string reason)
     {
-        var world = await SandboxTestWorld.Create();
+        var world = await SandboxTestWorld.Create(interrupt: false);
 
         var result = await world.Request(args).Execute(world.Agent);
 
@@ -49,10 +51,41 @@ public sealed class HostActionRequestCommandTests
         Assert.Empty(world.Store.EventsOf<HostActionRequestedV1>());
     }
 
+    public enum Caller { Agent, AgentWithPreventInterrupt, Administrator }
+
+    [Theory]
+    [InlineData(true, Caller.Agent, """{"target":"API"}""", true)]
+    [InlineData(true, Caller.AgentWithPreventInterrupt, """{"target":"API"}""", false)]
+    [InlineData(true, Caller.Administrator, """{"target":"API"}""", false)]
+    [InlineData(true, Caller.Agent, """{"target":"nope"}""", false)]
+    [InlineData(false, Caller.Agent, """{"target":"API"}""", false)]
+    public async Task InterruptIsSetOnlyForAnAcceptedInterruptActionFromAnInterruptibleAgent(
+        bool actionInterrupts,
+        Caller caller,
+        string args,
+        bool expected
+    )
+    {
+        var world = await SandboxTestWorld.Create(interrupt: actionInterrupts);
+        var executor = caller switch
+        {
+            Caller.Agent => world.Agent,
+            Caller.AgentWithPreventInterrupt => new Executor
+            {
+                Id = world.Agent.Id, Permissions = [Permissions.MessagePreventInterrupt]
+            },
+            _ => SandboxTestWorld.Administrator
+        };
+
+        var result = await world.Request(args).Execute(executor);
+
+        Assert.Equal(expected, result.Interrupt);
+    }
+
     [Fact]
     public async Task AnAgentWithoutTheActionsPermissionIsRefused()
     {
-        var world = await SandboxTestWorld.Create();
+        var world = await SandboxTestWorld.Create(interrupt: false);
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(
             () => world.Request("""{"target":"API"}""").Execute(world.OtherAgent));
@@ -61,7 +94,7 @@ public sealed class HostActionRequestCommandTests
     [Fact]
     public async Task AnUnknownActionOrRepositoryIsRefused()
     {
-        var world = await SandboxTestWorld.Create();
+        var world = await SandboxTestWorld.Create(interrupt: false);
         var unknownPath = world.Request("""{"target":"API"}""");
         unknownPath.RepositoryPath = "/repo/unknown";
 
@@ -73,7 +106,7 @@ public sealed class HostActionRequestCommandTests
     [Fact]
     public async Task TheRunnerClaimsOnceAndThenCompletes()
     {
-        var world = await SandboxTestWorld.Create();
+        var world = await SandboxTestWorld.Create(interrupt: false);
         var requestId = (await world.Request("""{"target":"API"}""").Execute(world.Agent)).RequestId!.Value;
 
         var claimed = await new ClaimHostActionRequestCommand(world.Handler) { RequestId = requestId }
@@ -100,7 +133,7 @@ public sealed class HostActionRequestCommandTests
     [Fact]
     public async Task AnUnclaimedRequestCannotBeCompleted()
     {
-        var world = await SandboxTestWorld.Create();
+        var world = await SandboxTestWorld.Create(interrupt: false);
         var requestId = (await world.Request("""{"target":"API"}""").Execute(world.Agent)).RequestId!.Value;
 
         await Assert.ThrowsAsync<EventValidationException>(() => new CompleteHostActionRequestCommand(world.Handler)
@@ -112,7 +145,7 @@ public sealed class HostActionRequestCommandTests
     [Fact]
     public async Task OnlyTheAdministratorRunsRunnerActions()
     {
-        var world = await SandboxTestWorld.Create();
+        var world = await SandboxTestWorld.Create(interrupt: false);
 
         Assert.False(await new ClaimHostActionRequestCommand(world.Handler) { RequestId = Guid.NewGuid() }
             .IsAuthorized(world.Agent));

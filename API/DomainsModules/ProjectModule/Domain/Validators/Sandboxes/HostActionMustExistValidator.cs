@@ -11,6 +11,7 @@ public sealed class HostActionMustExistValidator : IPreEventValidator
         var actionId = payload.EventData switch
         {
             HostActionUpdatedV1 data => data.ActionId,
+            HostActionUpdatedV2 data => data.ActionId,
             HostActionRemovedV1 data => data.ActionId,
             _ => throw new InvalidCastException()
         };
