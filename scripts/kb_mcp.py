@@ -65,11 +65,12 @@ def call_tool(tool: str, arguments: dict[str, object]) -> object:
     return _tool_result(tool, result)
 
 
-def rest_get(path: str) -> object:
+def rest_get(path: str, timeout_seconds: float = TIMEOUT_SECONDS) -> object:
     """GETs a Knowledge Base REST path such as /api/skills/<id> with KB_API_KEY.
 
     Returns the parsed JSON. Raises KbMcpError on a missing key, an HTTP error
-    (status and server message) or an unreachable API.
+    (status and server message) or an unreachable API. timeout_seconds is for
+    endpoints that block, such as the host action wait.
     """
     api_key = _required_environment("KB_API_KEY", "KB_API_KEY is not set.")
     request = urllib.request.Request(
@@ -78,7 +79,7 @@ def rest_get(path: str) -> object:
         method="GET",
     )
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+        with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as error:
         detail = error.read().decode("utf-8", errors="replace").strip()

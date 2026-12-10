@@ -1,4 +1,4 @@
-"""Tests of the arguments host/action/request.py and memory/summary/add.py send to their MCP tools.
+"""Tests of what host/action/request.py, host/action/wait.py and memory/summary/add.py send and print.
 
 The tool call is replaced, so these run without the Knowledge Base:
     python -m unittest scripts/tests/test_runtime_scripts.py
@@ -30,8 +30,40 @@ def load(relative: str) -> ModuleType:
 
 
 REQUEST = load("host/action/request.py")
+WAIT = load("host/action/wait.py")
 SUMMARY = load("memory/summary/add.py")
 ENTITY_ID = "01a24b64-5da6-718a-beea-539c044d741d"
+
+
+class HostActionWaitScriptTests(unittest.TestCase):
+    def wait(self, answer: object) -> tuple[tuple[str, int], mock.MagicMock]:
+        with mock.patch.object(kb_mcp, "rest_get", return_value=answer) as rest_get:
+            result = WAIT.wait(WAIT.parse_args([ENTITY_ID]))
+        return result, rest_get
+
+    def test_prints_the_result_and_exits_0_when_completed(self) -> None:
+        result, rest_get = self.wait({"completed": True, "status": "Completed", "message": "build succeeded"})
+
+        self.assertEqual(("build succeeded", 0), result)
+        rest_get.assert_called_once_with(
+            f"/api/sandbox/requests/{ENTITY_ID}/wait", timeout_seconds=WAIT.TIMEOUT_SECONDS)
+
+    def test_says_still_running_and_exits_2_when_the_wait_ran_out(self) -> None:
+        result, _ = self.wait({"completed": False, "status": "Claimed", "message": None})
+
+        self.assertEqual(("still running (Claimed), run wait again", 2), result)
+
+    def test_exits_1_when_the_request_is_unknown(self) -> None:
+        error = kb_mcp.KbMcpError("Knowledge Base API answered HTTP 404 Not Found.")
+        with mock.patch.object(kb_mcp, "rest_get", side_effect=error), mock.patch.object(sys, "argv", ["wait.py", ENTITY_ID]):
+            self.assertEqual(1, WAIT.main())
+
+    def test_the_http_timeout_outlasts_the_longest_wait(self) -> None:
+        self.assertGreater(WAIT.TIMEOUT_SECONDS, 1440 * 60)
+
+    def test_rejects_a_request_id_that_is_not_a_uuid(self) -> None:
+        with self.assertRaises(SystemExit), mock.patch.object(sys, "stderr"):
+            WAIT.parse_args(["build"])
 
 
 class HostActionRequestScriptTests(unittest.TestCase):
