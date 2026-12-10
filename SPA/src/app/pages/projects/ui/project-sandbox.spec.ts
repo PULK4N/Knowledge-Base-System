@@ -21,6 +21,7 @@ const action = (id: string, name: string): HostAction => ({
   timeoutMinutes: 1,
   timeoutSeconds: 30,
   autoCompact: false,
+  interrupt: false,
   toolResponse: '',
   resultMessage: '',
 });
@@ -99,6 +100,12 @@ describe('toActionRequest', () => {
     });
 
     expect([request.name, request.timeoutMinutes]).toEqual(['test', 5]);
+  });
+
+  it('starts a new action without interrupt and keeps the edited choice', () => {
+    expect(newActionDraft().interrupt).toBe(false);
+    expect(toActionRequest({ ...newActionDraft(), interrupt: true }).interrupt).toBe(true);
+    expect(actionDraftFrom({ ...action('a2', 'deploy'), interrupt: true }).interrupt).toBe(true);
   });
 });
 

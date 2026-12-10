@@ -41,6 +41,10 @@
       <input name="autoCompact" type="checkbox" [(ngModel)]="draft.autoCompact" />
       <span>Compact the thread while the action runs</span>
     </label>
+    <label class="checkbox-field">
+      <input name="interrupt" type="checkbox" [(ngModel)]="draft.interrupt" />
+      <span>Stop the agent's turn as soon as it requests this action</span>
+    </label>
   </div>
 
   <label>

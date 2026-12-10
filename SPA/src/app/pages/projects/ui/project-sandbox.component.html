@@ -141,6 +141,9 @@
                       @if (row.action.autoCompact) {
                         <span class="badge">Auto-compact</span>
                       }
+                      @if (row.action.interrupt) {
+                        <span class="badge">Interrupt</span>
+                      }
                       <span class="muted">Timeout {{ row.timeout }}</span>
                     </div>
                     @if (row.action.description) {

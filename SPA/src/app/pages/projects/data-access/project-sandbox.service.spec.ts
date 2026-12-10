@@ -40,13 +40,14 @@ describe('ProjectSandboxService', () => {
       service.addAction(projectId, {
         name: 'build', description: '', argsSchema: '{}', luaScript: 'function build() end',
         permissionId: 'run', weight: 'Heavy', timeoutMinutes: 30, timeoutSeconds: 0,
-        autoCompact: true, toolResponse: '', resultMessage: '',
+        autoCompact: true, interrupt: true, toolResponse: '', resultMessage: '',
       }),
     );
     const request = http.expectOne(`${path}/actions`);
 
     expect(request.request.method).toBe('POST');
     expect(request.request.body.weight).toBe('Heavy');
+    expect(request.request.body.interrupt).toBe(true);
     request.flush({ actionId: 'action-1' });
 
     await expect(result).resolves.toBe('action-1');

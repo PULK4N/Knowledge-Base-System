@@ -21,6 +21,7 @@ export interface ActionDraft {
   timeoutMinutes: number;
   timeoutSeconds: number;
   autoCompact: boolean;
+  interrupt: boolean;
   toolResponse: string;
   resultMessage: string;
 }
@@ -110,6 +111,7 @@ export function newActionDraft(): ActionDraft {
     timeoutMinutes: 30,
     timeoutSeconds: 0,
     autoCompact: false,
+    interrupt: false,
     toolResponse: '',
     resultMessage: '',
   };

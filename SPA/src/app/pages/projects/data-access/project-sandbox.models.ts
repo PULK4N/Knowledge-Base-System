@@ -16,6 +16,8 @@ export interface HostAction {
   readonly timeoutMinutes: number;
   readonly timeoutSeconds: number;
   readonly autoCompact: boolean;
+  /** Stops the agent's turn as soon as it requests the action, unless it holds message.prevent-interrupt. */
+  readonly interrupt: boolean;
   /** Returned by the tool when the request is accepted. */
   readonly toolResponse: string;
   /** Sent to the agent's thread when the action finishes. */
