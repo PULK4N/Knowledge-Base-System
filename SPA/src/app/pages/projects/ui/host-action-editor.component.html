@@ -37,6 +37,9 @@
       <span>Timeout seconds</span>
       <input name="timeoutSeconds" type="number" min="0" max="59" step="1" [(ngModel)]="draft.timeoutSeconds" />
     </label>
+  </div>
+
+  <div class="action-options">
     <label class="checkbox-field">
       <input name="autoCompact" type="checkbox" [(ngModel)]="draft.autoCompact" />
       <span>Compact the thread while the action runs</span>

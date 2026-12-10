@@ -57,6 +57,24 @@ app-markdown-content {
   color: var(--muted);
 }
 
+.stacked-form .section-hint {
+  line-height: 1.7;
+}
+
+/* Names inside a hint read as small tags, not as code blocks. */
+.section-hint code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: #27335a;
+  background: #eef1f6;
+  font-size: 12px;
+}
+
+:host-context([data-theme="dark"]) .section-hint code {
+  color: var(--text-strong);
+  background: #293650;
+}
+
 .item-list {
   display: grid;
   gap: 10px;
@@ -165,6 +183,7 @@ app-markdown-content {
 
 input[type='text'],
 input[type='search'],
+input[type='number'],
 select,
 textarea,
 .connection-form select {

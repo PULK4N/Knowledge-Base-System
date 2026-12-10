@@ -30,6 +30,30 @@
   font-size: 14px;
 }
 
+/* Inside a form, labels are grids that put the control above its text; checkboxes sit beside it. */
+.stacked-form .checkbox-field {
+  display: flex;
+  justify-self: start;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.checkbox-field input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+.action-options {
+  display: grid;
+  gap: 8px;
+  padding: 2px 0;
+}
+
 .action-editor-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
