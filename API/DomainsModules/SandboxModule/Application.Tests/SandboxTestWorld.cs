@@ -41,6 +41,7 @@ internal sealed class SandboxTestWorld
     public InMemoryEventStore Store { get; } = new();
     public StateMachineHandler Handler { get; }
     public SandboxProjects Projects { get; }
+    public HostActionWaiters Waiters { get; } = new();
     public Guid ProjectId { get; private set; }
     public Executor Agent { get; private set; } = null!;
     public Executor OtherAgent { get; private set; } = null!;
@@ -101,7 +102,7 @@ internal sealed class SandboxTestWorld
     }
 
     public Commands.RequestHostActionCommand Request(string args, string action = "build") =>
-        new(Handler, Projects)
+        new(Handler, Projects, Waiters)
         {
             Action = action,
             Args = args,
@@ -183,10 +184,16 @@ internal sealed class InMemoryEventStore : IEventStoreWithOutbox, IEventStore
         return Task.CompletedTask;
     }
 
-    public Task<Dictionary<AggregateId, List<EventPayload>>> GetEvents(List<AggregateId> aggregateIds) =>
-        Task.FromResult(aggregateIds.ToDictionary(
+    /// <summary>Runs before every read, so a test can change the store between two reads.</summary>
+    public Action<List<AggregateId>>? BeforeRead { get; set; }
+
+    public Task<Dictionary<AggregateId, List<EventPayload>>> GetEvents(List<AggregateId> aggregateIds)
+    {
+        BeforeRead?.Invoke(aggregateIds);
+        return Task.FromResult(aggregateIds.ToDictionary(
             aggregateId => aggregateId,
             aggregateId => _events.TryGetValue(aggregateId, out var events) ? events.ToList() : []));
+    }
 
     public List<IEvent> EventsOf<TEvent>() where TEvent : IEvent =>
         Written.Select(payload => payload.EventData).OfType<TEvent>().Cast<IEvent>().ToList();

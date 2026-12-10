@@ -8,6 +8,7 @@ public static class InjectionSetup
 {
     public static IServiceCollection RegisterSandboxModuleApplication(this IServiceCollection services)
     {
+        services.AddSingleton<HostActionWaiters>();
         services.AddScoped<SandboxProjects>();
         services.AddScoped<IEventHook, SandboxAgentQueueHook>();
         return services;

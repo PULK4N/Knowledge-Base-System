@@ -126,13 +126,13 @@ public sealed class SandboxMessageAndQueueTests
             (sandbox.ProjectId, sandbox.SandboxId, sandbox.AgentId, sandbox.RepositoryPath));
     }
 
-    private static async Task<List<(string Queue, AgentQueueMessage Message)>> RunHook(
+    internal static async Task<List<(string Queue, AgentQueueMessage Message)>> RunHook(
         SandboxTestWorld world,
         EventPayload payload
     )
     {
         var outbox = new DeliveryOutbox();
-        await new SandboxAgentQueueHook(outbox, world.Handler).Execute(payload);
+        await new SandboxAgentQueueHook(outbox, world.Handler, world.Projects, world.Waiters).Execute(payload);
         return outbox.Messages
             .Select(message => (message.QueueName,
                 JsonSerializer.Deserialize<AgentQueueMessage>(message.Body, AgentQueueJson.Options)!))

@@ -19,7 +19,8 @@ namespace SandboxModule.Application.Commands;
 /// </summary>
 public sealed class RequestHostActionCommand(
     StateMachineHandler stateMachineHandler,
-    SandboxProjects projects
+    SandboxProjects projects,
+    HostActionWaiters waiters
 ) : Command<HostActionRequestResult>
 {
     public const string DefaultToolResponse =
@@ -71,6 +72,8 @@ public sealed class RequestHostActionCommand(
                 RepositoryPath, new UserId(executor.Id.Value), SessionId, action.Weight, action.Timeout,
                 action.AutoCompact, action.ResultMessage)
         ));
+        // Only after the event is saved, so a wait never finds an entry for a request that does not exist.
+        waiters.TryAdd(requestId);
 
         var response = HostActionTemplate.Render(
             string.IsNullOrWhiteSpace(action.ToolResponse) ? DefaultToolResponse : action.ToolResponse,
