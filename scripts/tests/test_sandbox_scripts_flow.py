@@ -107,15 +107,15 @@ class SandboxScriptsFlowTests(unittest.TestCase):
         added = self.run_script(
             "project/host_action/add.py", self.project_id, "build", "--lua", self.write("build.lua", BUILD_LUA),
             "--permission", "build.run", "--description", "Builds it.", "--weight", "Heavy",
-            "--timeout-minutes", "15", "--auto-compact", "on",
+            "--timeout-minutes", "15", "--auto-compact", "on", "--interrupt", "on",
             "--tool-response", self.write("reply.txt", "{actionName} queued"))
         action_id = str(added["actionId"])
         build = self.action("build")
         self.assertEqual(
-            (action_id, "Builds it.", BUILD_LUA, build_permission, "Heavy", 15, 0, True, "{actionName} queued", ""),
+            (action_id, "Builds it.", BUILD_LUA, build_permission, "Heavy", 15, 0, True, True, "{actionName} queued", ""),
             (build["id"], build["description"], build["luaScript"], build["permissionId"], build["weight"],
-             build["timeoutMinutes"], build["timeoutSeconds"], build["autoCompact"], build["toolResponse"],
-             build["resultMessage"]))
+             build["timeoutMinutes"], build["timeoutSeconds"], build["autoCompact"], build["interrupt"],
+             build["toolResponse"], build["resultMessage"]))
 
         schema = '{"type":"object","properties":{"filter":{"type":"string"}},"required":["filter"]}'
         self.run_script(
@@ -124,13 +124,14 @@ class SandboxScriptsFlowTests(unittest.TestCase):
             "--permission", test_permission, "--auto-compact", "off")
         updated = self.action("test")
         self.assertEqual(
-            (action_id, "Builds it.", TEST_LUA, schema, test_permission, "Heavy", 15, False, "{actionName} queued"),
+            (action_id, "Builds it.", TEST_LUA, schema, test_permission, "Heavy", 15, False, True, "{actionName} queued"),
             (updated["id"], updated["description"], updated["luaScript"], updated["argsSchema"],
              updated["permissionId"], updated["weight"], updated["timeoutMinutes"], updated["autoCompact"],
-             updated["toolResponse"]))
-        self.run_script("project/host_action/update.py", self.project_id, action_id, "--timeout-seconds", "30")
-        self.assertEqual((15, 30, TEST_LUA), (self.action("test")["timeoutMinutes"], self.action("test")["timeoutSeconds"],
-                                              self.action("test")["luaScript"]))
+             updated["interrupt"], updated["toolResponse"]))
+        self.run_script("project/host_action/update.py", self.project_id, action_id, "--timeout-seconds", "30",
+                        "--interrupt", "off")
+        self.assertEqual((15, 30, TEST_LUA, False), (self.action("test")["timeoutMinutes"], self.action("test")["timeoutSeconds"],
+                                                     self.action("test")["luaScript"], self.action("test")["interrupt"]))
 
         broken = subprocess.run(
             [sys.executable, str(SCRIPTS_DIRECTORY / "project/host_action/add.py"), self.project_id, "broken",

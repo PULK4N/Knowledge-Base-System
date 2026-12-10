@@ -10,7 +10,8 @@ message also {status}, {exitCode} and {files}. Needs a key with sandbox.write.
 
 Example:
     python scripts/project/host_action/add.py <projectId> build --lua build.lua \
-        --permission build.run --description "Builds the API." --weight Heavy --timeout-minutes 15
+        --permission build.run --description "Builds the API." --weight Heavy --timeout-minutes 15 \
+        --interrupt on
 
 Prints the tool result as JSON.
 The shared MCP client prints HTTP response status and body to stderr with the
@@ -51,6 +52,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--timeout-minutes", type=int, help="minutes of the timeout")
     parser.add_argument("--timeout-seconds", type=int, help="seconds added to the timeout")
     parser.add_argument("--auto-compact", choices=["on", "off"], help="compact the thread while the action runs")
+    parser.add_argument("--interrupt", choices=["on", "off"],
+                        help="stop the agent's turn as soon as it requests the action")
     parser.add_argument("--tool-response", type=Path, help="UTF-8 file with the reply template")
     parser.add_argument("--result-message", type=Path, help="UTF-8 file with the result message template")
     arguments = parser.parse_args(argv)
@@ -71,6 +74,7 @@ def add(args: argparse.Namespace) -> object:
         "timeoutMinutes": args.timeout_minutes or 0,
         "timeoutSeconds": args.timeout_seconds or 0,
         "autoCompact": args.auto_compact == "on",
+        "interrupt": args.interrupt == "on",
         "toolResponse": kb_mcp.read_text(args.tool_response) if args.tool_response else "",
         "resultMessage": kb_mcp.read_text(args.result_message) if args.result_message else "",
     })
