@@ -70,6 +70,16 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "mcp__.*host_action_request$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/interrupt_host_action.py\"",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "Stop": [
