@@ -11,3 +11,7 @@ events:
     preEventValidators:
       - SettingsMustExistValidator
       - CodeReviewSettingsValidValidator
+  HostActionWaitSettingsUpdatedV1:
+    preEventValidators:
+      - SettingsMustExistValidator
+      - HostActionWaitSettingsValidValidator

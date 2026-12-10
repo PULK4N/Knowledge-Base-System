@@ -7,6 +7,7 @@ using AttachmentsModule.API.Controllers;
 using AttachmentsModule.Application.Queries;
 using Api.Settings;
 using SettingsModule.Domain;
+using SettingsModule.Application;
 using SettingsModule.Application.Commands;
 using SettingsModule.API.Controllers;
 using EventSourcing.Core;
@@ -151,6 +152,7 @@ builder.Services.RegisterActions(
     typeof(CreateAgentCommand).Assembly,
     typeof(RequestHostActionCommand).Assembly
 );
+builder.Services.RegisterSettingsModuleApplication();
 builder.Services.RegisterSandboxModuleApplication();
 builder.Services.AddSingleton<
     IPasswordHasher<AccountStateData>,

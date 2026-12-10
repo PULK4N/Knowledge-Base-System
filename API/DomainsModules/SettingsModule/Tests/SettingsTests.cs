@@ -7,6 +7,7 @@ using EventSourcing.Persistence.Interfaces;
 using EventSourcing.Shared.Interfaces;
 using EventSourcing.Shared.Models;
 using Microsoft.Extensions.DependencyInjection;
+using SettingsModule.Application;
 using SettingsModule.Application.Commands;
 using SettingsModule.Application.Queries;
 using SettingsModule.Domain;
@@ -72,14 +73,14 @@ public sealed class SettingsTests
         var store = new Store(true);
         store.Written.Add(Payload(new CodeReviewSettingsUpdatedV1(2, "Latest task"), 2));
 
-        var result = await new GetCodeReviewSettingsQuery(store, Calculator()).Execute(Executor);
+        var result = await new GetCodeReviewSettingsQuery(new SettingsState(store, Calculator())).Execute(Executor);
 
         Assert.Equal(new CodeReviewSettingsDto(2, "Latest task"), result);
     }
 
     [Fact]
     public async Task Query_ReturnsNullBeforeInitialization() =>
-        Assert.Null(await new GetCodeReviewSettingsQuery(new Store(false), Calculator()).Execute(Executor));
+        Assert.Null(await new GetCodeReviewSettingsQuery(new SettingsState(new Store(false), Calculator())).Execute(Executor));
 
     [Fact]
     public async Task HttpApi_ReadsEventsAndUpdatesThroughStateMachine()
@@ -90,7 +91,8 @@ public sealed class SettingsTests
         {
             services.AddRouting();
             services.AddControllers().AddApplicationPart(typeof(CodeReviewSettingsController).Assembly);
-            services.AddScoped(_ => new GetCodeReviewSettingsQuery(store, calculator));
+            services.AddScoped(_ => new SettingsState(store, calculator));
+            services.AddScoped<GetCodeReviewSettingsQuery>();
             services.AddScoped<UpdateCodeReviewSettingsCommand>();
             services.AddScoped(_ => new StateMachineHandler(calculator, store));
             services.AddSingleton<IExecutorProvider, TestExecutorProvider>();
@@ -106,6 +108,82 @@ public sealed class SettingsTests
         var invalid = await client.PostAsJsonAsync("/api/settings/code-review", new CodeReviewSettingsDto(0, " "));
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         Assert.Single(store.Written);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(50, true)]
+    [InlineData(1440, true)]
+    [InlineData(0, false)]
+    [InlineData(1441, false)]
+    public async Task UpdateHostActionWait_WritesOnlyMinutesInRange(int minutes, bool succeeds)
+    {
+        var store = new Store(true);
+        var calculator = Calculator();
+        var command = new UpdateHostActionWaitSettingsCommand(new StateMachineHandler(calculator, store))
+        { DefaultWaitMinutes = minutes };
+
+        if (succeeds)
+        {
+            Assert.Equal(new HostActionWaitSettingsDto(minutes), await command.Execute(Executor));
+            Assert.IsType<HostActionWaitSettingsUpdatedV1>(Assert.Single(store.Written).EventData);
+            Assert.Equal(TimeSpan.FromMinutes(minutes),
+                await new HostActionWaitSettings(new SettingsState(store, calculator)).GetDefaultWaitTime());
+        }
+        else
+        {
+            await Assert.ThrowsAnyAsync<Exception>(() => command.Execute(Executor));
+            Assert.Empty(store.Written);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task HostActionWait_IsFiftyMinutesUntilSaved(bool initialized)
+    {
+        var settings = new SettingsState(new Store(initialized), Calculator());
+
+        Assert.Equal(TimeSpan.FromMinutes(50), await new HostActionWaitSettings(settings).GetDefaultWaitTime());
+        Assert.Equal(initialized ? new HostActionWaitSettingsDto(50) : null,
+            await new GetHostActionWaitSettingsQuery(settings).Execute(Executor));
+    }
+
+    [Fact]
+    public async Task HostActionWaitHttpApi_ReadsDefaultAndRejectsOutOfRange()
+    {
+        var store = new Store(true);
+        var calculator = Calculator();
+        using var server = new TestServer(new WebHostBuilder().ConfigureServices(services =>
+        {
+            services.AddRouting();
+            services.AddControllers().AddApplicationPart(typeof(HostActionWaitSettingsController).Assembly);
+            services.AddScoped(_ => new SettingsState(store, calculator));
+            services.AddScoped<GetHostActionWaitSettingsQuery>();
+            services.AddScoped<UpdateHostActionWaitSettingsCommand>();
+            services.AddScoped(_ => new StateMachineHandler(calculator, store));
+            services.AddSingleton<IExecutorProvider, TestExecutorProvider>();
+        }).Configure(app => app.UseRouting().UseEndpoints(endpoints => endpoints.MapControllers())));
+        using var client = server.CreateClient();
+        const string path = "/api/settings/host-action-wait";
+
+        Assert.Equal(new HostActionWaitSettingsDto(50), await client.GetFromJsonAsync<HostActionWaitSettingsDto>(path));
+        var response = await client.PostAsJsonAsync(path, new HostActionWaitSettingsDto(30));
+        response.EnsureSuccessStatusCode();
+        Assert.Equal(new HostActionWaitSettingsDto(30), await client.GetFromJsonAsync<HostActionWaitSettingsDto>(path));
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.PostAsJsonAsync(path, new HostActionWaitSettingsDto(1441))).StatusCode);
+        Assert.Single(store.Written);
+    }
+
+    [Fact]
+    public async Task UpdateHostActionWait_IsForTheAdministratorOnly()
+    {
+        var command = new UpdateHostActionWaitSettingsCommand(null!);
+        var agent = new Executor { Id = EventExecutor.FromDatabaseGuid(Guid.NewGuid()), Permissions = [new Permission("skills.write")] };
+
+        Assert.False(await command.IsAuthorized(agent));
+        Assert.True(await command.IsAuthorized(Executor));
     }
 
     private static StateCalculator Calculator()
