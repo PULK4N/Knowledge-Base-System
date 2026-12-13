@@ -1,7 +1,6 @@
-using MemoryModule.Domain.Models;
 using SharedModule.Constants;
 
-namespace MemoryModule.Persistence;
+namespace MemoryModule.Domain.Models;
 
 /// <summary>
 /// Turns the attachments of a prompt into Markdown links inside the prompt

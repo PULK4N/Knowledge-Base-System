@@ -1,0 +1,81 @@
+using System.Text.Json;
+using ActionModule.Shared.Models;
+using EventSourcing.Core;
+using MemoryModule.Application.DTOs;
+using MemoryModule.Domain.Models;
+
+namespace MemoryModule.Application.Queries.Prompts;
+
+/// <summary>
+/// Returns every prompt of a memory with the readable text of each hook
+/// record and its counts, but no tool calls or raw hook payloads. Hook records
+/// without conversation text come back with role hook and empty text.
+/// </summary>
+public sealed class GetMemoryLightConversationQuery(
+    StateMachineHandler stateMachineHandler
+) : MemoryStateQuery<MemoryLightConversationDto?>(stateMachineHandler)
+{
+    private const string SandboxIdPropertyName = "kb_sandbox_id";
+
+    protected override async Task<MemoryLightConversationDto?> ExecuteInternal(
+        Executor executor
+    )
+    {
+        var memory = await GetMemory();
+        if (memory is null)
+            return null;
+
+        var prompts = memory.ChatPrompts.Values
+            .OrderBy(prompt => prompt.PromptStartTimestamp)
+            .ThenBy(prompt => prompt.PromptId.Value)
+            .ToList();
+
+        return new MemoryLightConversationDto(
+            MemoryId,
+            memory.ThreadId.Value,
+            memory.SessionTitle,
+            memory.ChatSummary.Summary,
+            FindSandboxId(prompts),
+            prompts.Select(ToDto).ToList()
+        );
+    }
+
+    /// <summary>
+    /// A session recorded inside a sandbox container has its sandbox ID in
+    /// the hook payloads; the web app replies to that sandbox.
+    /// </summary>
+    private static string? FindSandboxId(List<ChatPrompt> prompts) =>
+        prompts
+            .SelectMany(prompt => prompt.PromptHookRecords)
+            .Select(hook =>
+                hook.Payload.ValueKind == JsonValueKind.Object
+                && hook.Payload.TryGetProperty(SandboxIdPropertyName, out var sandboxId)
+                && sandboxId.ValueKind == JsonValueKind.String
+                    ? sandboxId.GetString()
+                    : null)
+            .FirstOrDefault(sandboxId => !string.IsNullOrEmpty(sandboxId));
+
+    private static MemoryLightPromptDto ToDto(ChatPrompt prompt) =>
+        new(
+            prompt.PromptId.Value,
+            prompt.PromptStartTimestamp,
+            prompt.Model,
+            prompt.InputTokens,
+            prompt.CachedInputTokens,
+            prompt.CacheWriteInputTokens,
+            prompt.OutputTokens,
+            prompt.ReasoningOutputTokens,
+            PromptMessages.Build(prompt)
+                .Select(
+                    text => new MemoryLightMessageDto(
+                        text.HookIndex,
+                        text.Hook.HookEventName,
+                        text.Role,
+                        text.Text
+                    )
+                )
+                .ToList(),
+            prompt.ToolCalls.Count,
+            prompt.PromptHookRecords.Count
+        );
+}

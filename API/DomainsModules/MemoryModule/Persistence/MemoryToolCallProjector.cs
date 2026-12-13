@@ -18,14 +18,6 @@ public sealed class MemoryToolCallProjector(
     IMemoryToolCallRepository repository
 ) : IProjector
 {
-    private static readonly JsonSerializerOptions PayloadOptions =
-        new() { WriteIndented = true };
-    private static readonly List<string> ProjectedPayloadProperties =
-    [
-        "tool_input",
-        "tool_response"
-    ];
-
     public Task Update(List<StateInfo> stateInfos)
     {
         var memories = stateInfos
@@ -71,39 +63,7 @@ public sealed class MemoryToolCallProjector(
             prompt.PromptStartTimestamp,
             toolCall.ToolName,
             toolCall.ToolUseId,
-            ToDescription(toolCall.Payload),
-            ToPayloadJson(toolCall.Payload)
+            ToolCallPayload.Description(toolCall.Payload),
+            ToolCallPayload.ShownJson(toolCall.Payload)
         );
-
-    /// Reads the description the agent wrote for the invocation, which reads
-    /// better in a list than the tool use id.
-    private static string ToDescription(JsonElement payload)
-    {
-        if (
-            payload.ValueKind == JsonValueKind.Object
-            && payload.TryGetProperty("tool_input", out var toolInput)
-            && toolInput.ValueKind == JsonValueKind.Object
-            && toolInput.TryGetProperty("description", out var description)
-            && description.ValueKind == JsonValueKind.String
-        )
-            return description.GetString() ?? string.Empty;
-
-        return string.Empty;
-    }
-
-    private static string ToPayloadJson(JsonElement payload)
-    {
-        var projected = new Dictionary<string, JsonElement>();
-
-        if (payload.ValueKind == JsonValueKind.Object)
-        {
-            foreach (var propertyName in ProjectedPayloadProperties)
-            {
-                if (payload.TryGetProperty(propertyName, out var value))
-                    projected.Add(propertyName, value);
-            }
-        }
-
-        return JsonSerializer.Serialize(projected, PayloadOptions);
-    }
 }
