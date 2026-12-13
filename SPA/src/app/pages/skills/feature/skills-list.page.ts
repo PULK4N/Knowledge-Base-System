@@ -1,5 +1,5 @@
 import { AsyncPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   Observable,
@@ -22,8 +22,7 @@ import {
   ListFilterChange,
   ListFiltersComponent,
 } from '../../../shared/list-filters/list-filters.component';
-import { ListRowComponent } from '../../../shared/list-row/list-row.component';
-import { ListSortDirection } from '../../../shared/list-state/list-state';
+import { nextDirection } from '../../../shared/list-state/column-sort';
 import { PaginationComponent } from '../../../shared/pagination/pagination.component';
 import {
   SkillSearchRequest,
@@ -38,12 +37,11 @@ import {
   skillSearchQueryParams,
 } from './skill-list-state';
 
-const SKILL_SORT_OPTIONS: readonly ListControlOption[] = [
-  { value: 'UpdatedAt', label: 'Last updated' },
-  { value: 'Name', label: 'Name' },
-  { value: 'ReferenceCount', label: 'Reference count' },
-  { value: 'AttachmentCount', label: 'Attachment count' },
-];
+const SKILL_COLUMNS = [
+  { value: 'Name', label: 'Skill' },
+  { value: 'ReferenceCount', label: 'References' },
+  { value: 'AttachmentCount', label: 'Attachments' },
+] as const;
 const PRESENCE_FILTER_OPTIONS: readonly ListControlOption[] = [
   { value: '', label: 'Any' },
   { value: 'true', label: 'Has at least one' },
@@ -56,12 +54,11 @@ const PRESENCE_FILTER_OPTIONS: readonly ListControlOption[] = [
     AsyncPipe,
     ListControlsComponent,
     ListFiltersComponent,
-    ListRowComponent,
     PaginationComponent,
     RouterLink,
   ],
   templateUrl: './skills-list.page.html',
-  styleUrl: './skills-list.page.css',
+  styleUrls: ['../../../shared/list-state/directory.css', './skill-directory.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SkillsListPage {
@@ -69,7 +66,8 @@ export class SkillsListPage {
   private readonly router = inject(Router);
   private readonly skills = inject(SkillService);
 
-  protected readonly sortOptions = SKILL_SORT_OPTIONS;
+  protected readonly columns = SKILL_COLUMNS;
+  protected readonly filtersOpen = signal(false);
   protected readonly pageSizes = SKILL_PAGE_SIZES;
 
   private readonly request$ = this.route.queryParamMap.pipe(
@@ -148,21 +146,13 @@ export class SkillsListPage {
     }
   }
 
-  protected sort(request: SkillSearchRequest, sortBy: string): void {
-    if (!SKILL_SORT_OPTIONS.some(option => option.value === sortBy)) return;
-
+  protected sort(request: SkillSearchRequest, sortBy: SkillSearchSortField): void {
     this.navigate({
       ...request,
       page: 1,
-      sortBy: sortBy as SkillSearchSortField,
+      sortBy,
+      sortDirection: nextDirection(request, sortBy),
     });
-  }
-
-  protected changeDirection(
-    request: SkillSearchRequest,
-    sortDirection: ListSortDirection,
-  ): void {
-    this.navigate({ ...request, page: 1, sortDirection });
   }
 
   protected changePageSize(

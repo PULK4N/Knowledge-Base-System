@@ -1,0 +1,18 @@
+:host {
+  --columns: minmax(0, 1fr) 140px 140px 12px;
+  --small-columns: repeat(2, minmax(0, 1fr));
+}
+.toolbar .active, .indicator { color: var(--accent); }
+.indicator { margin-left: 6px; font-size: 11px; }
+#skill-filters { margin-bottom: 16px; }
+.name small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@container (max-width: 680px) {
+  .columns button.number { text-align: center; }
+  .toolbar { gap: 8px; }
+  .toolbar button, .create { padding-inline: 9px; font-size: 13px; }
+}

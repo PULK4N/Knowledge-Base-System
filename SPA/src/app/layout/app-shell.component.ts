@@ -45,7 +45,7 @@ export class AppShellComponent {
   private readonly logoutRequests = new Subject<void>();
 
   private readonly router = inject(Router);
-  private readonly directoryRoutes = ['/projects', '/features'].map(path =>
+  private readonly directoryRoutes = ['/projects', '/features', '/skills'].map(path =>
     isActive(path, this.router, {
       paths: 'exact',
       queryParams: 'ignored',

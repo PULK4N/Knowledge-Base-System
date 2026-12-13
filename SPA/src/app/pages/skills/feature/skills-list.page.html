@@ -1,35 +1,46 @@
-<header class="page-header">
-  <div>
-    <h1 class="page-heading">Skills</h1>
-    <p class="page-subtitle">
-      Reusable procedures and specialized knowledge for your agents
-    </p>
-  </div>
-  <a class="primary-link" routerLink="/skills/new">Add skill</a>
-</header>
-
-<section class="skills-panel surface-card">
-  @if (vm$ | async; as vm) {
+@if (vm$ | async; as vm) {
+  <h1>Skills @if (vm.state.status === 'success') { <span>{{ vm.state.data.totalCount }}</span> }</h1>
+  <section class="panel" aria-label="Skills">
     <div class="toolbar">
       <app-list-controls
+        class="compact"
         [search]="vm.request.search"
-        searchLabel="Search skills"
-        searchPlaceholder="Search names and descriptions"
-        [sortBy]="vm.request.sortBy"
-        [sortOptions]="sortOptions"
-        [sortDirection]="vm.request.sortDirection"
+        searchLabel="Search skill names and descriptions"
+        searchPlaceholder="Search skills"
         (searchChanged)="search(vm.request, $event)"
-        (sortByChanged)="sort(vm.request, $event)"
-        (sortDirectionChanged)="changeDirection(vm.request, $event)"
       />
-
-      <app-list-filters
+      <button type="button" [attr.aria-expanded]="filtersOpen()" aria-controls="skill-filters"
+        (click)="filtersOpen.set(!filtersOpen())">
+        Filters
+        @if (vm.request.tag || vm.request.hasReferences !== null || vm.request.hasAttachments !== null) {
+          <span class="indicator" aria-label="Filters applied">●</span>
+        }
+      </button>
+      @let byUpdate = vm.request.sortBy === 'UpdatedAt';
+      <button type="button" [class.active]="byUpdate"
+        [attr.aria-label]="'Last updated' + (byUpdate ? ', sorted ' + vm.request.sortDirection : '')"
+        (click)="sort(vm.request, 'UpdatedAt')">
+        Last updated {{ byUpdate ? (vm.request.sortDirection === 'Ascending' ? '↑' : '↓') : '↕' }}
+      </button>
+      <a class="create" routerLink="/skills/new">+ New skill</a>
+    </div>
+    <div id="skill-filters" [hidden]="!filtersOpen()">
+      <app-list-filters class="compact"
         [filters]="filters(vm.request)"
         (textFilterChanged)="filter(vm.request, $event)"
         (selectFilterChanged)="filter(vm.request, $event)"
       />
     </div>
-
+    <div class="columns">
+      @for (column of columns; track column.value) {
+        @let active = vm.request.sortBy === column.value;
+        <button type="button" [class.active]="active"
+          [class.ascending]="vm.request.sortDirection === 'Ascending'"
+          [class.number]="column.value.endsWith('Count')"
+          [attr.aria-label]="column.label + (active ? ', sorted ' + vm.request.sortDirection : '')"
+          (click)="sort(vm.request, column.value)">{{ column.label }}</button>
+      }
+    </div>
     @switch (vm.state.status) {
       @case ('loading') {
         <div class="request-message">Loading skills…</div>
@@ -45,16 +56,19 @@
       @case ('success') {
         <div class="directory-list" aria-label="Skills">
           @for (skill of vm.state.data.items; track skill.id) {
-            <app-list-row
-              icon="&lt;/&gt;"
-              tone="indigo"
-              [title]="skill.name"
-              [metadata]="
-                skill.referenceCount + (skill.referenceCount === 1 ? ' reference · ' : ' references · ') +
-                skill.attachmentCount + (skill.attachmentCount === 1 ? ' attachment' : ' attachments')
-              "
-              [link]="['/skills', skill.id]"
-            />
+            <a class="item" [routerLink]="['/skills', skill.id]">
+              <span class="name">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m7 5-6 7 6 7M17 5l6 7-6 7M14 2l-4 20"/>
+                </svg>
+                <span>
+                  <strong>{{ skill.name }}</strong>
+                  @if (skill.description) { <small>{{ skill.description }}</small> }
+                </span>
+              </span>
+              <span class="number" [attr.aria-label]="skill.referenceCount + ' references'">{{ skill.referenceCount }}</span>
+              <span class="number" [attr.aria-label]="skill.attachmentCount + ' attachments'">{{ skill.attachmentCount }}</span>
+            </a>
           } @empty {
             <div class="empty-state">
               <strong>No skills found</strong>
@@ -65,7 +79,7 @@
         </div>
 
         @if (vm.state.data.totalCount > 0) {
-          <app-pagination
+          <app-pagination class="compact" [class.short-list]="vm.state.data.totalPages <= 2"
             [page]="vm.state.data.page"
             [pageSize]="vm.state.data.pageSize"
             [pageSizes]="pageSizes"
@@ -80,5 +94,5 @@
         }
       }
     }
-  }
-</section>
+  </section>
+}
