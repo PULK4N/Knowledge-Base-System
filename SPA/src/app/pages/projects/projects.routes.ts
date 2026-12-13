@@ -11,6 +11,7 @@ export const PROJECTS_ROUTES: Routes = [
   },
   {
     path: 'new',
+    data: { detail: true },
     loadComponent: () =>
       import('./feature/project-create.page').then(
         module => module.ProjectCreatePage,
@@ -18,6 +19,7 @@ export const PROJECTS_ROUTES: Routes = [
   },
   {
     path: ':projectId',
+    data: { detail: true },
     loadComponent: () =>
       import('./feature/project-details.page').then(
         module => module.ProjectDetailsPage,

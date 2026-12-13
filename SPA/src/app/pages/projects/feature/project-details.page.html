@@ -20,43 +20,40 @@
         <h1 class="page-heading">{{ vm.state.data.name }}</h1>
       </header>
 
-      <nav class="project-tabs" role="tablist" aria-label="Project sections">
-        @for (tab of tabs; track tab.id) {
-          <a
-            role="tab"
-            [routerLink]="[]"
-            [queryParams]="{ tab: tab.id }"
-            queryParamsHandling="merge"
-            [attr.aria-selected]="vm.activeTab === tab.id"
-            [class.active]="vm.activeTab === tab.id"
-          >
-            {{ tab.label }}
-            @switch (tab.id) {
-              @case ('implicit-skills') {
-                <span>{{ vm.state.data.skills.length }}</span>
+      <app-tab-scroller>
+        <nav #tabStrip class="project-tabs" role="tablist" aria-label="Project sections">
+          @for (tab of tabs; track tab.id) {
+            <a
+              role="tab"
+              [routerLink]="[]"
+              [queryParams]="{ tab: tab.id }"
+              queryParamsHandling="merge"
+              [attr.aria-selected]="vm.activeTab === tab.id"
+              [class.active]="vm.activeTab === tab.id"
+            >
+              {{ tab.label }}
+              @switch (tab.id) {
+                @case ('implicit-skills') {
+                  <span>{{ vm.state.data.skills.length }}</span>
+                }
+                @case ('proposal-notes') {
+                  <span>{{ vm.state.data.proposalNotes.length }}</span>
+                }
               }
-              @case ('proposal-notes') {
-                <span>{{ vm.state.data.proposalNotes.length }}</span>
-              }
-            }
-          </a>
-        }
-      </nav>
+            </a>
+          }
+        </nav>
+      </app-tab-scroller>
 
       @switch (vm.activeTab) {
         @case ('overview') {
           <app-project-overview [project]="vm.state.data" />
         }
         @case ('policies') {
-          <div class="policies-toolbar">
-            <a
-              class="primary-link"
-              [routerLink]="['/policies', 'projects', vm.state.data.id, 'policies', 'new']"
-            >
-              Add policy
-            </a>
-          </div>
-          <app-policy-collection [scope]="{ kind: 'project', projectId: vm.state.data.id }" />
+          <app-policy-collection
+            [addRoute]="['/policies', 'projects', vm.state.data.id, 'policies', 'new']"
+            [scope]="{ kind: 'project', projectId: vm.state.data.id }"
+          />
         }
         @case ('implicit-skills') {
           <app-implicit-skills [project]="vm.state.data" />

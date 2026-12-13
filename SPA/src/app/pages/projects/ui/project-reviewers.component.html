@@ -73,7 +73,7 @@
         (sortByChanged)="sort($event)"
         (sortDirectionChanged)="changeDirection($event)"
       />
-      <app-list-filters [filters]="filters()" (selectFilterChanged)="filter($event)" />
+      <app-list-filters class="compact" [filters]="filters()" (selectFilterChanged)="filter($event)" />
     </div>
 
     <div class="list-heading" aria-hidden="true">
@@ -152,7 +152,7 @@
     </div>
 
     @if (reviewers().totalCount > 0) {
-      <app-pagination
+      <app-pagination class="compact"
         [page]="reviewers().page"
         [pageSize]="reviewers().pageSize"
         [totalCount]="reviewers().totalCount"

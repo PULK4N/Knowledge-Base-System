@@ -177,3 +177,40 @@
   max-width: calc(100% - 96px);
 }
 :root .app-shell .page-content.detail .policy-card .policy-icon { background: transparent; }
+
+:root .app-shell .page-content.detail {
+  & app-tab-scroller { margin-top: 18px; }
+  & app-tab-scroller > nav { margin-top: 0; }
+  & app-tab-scroller .scroll-arrow { color: var(--accent); background-color: var(--backdrop); }
+  & .project-topics .topic-chip { background: var(--highlight); border-color: var(--divider); }
+  & .project-topics .topic-chip > span { color: var(--accent) !important; background: transparent !important; }
+  & .project-topics .topic-remove-button { color: var(--danger); background: transparent; }
+  & .policy-panel .new-policy { color: var(--backdrop); }
+  & .policy-panel .preview { background: transparent; }
+  & .policy-panel .policy-icon { background: transparent; }
+  & .policy-panel .preview span { color: var(--secondary) !important; }
+  & .policy-panel .preview:hover strong { color: var(--accent) !important; }
+  & .directory-row { min-height: 72px; padding: 12px 4px; border-color: var(--divider); }
+  & .directory-row:hover { background: var(--highlight); }
+  & .entry-copy { gap: 10px; }
+  & .entry-text strong { font-size: 15px; }
+  & .entry-icon { background: transparent; font-size: 17px; }
+  & .list-heading { padding-block: 12px; font-size: 14px; border-color: var(--divider); }
+  & :is(.search-control, .search-box) {
+    min-height: 42px;
+    border: 1px solid var(--divider);
+    background: var(--backdrop);
+    border-radius: 7px;
+  }
+  & :is(.search-control, .search-box) input {
+    --control: transparent;
+    height: 40px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+  & :is(.search-control, .search-box):focus-within { outline: 2px solid var(--accent); }
+  & :is(.search-control, .search-box) input:focus { outline: none; }
+  & .list-controls select { min-height: 42px; height: 42px; }
+  & .list-controls :is(.select-control, .search-control) { min-width: 0; }
+}
