@@ -1,5 +1,5 @@
 <header class="page-header">
-  <a class="back-link" routerLink="/memories">← Memories</a>
+  <a class="back-link" routerLink="/sessions">← Sessions</a>
 </header>
 
 @if (state$ | async; as state) {
@@ -58,7 +58,7 @@
               class="readme-document"
               [blocks]="emptyBlocks"
               [markdown]="state.data.conversation.summary"
-              emptyMessage="This memory has no summary."
+              emptyMessage="This session has no summary."
             />
           </details>
         }
@@ -122,7 +122,7 @@
               <strong>No messages were recorded</strong>
               <span>
                 Prompts and assistant replies appear here once hooks are
-                recorded for this memory.
+                recorded for this session.
               </span>
             </li>
           }

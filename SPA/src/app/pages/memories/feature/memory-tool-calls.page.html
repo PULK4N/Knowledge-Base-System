@@ -1,5 +1,5 @@
 @if (vm$ | async; as vm) {
-  <h1>Memories @if (vm.state.status === 'success') { <span>{{ vm.state.data.totalCount }}</span> }</h1>
+  <h1>Sessions @if (vm.state.status === 'success') { <span>{{ vm.state.data.totalCount }}</span> }</h1>
   <app-memories-tabs />
   <section class="panel tools">
     <div class="toolbar">
@@ -65,14 +65,14 @@
 
                 <a
                   class="open-chat"
-                  [routerLink]="['/memories', toolCall.memoryId]"
+                  [routerLink]="['/sessions', toolCall.memoryId]"
                 >
                   Open conversation →
                 </a>
 
                 <dl class="tool-call-metadata">
                   <div>
-                    <dt>Memory ID</dt>
+                    <dt>Session ID</dt>
                     <dd>{{ toolCall.memoryId }}</dd>
                   </div>
                   <div>

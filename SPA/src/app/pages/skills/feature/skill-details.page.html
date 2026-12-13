@@ -308,7 +308,7 @@
                     <p>{{ item.timestamp | date: 'medium' }}</p>
                   </div>
                   @if (item.memoryId; as memoryId) {
-                    <a class="history-source" [routerLink]="['/memories', memoryId]">
+                    <a class="history-source" [routerLink]="['/sessions', memoryId]">
                       Open chat <span aria-hidden="true">→</span>
                     </a>
                   } @else {

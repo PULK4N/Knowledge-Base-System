@@ -20,7 +20,7 @@ describe('memoryTitle', () => {
     ['Fix session title', '# Event sourcing review', 'Fix session title'],
     ['  ', '# Event sourcing review\nMore details', 'Event sourcing review'],
     ['', '- Prefer focused tests', 'Prefer focused tests'],
-    ['', '  \n\n', 'Conversation memory'],
+    ['', '  \n\n', 'Session'],
   ])(
     'prefers the session title %j, then the summary %j',
     (sessionTitle, summary, expected) => {

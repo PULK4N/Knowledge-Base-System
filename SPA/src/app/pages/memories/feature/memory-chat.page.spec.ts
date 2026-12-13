@@ -84,7 +84,7 @@ describe('MemoryChatPage', () => {
       imports: [MemoryChatPage],
       providers: [
         provideRouter([
-          { path: 'memories/:memoryId', component: MemoryChatPage },
+          { path: 'sessions/:memoryId', component: MemoryChatPage },
         ]),
         ...provideKnowledgeMarkdown(),
         { provide: MemoryService, useValue: memories },
@@ -92,7 +92,7 @@ describe('MemoryChatPage', () => {
       ],
     }).compileComponents();
 
-    harness = await RouterTestingHarness.create('/memories/memory-1');
+    harness = await RouterTestingHarness.create('/sessions/memory-1');
   });
 
   it('renders prompts and assistant messages as a Markdown chat', () => {
@@ -195,7 +195,7 @@ describe('MemoryChatPage reply box', () => {
     await TestBed.configureTestingModule({
       imports: [MemoryChatPage],
       providers: [
-        provideRouter([{ path: 'memories/:memoryId', component: MemoryChatPage }]),
+        provideRouter([{ path: 'sessions/:memoryId', component: MemoryChatPage }]),
         ...provideKnowledgeMarkdown(),
         { provide: MemoryService, useValue: { getConversation: () => of(sandboxConversation(payloadJson)) } },
         {
@@ -205,7 +205,7 @@ describe('MemoryChatPage reply box', () => {
       ],
     }).compileComponents();
 
-    const harness = await RouterTestingHarness.create('/memories/memory-1');
+    const harness = await RouterTestingHarness.create('/sessions/memory-1');
     return harness.routeNativeElement as HTMLElement;
   }
 

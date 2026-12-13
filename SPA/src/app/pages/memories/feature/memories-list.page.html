@@ -1,5 +1,5 @@
 @if (vm$ | async; as vm) {
-  <h1>Memories @if (vm.state.status === 'success') { <span>{{ vm.state.data.totalCount }}</span> }</h1>
+  <h1>Sessions @if (vm.state.status === 'success') { <span>{{ vm.state.data.totalCount }}</span> }</h1>
   <app-memories-tabs />
   <section class="panel">
     <div class="toolbar">
@@ -56,20 +56,20 @@
     </div>
     @switch (vm.state.status) {
       @case ('loading') {
-        <div class="request-message">Loading memories…</div>
+        <div class="request-message">Loading sessions…</div>
       }
       @case ('error') {
         <div class="request-message error">
           <div>
-            <strong>Memories could not be loaded</strong>
+            <strong>Sessions could not be loaded</strong>
             <p>{{ vm.state.message }}</p>
           </div>
         </div>
       }
       @case ('success') {
-        <div class="memory-list" aria-label="Memories">
+        <div class="memory-list" aria-label="Sessions">
           @for (memory of vm.state.data.items; track memory.id) {
-            <a class="item" [routerLink]="['/memories', memory.id]">
+            <a class="item" [routerLink]="['/sessions', memory.id]">
               <span class="name">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M21 11c0 5-4 8-9 8l-4-.6L3 21l1.2-5C-1 7 7 2 12 3c5 0 9 3 9 8Z"/>
@@ -86,7 +86,7 @@
             </a>
           } @empty {
             <div class="empty-state">
-              <strong>No memories found</strong>
+              <strong>No sessions found</strong>
               <span>Try different search or filter values.</span>
             </div>
           }
@@ -101,7 +101,7 @@
             [totalPages]="vm.state.data.totalPages"
             [hasPreviousPage]="vm.state.data.hasPreviousPage"
             [hasNextPage]="vm.state.data.hasNextPage"
-            label="Memories"
+            label="Sessions"
             (pageRequested)="goToPage(vm.request, $event)"
             (pageSizeRequested)="changePageSize(vm.request, $event)"
           />

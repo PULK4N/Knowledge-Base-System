@@ -1,8 +1,8 @@
-<nav class="tabs" role="tablist" aria-label="Memories">
+<nav class="tabs" role="tablist" aria-label="Sessions">
   <a
     role="tab"
     id="memory-conversations-tab"
-    routerLink="/memories"
+    routerLink="/sessions"
     routerLinkActive="active"
     [routerLinkActiveOptions]="exactMatch"
     #conversationsLink="routerLinkActive"
@@ -13,7 +13,7 @@
   <a
     role="tab"
     id="memory-tool-calls-tab"
-    routerLink="/memories/tool-calls"
+    routerLink="/sessions/tool-calls"
     routerLinkActive="active"
     #toolCallsLink="routerLinkActive"
     [attr.aria-selected]="toolCallsLink.isActive"

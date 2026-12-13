@@ -329,7 +329,7 @@ describe('FeatureDetailsPage', () => {
     );
     expect(
       items[1].querySelector('a.history-source')?.getAttribute('href'),
-    ).toBe('/memories/memory-1');
+    ).toBe('/sessions/memory-1');
   });
 
   it('offers Show more only when the clamped status hides text', async () => {

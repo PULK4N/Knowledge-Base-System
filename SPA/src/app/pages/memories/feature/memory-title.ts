@@ -1,5 +1,5 @@
 const MAXIMUM_TITLE_LENGTH = 110;
-const DEFAULT_TITLE = 'Conversation memory';
+const DEFAULT_TITLE = 'Session';
 
 export interface MemoryTitleSource {
   readonly sessionTitle: string;

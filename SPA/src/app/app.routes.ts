@@ -46,7 +46,7 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'memories',
+        path: 'sessions',
         loadChildren: () =>
           import('./pages/memories/memories.routes').then(
             module => module.MEMORIES_ROUTES,
