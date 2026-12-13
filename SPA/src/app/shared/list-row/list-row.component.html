@@ -1,6 +1,14 @@
 <ng-template #entry>
   <span class="entry-copy">
-    <span class="entry-icon" [attr.data-tone]="tone()" aria-hidden="true">{{ icon() }}</span>
+    <span class="entry-icon" [attr.data-tone]="tone()" aria-hidden="true">
+      @if (icon() === 'folder') {
+        <svg viewBox="0 0 24 24">
+          <path d="M2 5h8l2 3h10v12H2z" />
+        </svg>
+      } @else {
+        {{ icon() }}
+      }
+    </span>
     <span class="entry-text">
       <strong [title]="title()">{{ title() }}</strong>
       @if (subtitle()) {

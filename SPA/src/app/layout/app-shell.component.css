@@ -266,3 +266,28 @@
   line-height: 38px;
   letter-spacing: -.035em;
 }
+
+/* Share the title row with the page so its count uses the active search result. */
+.projects-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--backdrop);
+}
+
+.projects-list .top-bar,
+.projects-list .page-content {
+  grid-area: 1 / 1;
+  padding-top: 26px;
+}
+
+.projects-list .top-bar {
+  position: static;
+  align-self: start;
+  background: transparent;
+  pointer-events: none;
+}
+
+.projects-list .theme-toggle,
+.projects-list .theme-error {
+  pointer-events: auto;
+}

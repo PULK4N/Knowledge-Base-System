@@ -93,3 +93,53 @@
     flex: 1;
   }
 }
+
+:host(.compact) .pagination-bar {
+  color: var(--secondary);
+  min-height: 0;
+  gap: 12px;
+  padding-top: 22px;
+  font-size: 14px;
+}
+
+:host(.compact) .pagination {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+:host(.compact) button {
+  width: 34px;
+  min-width: 32px;
+  height: 34px;
+  font-size: 14px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  outline-color: var(--accent);
+}
+
+:host(.compact) button:hover:not(:disabled, .current) {
+  background: var(--highlight);
+}
+
+:host(.compact) button.current {
+  background: var(--accent);
+  color: var(--backdrop);
+}
+
+:host(.compact) button span {
+  font-size: 22px;
+}
+
+@container (max-width: 560px) {
+  :host(.compact) .pagination-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* With at most two pages the outer shortcuts duplicate Previous and Next. */
+:host(.compact.short-list) button:is(:first-child, :last-child) {
+  display: none;
+}

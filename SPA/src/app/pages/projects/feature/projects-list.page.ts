@@ -29,10 +29,7 @@ import { policySearchRequests } from '../../policies/feature/policy-search-reque
     RouterLink,
   ],
   templateUrl: './projects-list.page.html',
-  styleUrls: [
-    '../../policies/feature/policy-directory-list.page.css',
-    '../../policies/ui/knowledge-list.css',
-  ],
+  styleUrl: './project-directory.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectsListPage {

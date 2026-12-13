@@ -1,0 +1,107 @@
+:host {
+  display: block;
+  max-width: 1205px;
+  margin: 0 auto;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+h1 {
+  margin: 0 96px 32px 0;
+  font-size: 30px;
+  line-height: 38px;
+  letter-spacing: -.035em;
+}
+
+h1 span {
+  margin-left: 4px;
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--secondary);
+}
+
+.list-panel {
+  padding: clamp(14px, 2vw, 26px);
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  background: var(--panel);
+  container-type: inline-size;
+  --columns: minmax(0, 2fr) minmax(120px, 1fr) 20px;
+}
+
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+app-list-controls {
+  flex: 0 1 410px;
+  min-width: 0;
+}
+
+.new-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--backdrop);
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.new-project:hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--ink));
+}
+
+.new-project:focus-visible {
+  outline-color: var(--accent);
+}
+
+.list-heading {
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: 20px;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--divider);
+  font-size: 14px;
+  color: var(--secondary);
+}
+
+.empty-state, .request-message {
+  display: grid;
+  gap: 6px;
+  padding: 40px 0;
+  text-align: center;
+  color: var(--secondary);
+}
+
+.error strong {
+  color: var(--danger);
+}
+
+@container (max-width: 520px) {
+  .list-heading {
+    display: none;
+  }
+
+  .list-toolbar {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    margin-bottom: 12px;
+  }
+
+  app-list-controls {
+    flex: none;
+  }
+
+  .new-project {
+    align-self: flex-end;
+  }
+}

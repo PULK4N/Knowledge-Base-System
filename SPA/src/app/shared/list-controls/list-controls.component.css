@@ -122,3 +122,34 @@
     grid-column: auto;
   }
 }
+
+:host(.compact) .list-controls {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:host(.compact) .search-control {
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border-color: var(--divider);
+  background: var(--backdrop);
+}
+
+:host(.compact) .search-control:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+:host(.compact) .search-control svg {
+  flex-basis: 20px;
+  stroke: var(--secondary);
+}
+
+:host(.compact) .search-control input {
+  --control: transparent;
+  --text-strong: var(--ink);
+  --muted: var(--secondary);
+  height: 40px;
+  color: var(--ink);
+}

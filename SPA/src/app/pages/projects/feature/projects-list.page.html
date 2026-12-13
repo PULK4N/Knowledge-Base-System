@@ -1,27 +1,31 @@
-<header class="page-header">
-  <div>
-    <h1 class="page-heading">Projects</h1>
-    <p class="page-subtitle">Repositories, policies, skills and reviewers per project</p>
-  </div>
-  <a class="primary-link" routerLink="/projects/new">New project</a>
-</header>
+@let state = state$ | async;
+<h1>
+  Projects
+  @if (state?.status === 'success') {
+    <span>{{ state.data.totalCount }}</span>
+  }
+</h1>
 
-<section class="list-panel surface-card">
+<section class="list-panel" aria-label="Project directory">
   <div class="list-toolbar">
     <app-list-controls
+      class="compact"
       searchLabel="Search projects"
       searchPlaceholder="Search projects"
       (searchChanged)="search($event)"
     />
+    <a class="new-project" routerLink="/projects/new">
+      <span aria-hidden="true">+</span> New project
+    </a>
   </div>
 
-  @if (state$ | async; as state) {
+  @if (state) {
     @switch (state.status) {
       @case ('loading') {
-        <div class="request-message">Loading projects…</div>
+        <div class="request-message" role="status">Loading projects…</div>
       }
       @case ('error') {
-        <div class="request-message error">
+        <div class="request-message error" role="alert">
           <div>
             <strong>Projects could not be loaded</strong>
             <p>{{ state.message }}</p>
@@ -38,8 +42,8 @@
         <div class="directory-list" aria-label="Projects">
           @for (project of state.data.items; track project.id) {
             <app-list-row
-              icon="▤"
-              tone="amber"
+              class="compact"
+              icon="folder"
               [title]="project.name"
               [subtitle]="
                 project.repositoryPaths.length > 0
@@ -61,6 +65,8 @@
         </div>
 
         <app-pagination
+          class="compact"
+          [class.short-list]="state.data.totalPages <= 2"
           [page]="state.data.page"
           [pageSize]="state.data.pageSize"
           [totalCount]="state.data.totalCount"

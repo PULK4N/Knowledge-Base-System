@@ -5,7 +5,7 @@ import {
   computed,
   inject,
 } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { isActive, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   Observable,
   Subject,
@@ -43,6 +43,13 @@ export class AppShellComponent {
   private readonly document = inject(DOCUMENT);
   private readonly themeToggleRequests = new Subject<void>();
   private readonly logoutRequests = new Subject<void>();
+
+  protected readonly projectsList = isActive('/projects', inject(Router), {
+    paths: 'exact',
+    queryParams: 'ignored',
+    matrixParams: 'ignored',
+    fragment: 'ignored',
+  });
 
   protected readonly currentTheme = this.settings.theme;
   protected readonly themeToggleLabel = computed(() =>
