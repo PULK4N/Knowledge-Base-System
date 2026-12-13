@@ -18,7 +18,14 @@ import {
   MemoryConversationDto,
   MemoryConversationMessage,
   MemoryConversationMessageDto,
+  MemoryLightConversation,
+  MemoryLightConversationDto,
+  MemoryLightMessageDto,
   MemoryMessageRole,
+  MemoryPromptHook,
+  MemoryPromptHookDto,
+  MemoryPromptToolCall,
+  MemoryPromptToolCallDto,
   MemorySearchRequest,
   MemorySearchResult,
   MemorySummary,
@@ -45,18 +52,34 @@ function formatJson(value: string): string {
   }
 }
 
+function toRole(role: string): MemoryMessageRole {
+  return MEMORY_MESSAGE_ROLES.find(candidate => candidate === role) ?? 'hook';
+}
+
 function toMessage(
   message: MemoryConversationMessageDto,
 ): MemoryConversationMessage {
-  const role = MEMORY_MESSAGE_ROLES.find(
-    candidate => candidate === message.role,
-  );
-
   return {
     ...message,
     id: `${message.promptId}:${message.hookIndex}`,
-    role: role ?? 'hook',
+    role: toRole(message.role),
     payloadJson: formatJson(message.payloadJson),
+  };
+}
+
+function toLightConversation(
+  conversation: MemoryLightConversationDto,
+): MemoryLightConversation {
+  return {
+    ...conversation,
+    prompts: conversation.prompts.map(prompt => ({
+      ...prompt,
+      messages: prompt.messages.map((message: MemoryLightMessageDto) => ({
+        ...message,
+        id: `${prompt.promptId}:${message.hookIndex}`,
+        role: toRole(message.role),
+      })),
+    })),
   };
 }
 
@@ -121,6 +144,46 @@ export class MemoryService {
           messages: conversation.messages.map(toMessage),
           toolCalls: (conversation.toolCalls ?? []).map(toToolCall),
         })),
+      );
+  }
+
+  /** Every prompt of a session without tool calls or raw hook payloads. */
+  getLight(memoryId: string): Observable<MemoryLightConversation> {
+    return this.http
+      .get<MemoryLightConversationDto>(
+        `${this.memoryPath(memoryId)}/prompts/light`,
+      )
+      .pipe(map(toLightConversation));
+  }
+
+  getPromptToolCalls(
+    memoryId: string,
+    promptId: string,
+  ): Observable<readonly MemoryPromptToolCall[]> {
+    return this.http
+      .get<MemoryPromptToolCallDto[]>(
+        `${this.promptPath(memoryId, promptId)}/tools`,
+      )
+      .pipe(
+        map(toolCalls =>
+          toolCalls.map(toolCall => ({
+            ...toolCall,
+            id: `${promptId}:${toolCall.toolCallIndex}`,
+          })),
+        ),
+      );
+  }
+
+  getPromptHooks(
+    memoryId: string,
+    promptId: string,
+  ): Observable<readonly MemoryPromptHook[]> {
+    return this.http
+      .get<MemoryPromptHookDto[]>(`${this.promptPath(memoryId, promptId)}/hooks`)
+      .pipe(
+        map(hooks =>
+          hooks.map(hook => ({ ...hook, id: `${promptId}:${hook.hookIndex}` })),
+        ),
       );
   }
 
@@ -263,5 +326,13 @@ export class MemoryService {
       );
 
     return merge(cached$, refresh$);
+  }
+
+  private memoryPath(memoryId: string): string {
+    return `${this.controllerPath}/${encodeURIComponent(memoryId)}`;
+  }
+
+  private promptPath(memoryId: string, promptId: string): string {
+    return `${this.memoryPath(memoryId)}/prompts/${encodeURIComponent(promptId)}`;
   }
 }

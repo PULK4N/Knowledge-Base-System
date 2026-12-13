@@ -122,6 +122,82 @@ export interface MemoryConversationDto {
   readonly toolCalls: readonly MemoryToolCallDto[];
 }
 
+/**
+ * The readable text of one hook record of a prompt. Hook records without
+ * conversation text have role hook and empty text.
+ */
+export interface MemoryLightMessage {
+  readonly id: string;
+  readonly hookIndex: number;
+  readonly hookEventName: string;
+  readonly role: MemoryMessageRole;
+  readonly text: string;
+}
+
+/**
+ * One prompt of a live session. A prompt counts as changed only when
+ * toolCallCount or hookRecordCount differs; tokens and model may be stale.
+ */
+export interface MemoryLightPrompt {
+  readonly promptId: string;
+  readonly promptStartTimestamp: string;
+  readonly model: string | null;
+  readonly inputTokens: number | null;
+  readonly cachedInputTokens: number | null;
+  readonly cacheWriteInputTokens: number | null;
+  readonly outputTokens: number | null;
+  readonly reasoningOutputTokens: number | null;
+  readonly messages: readonly MemoryLightMessage[];
+  readonly toolCallCount: number;
+  readonly hookRecordCount: number;
+}
+
+export interface MemoryLightConversation {
+  readonly memoryId: string;
+  readonly threadId: string;
+  readonly sessionTitle: string;
+  readonly summary: string;
+  readonly sandboxId: string | null;
+  readonly prompts: readonly MemoryLightPrompt[];
+}
+
+export interface MemoryPromptToolCall {
+  readonly id: string;
+  readonly toolCallIndex: number;
+  readonly toolName: string;
+  readonly toolUseId: string;
+  readonly description: string;
+  readonly payloadJson: string;
+}
+
+export interface MemoryPromptHook {
+  readonly id: string;
+  readonly hookIndex: number;
+  readonly hookEventName: string;
+  readonly payloadJson: string;
+}
+
+export interface MemoryLightMessageDto {
+  readonly hookIndex: number;
+  readonly hookEventName: string;
+  readonly role: string;
+  readonly text: string;
+}
+
+export interface MemoryLightPromptDto
+  extends Omit<MemoryLightPrompt, 'messages'> {
+  readonly messages: readonly MemoryLightMessageDto[];
+}
+
+export interface MemoryLightConversationDto
+  extends Omit<MemoryLightConversation, 'prompts'> {
+  readonly prompts: readonly MemoryLightPromptDto[];
+}
+
+export type MemoryPromptToolCallDto = Omit<MemoryPromptToolCall, 'id'>;
+
+export type MemoryPromptHookDto = Omit<MemoryPromptHook, 'id'>;
+
 export type MemoryToolCallSearchSortField = 'Timestamp' | 'ToolName';
 
 export interface MemoryToolCallSearchRequest {

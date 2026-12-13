@@ -298,4 +298,77 @@ describe('MemoryService', () => {
 
     expect((await resultPromise).items).toEqual([]);
   });
+
+  it('reads the light conversation and keys messages by prompt and hook', async () => {
+    const resultPromise = firstValueFrom(service.getLight('memory 1'));
+
+    http.expectOne('/api/memories/memory%201/prompts/light').flush({
+      memoryId: 'memory 1',
+      threadId: 'thread-1',
+      sessionTitle: 'Title',
+      summary: 'Summary',
+      sandboxId: 'sandbox-1',
+      prompts: [
+        {
+          promptId: 'prompt-1',
+          promptStartTimestamp: '2026-12-13T08:00:00Z',
+          model: null,
+          inputTokens: null,
+          cachedInputTokens: null,
+          cacheWriteInputTokens: null,
+          outputTokens: null,
+          reasoningOutputTokens: null,
+          messages: [
+            { hookIndex: 0, hookEventName: 'UserPromptSubmit', role: 'user', text: 'Go' },
+            { hookIndex: 2, hookEventName: 'Stop', role: 'unknown', text: 'Done' },
+          ],
+          toolCallCount: 3,
+          hookRecordCount: 4,
+        },
+      ],
+    });
+
+    const result = await resultPromise;
+    expect(result.sandboxId).toBe('sandbox-1');
+    expect(result.prompts[0].toolCallCount).toBe(3);
+    expect(result.prompts[0].messages.map(message => [message.id, message.role])).toEqual([
+      ['prompt-1:0', 'user'],
+      ['prompt-1:2', 'hook'],
+    ]);
+  });
+
+  it('reads the tool calls of one prompt', async () => {
+    const resultPromise = firstValueFrom(
+      service.getPromptToolCalls('memory-1', 'prompt-1'),
+    );
+
+    http.expectOne('/api/memories/memory-1/prompts/prompt-1/tools').flush([
+      { toolCallIndex: 0, toolName: 'Read', toolUseId: 'toolu_1', description: 'Read it', payloadJson: '{}' },
+    ]);
+
+    expect(await resultPromise).toEqual([
+      {
+        id: 'prompt-1:0',
+        toolCallIndex: 0,
+        toolName: 'Read',
+        toolUseId: 'toolu_1',
+        description: 'Read it',
+        payloadJson: '{}',
+      },
+    ]);
+  });
+
+  it('reads the raw hooks of one prompt', async () => {
+    const resultPromise = firstValueFrom(
+      service.getPromptHooks('memory-1', 'prompt-1'),
+    );
+
+    http.expectOne('/api/memories/memory-1/prompts/prompt-1/hooks').flush([
+      { hookIndex: 1, hookEventName: 'Stop', payloadJson: '{}' },
+    ]);
+
+    expect(await resultPromise).toEqual([
+      { id: 'prompt-1:1', hookIndex: 1, hookEventName: 'Stop', payloadJson: '{}' },
+    ]);
+  });
 });
