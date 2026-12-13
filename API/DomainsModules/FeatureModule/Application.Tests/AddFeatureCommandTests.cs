@@ -96,7 +96,8 @@ public sealed class AddFeatureCommandTests
                     "Summary",
                     "Active",
                     0,
-                    0
+                    0,
+                    DateTime.UnixEpoch
                 )
             )
         )

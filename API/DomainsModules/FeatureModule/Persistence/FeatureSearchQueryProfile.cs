@@ -126,7 +126,8 @@ internal sealed class FeatureSearchQueryProfile
             feature.Summary,
             feature.Status,
             feature.PlanCount,
-            feature.RecordCount
+            feature.RecordCount,
+            feature.UpdatedAt
         );
 
     internal static string Normalize(string value) =>

@@ -71,7 +71,7 @@ public sealed class FeatureSummaryRepository(
         return new FeatureSummarySearchResult(items, totalCount);
     }
 
-    public async Task Write(List<FeatureStateData> features)
+    internal async Task Write(List<FeatureSummaryUpdate> updates)
     {
         var context = dbContext as DbContext
             ?? throw new InvalidOperationException(
@@ -80,6 +80,7 @@ public sealed class FeatureSummaryRepository(
         await using var transaction = context.Database.CurrentTransaction is null
             ? await context.Database.BeginTransactionAsync()
             : null;
+        var features = updates.Select(update => update.State).ToList();
         var featureIds = features
             .Select(feature => feature.Id.Value)
             .ToList();
@@ -94,7 +95,7 @@ public sealed class FeatureSummaryRepository(
         );
 
         await DeleteProjection(featureIds, affectedRelations);
-        await ReAddProjection(activeFeatures, relationsToReAdd);
+        await ReAddProjection(updates, relationsToReAdd);
 
         if (transaction is not null)
             await transaction.CommitAsync();
@@ -207,19 +208,21 @@ public sealed class FeatureSummaryRepository(
     }
 
     private async Task ReAddProjection(
-        List<FeatureStateData> features,
+        List<FeatureSummaryUpdate> updates,
         List<EntityRelation> relations
     )
     {
         dbContext.FeatureSummaries.AddRange(
-            features.Select(ToSummaryEntry)
+            updates.Where(update => !update.State.IsDeleted)
+                .Select(update => ToSummaryEntry(update.State, update.UpdatedAt))
         );
         dbContext.EntityRelations.AddRange(relations);
         await dbContext.SaveChangesAsync();
     }
 
     private static FeatureSummaryEntry ToSummaryEntry(
-        FeatureStateData feature
+        FeatureStateData feature,
+        DateTime updatedAt
     ) =>
         new()
         {
@@ -229,7 +232,8 @@ public sealed class FeatureSummaryRepository(
             Summary = feature.Summary,
             Status = feature.Status,
             PlanCount = feature.Plans.Count,
-            RecordCount = feature.Records.Count
+            RecordCount = feature.Records.Count,
+            UpdatedAt = updatedAt
         };
 
     private static List<EntityRelation> ToEntityRelations(
@@ -331,6 +335,7 @@ public sealed class FeatureSummaryRepository(
             feature.Summary,
             feature.Status,
             feature.PlanCount,
-            feature.RecordCount
+            feature.RecordCount,
+            feature.UpdatedAt
         );
 }

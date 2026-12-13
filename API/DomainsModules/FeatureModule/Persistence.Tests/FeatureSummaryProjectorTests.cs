@@ -26,13 +26,16 @@ public sealed class FeatureSummaryProjectorTests
             "Find feature work"
         );
 
+        var update = CreateStateInfo(first);
+        update.LastUpdateTimestamp = DateTime.UnixEpoch.AddDays(1);
         await projector.Update(
-            [CreateStateInfo(first), CreateStateInfo(second)]
+            [update, CreateStateInfo(second)]
         );
 
         var result = await repository.Search(1, 10, "TRACE");
         var summary = Assert.Single(result.Items);
         Assert.Equal(first.Id.Value, summary.FeatureId);
+        Assert.Equal(update.LastUpdateTimestamp, summary.UpdatedAt);
         Assert.Equal(1, summary.PlanCount);
         Assert.Equal(1, summary.RecordCount);
         Assert.Equal(

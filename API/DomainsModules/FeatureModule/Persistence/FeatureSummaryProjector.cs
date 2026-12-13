@@ -11,8 +11,11 @@ public sealed class FeatureSummaryProjector(
     public Task Update(List<StateInfo> stateInfos) =>
         repository.Write(
             stateInfos
-                .Select(stateInfo => stateInfo.StateData)
-                .OfType<FeatureStateData>()
+                .Where(info => info.StateData is FeatureStateData)
+                .Select(info => new FeatureSummaryUpdate(
+                    (FeatureStateData)info.StateData,
+                    info.LastUpdateTimestamp
+                ))
                 .ToList()
         );
 }

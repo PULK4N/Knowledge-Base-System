@@ -9,7 +9,8 @@ public sealed record FeatureSummaryDto(
     string Summary,
     string Status,
     int PlanCount,
-    int RecordCount
+    int RecordCount,
+    DateTime UpdatedAt
 )
 {
     public static FeatureSummaryDto FromReadModel(
@@ -22,6 +23,7 @@ public sealed record FeatureSummaryDto(
             readModel.Summary,
             readModel.Status,
             readModel.PlanCount,
-            readModel.RecordCount
+            readModel.RecordCount,
+            readModel.UpdatedAt
         );
 }

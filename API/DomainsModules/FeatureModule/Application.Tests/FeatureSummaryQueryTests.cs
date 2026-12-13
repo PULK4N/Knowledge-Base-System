@@ -27,7 +27,8 @@ public sealed class FeatureSummaryQueryTests
                     "Study paging patterns.",
                     "Planning",
                     0,
-                    0
+                    0,
+                    DateTime.UnixEpoch
                 )
             ]
         );
@@ -52,7 +53,8 @@ public sealed class FeatureSummaryQueryTests
             "Study paging patterns.",
             "Planning",
             0,
-            0
+            0,
+            DateTime.UnixEpoch
         );
         Assert.Equal(expected, Assert.Single(features));
         Assert.Equal(expected, feature);
@@ -77,7 +79,8 @@ public sealed class FeatureSummaryQueryTests
                         "Study paging patterns.",
                         "Planning",
                         2,
-                        3
+                        3,
+                        DateTime.UnixEpoch
                     )
                 ],
                 2,
@@ -103,6 +106,7 @@ public sealed class FeatureSummaryQueryTests
         Assert.Equal(5, result.PageSize);
         Assert.Equal(7, result.TotalCount);
         Assert.Equal(featureId, Assert.Single(result.Items).FeatureId);
+        Assert.Equal(DateTime.UnixEpoch, result.Items.Single().UpdatedAt);
         var request = Assert.IsType<
             EntityQuery<FeatureSearchFilters, FeatureSearchSortField>
         >(repository.LastRequest);

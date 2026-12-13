@@ -10,4 +10,5 @@ public sealed class FeatureSummaryEntry
     public required string Status { get; set; }
     public int PlanCount { get; set; }
     public int RecordCount { get; set; }
+    public required DateTime UpdatedAt { get; set; }
 }

@@ -131,6 +131,8 @@ public sealed class FeatureSearchProjectorTests
             CreateRequest(new FeatureSearchFilters(null), null,
                 FeatureSearchSortField.UpdatedAt, direction));
 
+        Assert.All(result.Items, item => Assert.Equal(
+            new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc), item.UpdatedAt));
         Assert.Equal(new List<Guid> { FeatureId(2), FeatureId(3), FeatureId(1) },
             result.Items.Select(item => item.FeatureId).ToList());
     }

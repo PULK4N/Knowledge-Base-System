@@ -26,7 +26,8 @@ public sealed record FeatureSummary(
     string Summary,
     string Status,
     int PlanCount,
-    int RecordCount
+    int RecordCount,
+    DateTime UpdatedAt
 );
 
 public sealed record FeatureSummarySearchResult(
