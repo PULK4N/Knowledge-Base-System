@@ -399,3 +399,23 @@
     height: 46px;
   }
 }
+
+.scope-name {
+  margin: 0 0 18px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.scope-name ~ .project-topics {
+  --control: var(--backdrop);
+  --text-strong: var(--ink);
+  --line: var(--divider);
+  background: var(--panel);
+  color: var(--ink);
+  border-color: var(--divider);
+  margin: 0 0 20px;
+  box-shadow: none;
+}
+.scope-name ~ .project-topics .connection-form button {
+  background: var(--accent);
+  color: var(--backdrop);
+}

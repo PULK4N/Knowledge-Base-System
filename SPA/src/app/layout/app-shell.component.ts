@@ -53,7 +53,12 @@ export class AppShellComponent {
       fragment: 'ignored',
     }),
   );
-  protected readonly directory = computed(() => this.directoryRoutes.some(active => active()));
+  protected readonly directory = computed(() => {
+    this.router.lastSuccessfulNavigation();
+    let route = this.router.routerState.snapshot.root;
+    while (route.firstChild) route = route.firstChild;
+    return route.data['directory'] === true || this.directoryRoutes.some(active => active());
+  });
 
   protected readonly currentTheme = this.settings.theme;
   protected readonly themeToggleLabel = computed(() =>

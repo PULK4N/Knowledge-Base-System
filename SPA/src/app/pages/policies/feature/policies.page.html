@@ -1,4 +1,7 @@
-<nav class="policy-tabs" role="tablist" aria-label="Policies">
+@if (directory()) {
+  <h1>Policies @if (count() !== null) { <span>{{ count() }}</span> }</h1>
+}
+<nav [class]="directory() ? 'tabs' : 'policy-tabs'"  role="tablist" aria-label="Policies">
   <a
     role="tab"
     id="general-policies-tab"
@@ -19,7 +22,7 @@
     #topicLink="routerLinkActive"
     [attr.aria-selected]="topicLink.isActive"
   >
-    Topic
+    Topics
   </a>
   <a
     role="tab"
@@ -30,7 +33,7 @@
     #agentFamilyLink="routerLinkActive"
     [attr.aria-selected]="agentFamilyLink.isActive"
   >
-    Agent family
+    Agent families
   </a>
   <a
     role="tab"
@@ -41,10 +44,10 @@
     #projectLink="routerLinkActive"
     [attr.aria-selected]="projectLink.isActive"
   >
-    Project
+    Projects
   </a>
 </nav>
 
 <section id="policies-panel" role="tabpanel">
-  <router-outlet />
+  <router-outlet (activate)="count.set(null)" />
 </section>

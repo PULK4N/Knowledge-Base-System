@@ -1,3 +1,4 @@
+import { PolicyDirectoryState } from '../feature/policy-directory-state';
 import { AsyncPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -82,7 +83,7 @@ const EMPTY_RESULT: PolicySearchResult = {
     RouterLink,
   ],
   templateUrl: './policy-collection.component.html',
-  styleUrls: ['../feature/policy-list.page.css', './knowledge-list.css'],
+  styleUrls: ['../feature/policy-list.page.css', './knowledge-list.css', './policy-directory.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PolicyCollectionComponent {
@@ -95,7 +96,16 @@ export class PolicyCollectionComponent {
   );
   private readonly actions = new Subject<PolicyAction>();
 
+  private readonly directory = inject(PolicyDirectoryState, { optional: true });
+  readonly addRoute = input<readonly string[] | null>(null);
   readonly scope = input.required<PolicyScope>();
+
+  protected readonly expandedId = signal<string | null>(null);
+  protected readonly menuId = signal<string | null>(null);
+
+  protected toggle(id: string): void {
+    this.expandedId.update(current => current === id ? null : id);
+  }
 
   protected readonly emptyBlocks = [];
   protected readonly editingPolicyId = signal<string | null>(null);
@@ -116,6 +126,7 @@ export class PolicyCollectionComponent {
         catchError(() => of(EMPTY_RESULT)),
       ),
     ),
+    tap(result => this.directory?.count.set(result.totalCount)),
     startWith(EMPTY_RESULT),
   );
 
@@ -186,6 +197,7 @@ export class PolicyCollectionComponent {
 
   protected startEditing(policy: Policy): void {
     this.confirmingPolicyId.set(null);
+    this.menuId.set(null);
     this.editingPolicyId.set(policy.id);
   }
 
@@ -208,6 +220,7 @@ export class PolicyCollectionComponent {
 
   protected startRemoving(policyId: string): void {
     this.editingPolicyId.set(null);
+    this.menuId.set(null);
     this.confirmingPolicyId.set(policyId);
   }
 

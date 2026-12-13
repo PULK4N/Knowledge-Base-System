@@ -14,7 +14,7 @@ export const POLICIES_ROUTES: Routes = [
       {
         path: 'general',
         pathMatch: 'full',
-        data: { policyScope: 'general' },
+        data: { policyScope: 'general', directory: true },
         loadComponent: () =>
           import('./feature/policy-list.page').then(
             module => module.PolicyListPage,
@@ -39,7 +39,7 @@ export const POLICIES_ROUTES: Routes = [
       {
         path: 'topics',
         pathMatch: 'full',
-        data: { directoryKind: 'topics' },
+        data: { directoryKind: 'topics', directory: true },
         loadComponent: () =>
           import('./feature/policy-directory-list.page').then(
             module => module.PolicyDirectoryListPage,
@@ -71,7 +71,7 @@ export const POLICIES_ROUTES: Routes = [
       },
       {
         path: 'topics/:topicName',
-        data: { policyScope: 'topic' },
+        data: { policyScope: 'topic', directory: true },
         loadComponent: () =>
           import('./feature/policy-list.page').then(
             module => module.PolicyListPage,
@@ -80,7 +80,7 @@ export const POLICIES_ROUTES: Routes = [
       {
         path: 'agent-families',
         pathMatch: 'full',
-        data: { directoryKind: 'agent-families' },
+        data: { directoryKind: 'agent-families', directory: true },
         loadComponent: () =>
           import('./feature/policy-directory-list.page').then(
             module => module.PolicyDirectoryListPage,
@@ -112,7 +112,7 @@ export const POLICIES_ROUTES: Routes = [
       },
       {
         path: 'agent-families/:agentFamilyName',
-        data: { policyScope: 'agentFamily' },
+        data: { policyScope: 'agentFamily', directory: true },
         loadComponent: () =>
           import('./feature/policy-list.page').then(
             module => module.PolicyListPage,
@@ -121,7 +121,7 @@ export const POLICIES_ROUTES: Routes = [
       {
         path: 'projects',
         pathMatch: 'full',
-        data: { directoryKind: 'projects' },
+        data: { directoryKind: 'projects', directory: true },
         loadComponent: () =>
           import('./feature/policy-directory-list.page').then(
             module => module.PolicyDirectoryListPage,
@@ -153,7 +153,7 @@ export const POLICIES_ROUTES: Routes = [
       },
       {
         path: 'projects/:projectId',
-        data: { policyScope: 'project' },
+        data: { policyScope: 'project', directory: true },
         loadComponent: () =>
           import('./feature/policy-list.page').then(
             module => module.PolicyListPage,

@@ -85,6 +85,7 @@ function policyCountLabel(policyCount: number): string {
   templateUrl: './policy-directory-list.page.html',
   styleUrls: [
     './policy-directory-list.page.css',
+    '../../../shared/list-state/directory.css',
     '../ui/knowledge-list.css',
     '../../../shared/list-row/list-row-actions.css',
   ],

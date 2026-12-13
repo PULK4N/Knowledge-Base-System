@@ -12,24 +12,17 @@
       </div>
     }
     @case ('success') {
-      <header class="page-header">
-        <div>
-          <h1 class="page-heading">{{ vm.state.data.title }}</h1>
-          <p class="page-subtitle">{{ vm.state.data.subtitle }}</p>
-        </div>
-        <a class="primary-link" [routerLink]="vm.state.data.addRoute">
-          Add {{ vm.state.data.singularLabel }}
-        </a>
-      </header>
-
-      <section class="list-panel surface-card">
-        <div class="list-toolbar">
-          <app-list-controls
+      <section class="panel">
+        <div class="toolbar">
+          <app-list-controls class="compact"
             [search]="searchText()"
             [searchLabel]="'Search ' + vm.state.data.title.toLowerCase()"
             [searchPlaceholder]="'Search ' + vm.state.data.title.toLowerCase()"
             (searchChanged)="search($event)"
           />
+          <a class="create" [routerLink]="vm.state.data.addRoute">
+            + New {{ vm.state.data.singularLabel }}
+          </a>
         </div>
 
         <div class="list-heading" aria-hidden="true">
@@ -40,7 +33,7 @@
 
         <div class="directory-list" [attr.aria-label]="vm.state.data.title">
           @for (entry of vm.state.data.result.items; track entry.id) {
-            <app-list-row
+            <app-list-row class="compact"
               [icon]="vm.state.data.icon"
               [tone]="vm.state.data.tone"
               [title]="entry.name"
@@ -97,7 +90,7 @@
           }
         </div>
 
-        <app-pagination
+        <app-pagination class="compact" [class.short-list]="vm.state.data.result.totalPages <= 2"
           [page]="vm.state.data.result.page"
           [pageSize]="vm.state.data.result.pageSize"
           [totalCount]="vm.state.data.result.totalCount"

@@ -208,3 +208,18 @@
     padding-left: 76px;
   }
 }
+
+.panel {
+  --columns: minmax(0, 2fr) minmax(120px, 1fr) 20px;
+}
+.panel app-list-controls { max-width: 410px; }
+.panel .list-heading {
+  grid-template-columns: var(--columns);
+  gap: 20px;
+  padding: 0 8px;
+  color: var(--secondary);
+  font-size: 14px;
+}
+@container (max-width: 520px) {
+  .panel .list-heading { display: none; }
+}

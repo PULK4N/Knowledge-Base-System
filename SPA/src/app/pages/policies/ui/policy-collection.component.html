@@ -1,12 +1,15 @@
 @if (vm$ | async; as vm) {
-  <section class="list-panel surface-card">
+  <section [class]="addRoute() ? 'policy-panel' : 'list-panel surface-card'" >
     <div class="list-toolbar">
-      <app-list-controls
+      <app-list-controls [class.compact]="!!addRoute()"
         [search]="searchText()"
         searchLabel="Search policies"
         searchPlaceholder="Search policies"
         (searchChanged)="search($event)"
       />
+      @if (addRoute(); as route) {
+        <a class="new-policy" [routerLink]="route">+ New policy</a>
+      }
     </div>
 
     <div class="policy-list" aria-label="Policies">
@@ -81,14 +84,24 @@
               </div>
             </form>
           } @else {
-            <span class="policy-copy">
-              <strong>{{ policy.title }}</strong>
+            <div class="policy-copy">
+              @if (addRoute()) {
+                <button class="preview" type="button" [attr.aria-expanded]="expandedId() === policy.id"
+                  (click)="toggle(policy.id)">
+                  <strong>{{ policy.title }}</strong>
+                  @if (expandedId() !== policy.id) { <span>{{ policy.description }}</span> }
+                </button>
+              } @else {
+                <strong>{{ policy.title }}</strong>
+              }
+              @if (!addRoute() || expandedId() === policy.id) {
               <app-markdown-content
                 class="readme-document policy-description"
                 [blocks]="emptyBlocks"
                 [markdown]="policy.description"
                 emptyMessage="This policy has no description."
               />
+              }
               @if (
                 vm.mutation.status === 'error' &&
                 vm.mutation.policyId === policy.id
@@ -97,7 +110,7 @@
                   {{ vm.mutation.message }}
                 </span>
               }
-            </span>
+            </div>
 
             <div class="policy-actions">
               @if (confirmingPolicyId() === policy.id) {
@@ -134,9 +147,17 @@
                     <path d="M12 7v5l3 2" />
                   </svg>
                 </a>
-                <button type="button" (click)="startEditing(policy)">
-                  Edit
+                <button type="button" (click)="startEditing(policy)" title="Edit" aria-label="Edit">
+                  @if (addRoute()) {
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg>
+                  } @else { Edit }
                 </button>
+                @if (addRoute()) {
+                  <button type="button" title="More actions" aria-label="More actions"
+                    [attr.aria-expanded]="menuId() === policy.id"
+                    (click)="menuId.set(menuId() === policy.id ? null : policy.id)">•••</button>
+                }
+                @if (!addRoute() || menuId() === policy.id) {
                 <button
                   class="danger-link"
                   type="button"
@@ -144,6 +165,7 @@
                 >
                   Delete
                 </button>
+                }
               }
             </div>
           }
@@ -156,7 +178,7 @@
       }
     </div>
 
-    <app-pagination
+    <app-pagination [class.compact]="!!addRoute()" [class.short-list]="vm.result.totalPages <= 2"
       [page]="vm.result.page"
       [pageSize]="vm.result.pageSize"
       [totalCount]="vm.result.totalCount"

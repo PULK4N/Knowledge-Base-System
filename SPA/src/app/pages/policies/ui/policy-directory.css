@@ -1,0 +1,116 @@
+.policy-panel {
+  --navy: var(--ink);
+  --text-strong: var(--ink);
+  --control: var(--backdrop);
+  --muted: var(--secondary);
+  --line: var(--divider);
+  --surface: var(--panel);
+  background: var(--panel);
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  padding: clamp(14px, 2vw, 26px);
+  color: var(--ink);
+  container-type: inline-size;
+}
+.policy-panel .list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--divider);
+}
+.policy-panel app-list-controls {
+  min-width: 0;
+  flex: 1 1 300px;
+  max-width: 410px;
+}
+.new-policy {
+  margin-left: auto;
+  padding: 11px 16px;
+  font-size: 15px;
+  font-weight: 650;
+  border-radius: 7px;
+  text-decoration: none;
+  background: var(--accent);
+  color: var(--backdrop);
+}
+.policy-panel .policy-row {
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  min-height: 78px;
+  padding: 16px 6px;
+  gap: 14px;
+  border-color: var(--divider);
+}
+.policy-panel .policy-icon {
+  width: 24px;
+  height: 24px;
+  margin-top: 7px;
+  background: transparent;
+  color: var(--accent);
+}
+.policy-panel .policy-icon svg { width: 23px; }
+.policy-panel .policy-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.preview {
+  color: inherit;
+  min-width: 0;
+  text-align: left;
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.preview strong {
+  display: block;
+  font-size: 16px;
+}
+.preview:hover strong, .preview[aria-expanded=true] strong { color: var(--accent); }
+.preview span {
+  display: block;
+  margin-top: 5px;
+  color: var(--secondary);
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.policy-panel .policy-actions { gap: 4px; }
+.policy-panel .policy-actions :is(button, a.history-link) {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  min-height: 36px;
+}
+.policy-panel .policy-actions :is(button, a.history-link):hover { background: var(--highlight); }
+.policy-panel .policy-actions svg {
+  width: 19px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+}
+.policy-panel .policy-actions :is(.danger-link, .danger-action, span) { color: var(--danger); }
+.policy-panel .policy-form label { color: var(--ink); }
+.policy-panel .policy-form :is(input, textarea, button) {
+  background: var(--backdrop);
+  color: var(--ink);
+  border-color: var(--divider);
+}
+.policy-panel .policy-form button.primary-action {
+  background: var(--accent);
+  color: var(--backdrop);
+}
+.policy-panel :focus-visible { outline: 2px solid var(--accent); }
+@container (max-width: 670px) {
+  .policy-panel .policy-row { grid-template-columns: 24px minmax(0, 1fr); }
+  .policy-panel .policy-actions {
+    grid-column: 2;
+    justify-content: start;
+    flex-wrap: wrap;
+  }
+}

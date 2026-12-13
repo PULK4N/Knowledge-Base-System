@@ -18,15 +18,9 @@
         </a>
       }
 
-      <header class="page-header">
-        <div>
-          <h1 class="page-heading">{{ vm.state.data.title }}</h1>
-          <p class="page-subtitle">{{ vm.state.data.subtitle }}</p>
-        </div>
-        <a class="primary-link" [routerLink]="vm.state.data.addRoute">
-          Add policy
-        </a>
-      </header>
+      @if (vm.state.data.scope.kind !== 'general') {
+        <h2 class="scope-name">{{ vm.state.data.title }}</h2>
+      }
 
       @if (vm.state.data.scope.kind === 'project') {
         <section class="project-topics surface-card" aria-labelledby="project-topics-title">
@@ -191,7 +185,7 @@
         </section>
       }
 
-      <app-policy-collection [scope]="vm.state.data.scope" />
+      <app-policy-collection [addRoute]="vm.state.data.addRoute" [scope]="vm.state.data.scope" />
     }
   }
 }

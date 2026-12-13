@@ -51,3 +51,17 @@
     flex: 1;
   }
 }
+
+h1 {
+  margin: 0 96px 18px 0;
+  color: var(--ink);
+  font-size: 30px;
+  line-height: 38px;
+  letter-spacing: -.035em;
+}
+
+h1 span {
+  color: var(--secondary);
+  font-size: 20px;
+  font-weight: 400;
+}
