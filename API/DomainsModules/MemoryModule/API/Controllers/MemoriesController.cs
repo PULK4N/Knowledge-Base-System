@@ -4,6 +4,7 @@ using ActionModule.Shared;
 using ActionModule.Shared.Models;
 using MemoryModule.Application.DTOs;
 using MemoryModule.Application.Queries;
+using MemoryModule.Application.Queries.Prompts;
 using MemoryModule.API.Requests;
 using Microsoft.AspNetCore.Mvc;
 
@@ -113,6 +114,46 @@ public sealed class MemoriesController(
         query.After = after;
         query.MaxTokens = maxTokens;
 
+        var result = await Execute(query);
+
+        return result is null ? NotFound() : Ok(result);
+    }
+
+    [HttpGet("{memoryId:guid}/prompts/light")]
+    public async Task<ActionResult<MemoryLightConversationDto>> GetLightConversation(
+        Guid memoryId,
+        [FromServices] GetMemoryLightConversationQuery query
+    )
+    {
+        query.MemoryId = memoryId;
+        var result = await Execute(query);
+
+        return result is null ? NotFound() : Ok(result);
+    }
+
+    [HttpGet("{memoryId:guid}/prompts/{promptId:guid}/tools")]
+    public async Task<ActionResult<List<MemoryPromptToolCallDto>>> GetPromptToolCalls(
+        Guid memoryId,
+        Guid promptId,
+        [FromServices] GetMemoryPromptToolCallsQuery query
+    )
+    {
+        query.MemoryId = memoryId;
+        query.PromptId = promptId;
+        var result = await Execute(query);
+
+        return result is null ? NotFound() : Ok(result);
+    }
+
+    [HttpGet("{memoryId:guid}/prompts/{promptId:guid}/hooks")]
+    public async Task<ActionResult<List<MemoryPromptHookDto>>> GetPromptHooks(
+        Guid memoryId,
+        Guid promptId,
+        [FromServices] GetMemoryPromptHooksQuery query
+    )
+    {
+        query.MemoryId = memoryId;
+        query.PromptId = promptId;
         var result = await Execute(query);
 
         return result is null ? NotFound() : Ok(result);
