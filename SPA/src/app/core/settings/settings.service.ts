@@ -46,5 +46,11 @@ export class SettingsService {
     root.dataset['theme'] = normalizedTheme;
     root.style.colorScheme = normalizedTheme;
     this.currentTheme.set(theme);
+
+    try {
+      this.document.defaultView?.sessionStorage.setItem('kb.theme', normalizedTheme);
+    } catch {
+      // The server setting still applies when browser storage is unavailable.
+    }
   }
 }

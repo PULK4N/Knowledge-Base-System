@@ -2,6 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <script>
+      // Restore the last theme for this tab while Angular loads /api/settings.
+      try {
+        if (sessionStorage.getItem('kb.theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      } catch {
+        // Storage may be disabled.
+      }
+    </script>
     <title>Knowledge Base System</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

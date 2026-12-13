@@ -16,13 +16,13 @@
 }
 
 :host-context([data-theme="dark"]) .app-shell {
-  --accent: #adeac6;
-  --highlight: #303233;
-  --panel: #1b1c1e;
-  --divider: #36383a;
-  --ink: #f3f4f4;
-  --secondary: #b0b4b6;
-  --backdrop: #121315;
+  --accent: inherit;
+  --highlight: inherit;
+  --panel: inherit;
+  --divider: inherit;
+  --ink: inherit;
+  --secondary: inherit;
+  --backdrop: inherit;
 }
 
 .sidebar {

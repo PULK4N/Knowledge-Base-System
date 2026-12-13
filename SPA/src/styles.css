@@ -30,21 +30,28 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  color: #edf2ff;
-  background: #111827;
-  --navy: #edf2ff;
-  --muted: #aebbd0;
-  --line: #344158;
-  --canvas: #111827;
-  --card: #1b2638;
-  --indigo: #8390ff;
-  --teal: #4fd2e5;
+  --backdrop: #121315;
+  --panel: #1b1c1e;
+  --highlight: #303233;
+  --divider: #36383a;
+  --ink: #f3f4f4;
+  --secondary: #b0b4b6;
+  --accent: #adeac6;
+  color: var(--ink);
+  background: var(--backdrop);
+  --navy: var(--ink);
+  --muted: var(--secondary);
+  --line: var(--divider);
+  --canvas: var(--backdrop);
+  --card: var(--panel);
+  --indigo: var(--accent);
+  --teal: var(--accent);
   --amber: #f5bd5c;
-  --violet: #aa91ff;
-  --surface: #1b2638;
-  --surface-soft: #202c40;
-  --control: #202c40;
-  --text-strong: #cbd5e7;
+  --violet: var(--accent);
+  --surface: var(--panel);
+  --surface-soft: var(--highlight);
+  --control: var(--panel);
+  --text-strong: var(--ink);
   --success: #77e0a7;
   --success-surface: #17382c;
   --danger: #ffabb6;
@@ -125,9 +132,11 @@ a {
 }
 
 :root[data-theme="dark"] body {
-  background:
-    radial-gradient(circle at 74% 0%, rgb(56 76 150 / 24%), transparent 30%),
-    var(--canvas);
+  background: var(--canvas);
+}
+
+:root[data-theme="dark"] :focus-visible {
+  outline-color: var(--accent);
 }
 
 :root[data-theme="dark"] .surface-card,
@@ -296,7 +305,7 @@ a {
 
 :root[data-theme="dark"] .workspace .message-payload pre,
 :root[data-theme="dark"] .workspace .tool-call pre {
-  background: #111827;
+  background: var(--canvas);
   color: var(--text-strong);
 }
 
@@ -333,17 +342,17 @@ a {
 :root[data-theme="dark"] .workspace .source-type {
   color: var(--text-strong) !important;
   border-color: var(--line);
-  background: #293650;
+  background: var(--surface-soft);
 }
 
 :root[data-theme="dark"] .workspace .source-type[data-source='Code'] {
   color: var(--teal) !important;
-  background: #1b3a40;
+  background: var(--success-surface);
 }
 
 :root[data-theme="dark"] .workspace .source-type[data-source='Web'] {
   color: var(--indigo) !important;
-  background: #29325d;
+  background: var(--surface-soft);
 }
 
 :root[data-theme="dark"] .workspace .source-type[data-source='Mcp'] {
@@ -358,7 +367,7 @@ a {
 
 :root[data-theme="dark"] .workspace .skill-summary .tags span {
   color: var(--text-strong) !important;
-  background: #293650;
+  background: var(--surface-soft);
 }
 
 :root[data-theme="dark"] .workspace .heading-labels > span {
@@ -368,12 +377,12 @@ a {
 
 :root[data-theme="dark"] .workspace .heading-labels .current-badge {
   color: var(--indigo) !important;
-  background: #293650 !important;
+  background: var(--surface-soft) !important;
 }
 
 :root[data-theme="dark"] .workspace .heading-labels .previous-badge {
   color: var(--muted) !important;
-  background: #293650 !important;
+  background: var(--surface-soft) !important;
 }
 
 :root[data-theme="dark"] .workspace :is(
@@ -538,7 +547,7 @@ a {
     .no-projects a,
     .welcome a
   ) {
-  color: #fff;
+  color: var(--backdrop);
   background: var(--indigo);
 }
 
@@ -593,9 +602,9 @@ a {
     .topic-chip,
   .tag-list span
   ) {
-  color: #d9e1ff !important;
-  border-color: #46567a;
-  background: #293650;
+  color: var(--text-strong) !important;
+  border-color: var(--line);
+  background: var(--surface-soft);
 }
 
 :root[data-theme="dark"] .workspace :is(
@@ -611,7 +620,7 @@ a {
   .topic-chip
   ) {
   color: var(--indigo) !important;
-  background: #293650;
+  background: var(--surface-soft);
 }
 
 :root[data-theme="dark"] .workspace :is(
@@ -621,7 +630,7 @@ a {
     code
   ) {
   border-color: var(--line);
-  background: #111827;
+  background: var(--canvas);
 }
 
 :root[data-theme="dark"] .workspace .markdown-content {
@@ -662,8 +671,8 @@ a {
 }
 
 :root[data-theme="dark"] .workspace .markdown-content :not(pre) > code {
-  color: #f19ac0;
-  background: #111827;
+  color: var(--accent);
+  background: var(--canvas);
 }
 
 :root[data-theme="dark"] .workspace .markdown-content table {
@@ -711,7 +720,7 @@ a {
 }
 
 :root[data-theme="dark"] .workspace .plan-tab.active {
-  color: #fff;
+  color: var(--backdrop);
   background: var(--indigo);
 }
 
@@ -765,7 +774,7 @@ a {
 
 :root[data-theme="dark"] .workspace .history-icon {
   color: var(--indigo) !important;
-  background: #293650;
+  background: var(--surface-soft);
 }
 
 :root[data-theme="dark"] .workspace .item .note-toggle {

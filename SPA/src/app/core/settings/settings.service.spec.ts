@@ -22,6 +22,7 @@ describe('SettingsService', () => {
   afterEach(() => {
     document.documentElement.removeAttribute('data-theme');
     document.documentElement.style.colorScheme = '';
+    sessionStorage.removeItem('kb.theme');
     http.verify();
   });
 
@@ -38,6 +39,7 @@ describe('SettingsService', () => {
     });
     expect(document.documentElement.dataset['theme']).toBe('dark');
     expect(document.documentElement.style.colorScheme).toBe('dark');
+    expect(sessionStorage.getItem('kb.theme')).toBe('dark');
   });
 
   it('falls back to light when settings cannot be loaded', async () => {
@@ -55,6 +57,21 @@ describe('SettingsService', () => {
     });
     expect(document.documentElement.dataset['theme']).toBe('light');
     expect(document.documentElement.style.colorScheme).toBe('light');
+    expect(sessionStorage.getItem('kb.theme')).toBe('light');
+  });
+
+  it('applies the server theme even if storage is blocked', async () => {
+    const storage = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Storage blocked', 'SecurityError');
+    });
+    try {
+      const settings = firstValueFrom(service.load());
+      http.expectOne('/api/settings').flush({ id: 1, theme: 'Dark' });
+      await settings;
+      expect(document.documentElement.dataset['theme']).toBe('dark');
+    } finally {
+      storage.mockRestore();
+    }
   });
 
   it('updates the theme through the settings endpoint', async () => {
@@ -72,5 +89,6 @@ describe('SettingsService', () => {
     expect(service.theme()).toBe('Dark');
     expect(document.documentElement.dataset['theme']).toBe('dark');
     expect(document.documentElement.style.colorScheme).toBe('dark');
+    expect(sessionStorage.getItem('kb.theme')).toBe('dark');
   });
 });
