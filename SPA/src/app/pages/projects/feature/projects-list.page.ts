@@ -40,7 +40,7 @@ export class ProjectsListPage {
   protected readonly state$: Observable<LoadState<PolicyProjectSearchResult>> =
     policySearchRequests(this.searchRequests, this.pageRequests).pipe(
       switchMap(request =>
-        this.projects.searchProjects(request).pipe(
+        this.projects.searchProjects({ ...request, pageSize: 10 }).pipe(
           map(data => ({ status: 'success', data }) as const),
           startWith({ status: 'loading' } as const),
           catchError(error =>
