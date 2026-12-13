@@ -22,7 +22,7 @@ export const POLICIES_ROUTES: Routes = [
       },
       {
         path: 'general/policies/:policyId/history',
-        data: { policyScope: 'general' },
+        data: { policyScope: 'general', detail: true },
         loadComponent: () =>
           import('./feature/policy-history.page').then(
             module => module.PolicyHistoryPage,
@@ -30,7 +30,7 @@ export const POLICIES_ROUTES: Routes = [
       },
       {
         path: 'general/new',
-        data: { policyScope: 'general' },
+        data: { policyScope: 'general', detail: true },
         loadComponent: () =>
           import('./feature/policy-create.page').then(
             module => module.PolicyCreatePage,
@@ -47,7 +47,7 @@ export const POLICIES_ROUTES: Routes = [
       },
       {
         path: 'topics/new',
-        data: { directoryKind: 'topics' },
+        data: { directoryKind: 'topics', detail: true },
         loadComponent: () =>
           import('./feature/policy-directory-create.page').then(
             module => module.PolicyDirectoryCreatePage,
@@ -55,7 +55,7 @@ export const POLICIES_ROUTES: Routes = [
       },
       {
         path: 'topics/:topicName/policies/:policyId/history',
-        data: { policyScope: 'topic' },
+        data: { policyScope: 'topic', detail: true },
         loadComponent: () =>
           import('./feature/policy-history.page').then(
             module => module.PolicyHistoryPage,
@@ -63,7 +63,7 @@ export const POLICIES_ROUTES: Routes = [
       },
       {
         path: 'topics/:topicName/policies/new',
-        data: { policyScope: 'topic' },
+        data: { policyScope: 'topic', detail: true },
         loadComponent: () =>
           import('./feature/policy-create.page').then(
             module => module.PolicyCreatePage,
@@ -88,7 +88,7 @@ export const POLICIES_ROUTES: Routes = [
       },
       {
         path: 'agent-families/new',
-        data: { directoryKind: 'agent-families' },
+        data: { directoryKind: 'agent-families', detail: true },
         loadComponent: () =>
           import('./feature/policy-directory-create.page').then(
             module => module.PolicyDirectoryCreatePage,
@@ -96,7 +96,7 @@ export const POLICIES_ROUTES: Routes = [
       },
       {
         path: 'agent-families/:agentFamilyName/policies/:policyId/history',
-        data: { policyScope: 'agentFamily' },
+        data: { policyScope: 'agentFamily', detail: true },
         loadComponent: () =>
           import('./feature/policy-history.page').then(
             module => module.PolicyHistoryPage,
@@ -104,7 +104,7 @@ export const POLICIES_ROUTES: Routes = [
       },
       {
         path: 'agent-families/:agentFamilyName/policies/new',
-        data: { policyScope: 'agentFamily' },
+        data: { policyScope: 'agentFamily', detail: true },
         loadComponent: () =>
           import('./feature/policy-create.page').then(
             module => module.PolicyCreatePage,
@@ -129,7 +129,7 @@ export const POLICIES_ROUTES: Routes = [
       },
       {
         path: 'projects/new',
-        data: { directoryKind: 'projects' },
+        data: { directoryKind: 'projects', detail: true },
         loadComponent: () =>
           import('./feature/policy-directory-create.page').then(
             module => module.PolicyDirectoryCreatePage,
@@ -137,7 +137,7 @@ export const POLICIES_ROUTES: Routes = [
       },
       {
         path: 'projects/:projectId/policies/:policyId/history',
-        data: { policyScope: 'project' },
+        data: { policyScope: 'project', detail: true },
         loadComponent: () =>
           import('./feature/policy-history.page').then(
             module => module.PolicyHistoryPage,
@@ -145,7 +145,7 @@ export const POLICIES_ROUTES: Routes = [
       },
       {
         path: 'projects/:projectId/policies/new',
-        data: { policyScope: 'project' },
+        data: { policyScope: 'project', detail: true },
         loadComponent: () =>
           import('./feature/policy-create.page').then(
             module => module.PolicyCreatePage,

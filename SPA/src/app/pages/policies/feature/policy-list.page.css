@@ -419,3 +419,50 @@
   background: var(--accent);
   color: var(--backdrop);
 }
+
+.project-topics.surface-card {
+  --control: var(--backdrop);
+  --line: var(--divider);
+  --muted: var(--secondary);
+  --text-strong: var(--ink);
+  --navy: var(--ink);
+  gap: 18px;
+  padding: 20px;
+  border-radius: 12px;
+  align-items: start;
+}
+.project-topics .section-label { display: none; }
+.project-topics h2 { font-size: 17px; line-height: 1.4; }
+.project-topics .connection-management { min-width: 0; }
+.project-topics .topic-connection { flex-wrap: wrap; max-width: 100%; }
+.project-topics .topic-chip {
+  color: var(--accent);
+  background: var(--highlight);
+  border: 1px solid var(--divider);
+  border-radius: 7px;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+.project-topics .topic-chip > span { color: inherit; background: transparent; }
+.project-topics .topic-chip:hover { border-color: var(--accent); }
+.project-topics .topic-chip:hover > span { background: transparent; }
+.project-topics .topic-remove-button,
+.project-topics .topic-removal-confirmation button:not(.danger-action) {
+  background: transparent;
+  color: var(--secondary);
+  border-color: var(--divider);
+}
+.project-topics .topic-remove-button:hover, .project-topics .connection-error,
+.project-topics .topic-removal-confirmation { color: var(--danger); }
+.project-topics .repository-list code {
+  background: var(--backdrop);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.project-topics .connection-form :is(input,select) {
+  color: var(--ink);
+  background: var(--backdrop);
+  border-color: var(--divider);
+}
+.project-topics .connection-form button { color: var(--backdrop); background: var(--accent); }

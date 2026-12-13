@@ -1,7 +1,7 @@
 @if (directory()) {
   <h1>Policies @if (count() !== null) { <span>{{ count() }}</span> }</h1>
 }
-<nav [class]="directory() ? 'tabs' : 'policy-tabs'"  role="tablist" aria-label="Policies">
+<nav class="tabs" role="tablist" aria-label="Policies">
   <a
     role="tab"
     id="general-policies-tab"

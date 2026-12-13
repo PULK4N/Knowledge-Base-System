@@ -180,3 +180,10 @@
     grid-column: 2;
   }
 }
+
+.policy-card.surface-card { grid-template-columns: 26px minmax(0, 1fr); gap: 14px; }
+.policy-card .policy-icon { width: 26px; height: 32px; color: var(--accent); background: transparent; }
+.policy-card .policy-icon svg { width: 24px; }
+.history-panel.surface-card { margin-top: 18px; }
+.history-panel .history-list { margin-top: 10px; }
+.history-heading h2 span { font-size: 14px; font-weight: 450; border-radius: 5px; }

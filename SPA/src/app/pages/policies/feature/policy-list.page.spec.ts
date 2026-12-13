@@ -126,7 +126,10 @@ describe('PolicyListPage project topics', () => {
 });
 
 describe('PolicyListPage policy rows', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it('links each policy to its history page and renders its description as Markdown', async () => {
+    vi.stubGlobal('mermaid', { initialize: vi.fn(), run: vi.fn() });
     await TestBed.configureTestingModule({
       imports: [PolicyListPage],
       providers: [
@@ -170,6 +173,11 @@ describe('PolicyListPage policy rows', () => {
       element.querySelector('.history-link')?.getAttribute('href'),
     ).toBe('/policies/topics/Angular/policies/policy-1/history');
 
+    const preview = element.querySelector<HTMLButtonElement>('button.preview')!;
+    expect(preview.getAttribute('aria-expanded')).toBe('false');
+    preview.click();
+    harness.detectChanges();
+    expect(preview.getAttribute('aria-expanded')).toBe('true');
     await vi.waitFor(() =>
       expect(element.querySelector('.policy-description strong')).not.toBeNull(),
     );

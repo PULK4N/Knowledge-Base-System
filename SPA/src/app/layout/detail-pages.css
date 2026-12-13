@@ -171,3 +171,9 @@
   padding: 4px 8px;
   overflow-wrap: anywhere;
 }
+
+:root .app-shell .page-content.detail app-policies-page > .tabs {
+  margin: 0 0 12px;
+  max-width: calc(100% - 96px);
+}
+:root .app-shell .page-content.detail .policy-card .policy-icon { background: transparent; }
