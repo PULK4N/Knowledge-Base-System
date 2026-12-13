@@ -87,7 +87,7 @@ type RequeueState =
     PaginationComponent,
   ],
   templateUrl: './outbox-administration.page.html',
-  styleUrl: './outbox-administration.page.css',
+  styleUrls: ['../admin-controls.css', './outbox-administration.page-layout.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OutboxAdministrationPage {
@@ -99,6 +99,7 @@ export class OutboxAdministrationPage {
 
   protected readonly sortOptions = OUTBOX_SORT_OPTIONS;
   protected readonly pageSizes = OUTBOX_PAGE_SIZES;
+  protected readonly filtersOpen = signal(false);
   protected readonly expandedPayloadId = signal<string | null>(null);
 
   private readonly request$ = this.route.queryParamMap.pipe(

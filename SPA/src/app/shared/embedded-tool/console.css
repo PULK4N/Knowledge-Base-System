@@ -1,0 +1,44 @@
+:host { display: block; }
+.embedded-tool {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: max(480px, calc(100dvh - 205px));
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: 0 10px 10px;
+}
+.tool-heading, .tool-actions, a, button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tool-heading { justify-content: space-between; padding: 12px 8px; }
+h2 { font-size: 19px; margin: 0; }
+button, a {
+  padding: 8px;
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  text-decoration: none;
+}
+a { color: var(--accent); }
+a::after { content: '↗'; }
+button:not(.icon-button)::before { content: '↻'; font-size: 19px; }
+button:hover, a:hover { background: var(--highlight); }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.sr-only, .tool-identity p { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+iframe { width: 100%; flex: 1; border: none; border-radius: 6px; background: white; }
+.embedded-tool.overlay, .embedded-tool:fullscreen {
+  position: fixed;
+  inset: 0;
+  height: 100%;
+  z-index: 60;
+  border-radius: 0;
+}

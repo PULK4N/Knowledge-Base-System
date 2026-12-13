@@ -1,19 +1,16 @@
-<section class="settings-panel surface-card">
-  <div class="panel-heading">
-    <div>
-      <h2>Users</h2>
-      <p>
-        Agents are accounts that Claude and Codex use to call the REST API and MCP. Each agent only gets
-        the permissions ticked here.
-      </p>
+@if (vm$ | async; as vm) {
+  <section class="settings-panel surface-card">
+    <div class="panel-heading">
+      <div>
+        <h2>Users</h2>
+        <p>Agent accounts @if (vm.load.status === 'success') { {{ vm.load.data.length }} }</p>
+      </div>
+      <div class="heading-actions">
+        <app-change-password-dialog />
+        <button type="button" class="primary-action" (click)="openCreate()">+ Create agent</button>
+      </div>
     </div>
-    <div class="heading-actions">
-      <app-change-password-dialog />
-      <button type="button" class="primary-action" (click)="openCreate()">Create agent</button>
-    </div>
-  </div>
 
-  @if (vm$ | async; as vm) {
     @if (vm.state.command.status === 'saved') {
       <p class="panel-result success" role="status">{{ vm.state.command.message }}</p>
     } @else if (vm.state.command.status === 'error' && vm.state.editor.mode === 'none') {
@@ -58,5 +55,5 @@
     @if (vm.sessionKey.status !== 'closed') {
       <app-session-key-dialog [state]="vm.sessionKey" (closed)="closeKeyDialog()" />
     }
-  }
-</section>
+  </section>
+}

@@ -13,6 +13,7 @@ import {
   startWith,
   switchMap,
 } from 'rxjs';
+import { TabScrollerComponent } from '../../../shared/tab-scroller/tab-scroller.component';
 import { LoadState, toUserMessage } from '../../../core/http/load-state';
 import { PolicyProjectDetails } from '../../policies/data-access/policy.models';
 import { PolicyService } from '../../policies/data-access/policy.service';
@@ -39,6 +40,7 @@ import { PROJECT_TABS, parseProjectTab } from './project-tabs';
     ProjectSandboxComponent,
     ProposalNotesComponent,
     RouterLink,
+    TabScrollerComponent,
   ],
   templateUrl: './project-details.page.html',
   styleUrls: ['./project-details.page.css', './projects-list.page.css'],

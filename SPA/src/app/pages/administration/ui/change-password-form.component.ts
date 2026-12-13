@@ -20,7 +20,7 @@ function validNewPassword(group: AbstractControl): ValidationErrors | null {
   selector: 'app-change-password-form',
   imports: [ReactiveFormsModule],
   templateUrl: './change-password-form.component.html',
-  styleUrl: './change-password-form.component.css',
+  styleUrls: ['./change-password-form.component.css', '../admin-controls.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChangePasswordFormComponent {

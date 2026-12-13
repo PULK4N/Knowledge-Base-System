@@ -1,13 +1,6 @@
-<header>
-  <p class="eyebrow">Operations</p>
-  <h1 class="page-heading">Administration</h1>
-  <p class="page-subtitle">
-    Manage projection processing, inspect queued outbox work, and open the
-    database and queue consoles
-  </p>
-</header>
+<h1>Administration</h1>
 
-<nav class="administration-tabs" role="tablist" aria-label="Administration">
+<nav class="tabs" role="tablist" aria-label="Administration">
   <a
     role="tab"
     id="users-tab"
@@ -15,7 +8,7 @@
     routerLink="users"
     routerLinkActive="active"
     #usersLink="routerLinkActive"
-    [routerLinkActiveOptions]="{ exact: true }"
+    [routerLinkActiveOptions]="tabMatch"
     [attr.aria-selected]="usersLink.isActive"
   >
     Users
@@ -27,7 +20,7 @@
     routerLink="code-reviewers"
     routerLinkActive="active"
     #reviewersLink="routerLinkActive"
-    [routerLinkActiveOptions]="{ exact: true }"
+    [routerLinkActiveOptions]="tabMatch"
     [attr.aria-selected]="reviewersLink.isActive"
   >
     Settings
@@ -39,7 +32,7 @@
     routerLink="projections"
     routerLinkActive="active"
     #projectionsLink="routerLinkActive"
-    [routerLinkActiveOptions]="{ exact: true }"
+    [routerLinkActiveOptions]="tabMatch"
     [attr.aria-selected]="projectionsLink.isActive"
   >
     Projections
@@ -51,7 +44,7 @@
     routerLink="outbox"
     routerLinkActive="active"
     #outboxLink="routerLinkActive"
-    [routerLinkActiveOptions]="{ exact: true }"
+    [routerLinkActiveOptions]="tabMatch"
     [attr.aria-selected]="outboxLink.isActive"
   >
     Outbox
@@ -63,7 +56,7 @@
     routerLink="database"
     routerLinkActive="active"
     #databaseLink="routerLinkActive"
-    [routerLinkActiveOptions]="{ exact: true }"
+    [routerLinkActiveOptions]="tabMatch"
     [attr.aria-selected]="databaseLink.isActive"
   >
     Database
@@ -75,7 +68,7 @@
     routerLink="queues"
     routerLinkActive="active"
     #queuesLink="routerLinkActive"
-    [routerLinkActiveOptions]="{ exact: true }"
+    [routerLinkActiveOptions]="tabMatch"
     [attr.aria-selected]="queuesLink.isActive"
   >
     Queues

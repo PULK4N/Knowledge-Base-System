@@ -115,7 +115,7 @@ describe('OutboxAdministrationPage', () => {
     });
 
     const sortSelect = element.querySelector(
-      '.list-controls select',
+      '.sorting select',
     ) as HTMLSelectElement;
     const stateSelect = Array.from(
       element.querySelectorAll('.list-filters select'),
@@ -168,6 +168,13 @@ describe('OutboxAdministrationPage', () => {
 
   it('publishes filter and sort changes as query parameters', () => {
     const element = fixture.nativeElement as HTMLElement;
+    const toggle = element.querySelector<HTMLButtonElement>('[aria-controls="outbox-filters"]')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(element.querySelector<HTMLElement>('#outbox-filters')!.hidden).toBe(false);
+
     const [completionFilter, stateFilter] = Array.from(
       element.querySelectorAll('.list-filters select'),
     ) as HTMLSelectElement[];
@@ -195,7 +202,7 @@ describe('OutboxAdministrationPage', () => {
     );
 
     const sortSelect = element.querySelector(
-      '.list-controls select',
+      '.sorting select',
     ) as HTMLSelectElement;
     sortSelect.value = 'RetryCount';
     sortSelect.dispatchEvent(new Event('change'));

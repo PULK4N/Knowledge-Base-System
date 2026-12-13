@@ -89,7 +89,7 @@ type RunState =
   selector: 'app-projection-runner-page',
   imports: [AsyncPipe, ReactiveFormsModule],
   templateUrl: './projection-runner.page.html',
-  styleUrl: './projection-runner.page.css',
+  styleUrls: ['../admin-controls.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectionRunnerPage {

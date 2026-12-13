@@ -1,0 +1,284 @@
+/* Shared across routed detail pages and the child components in their tabs. */
+.app-shell .page-content.detail {
+  --navy: var(--ink);
+  --text-strong: var(--ink);
+  --muted: var(--secondary);
+  --line: var(--divider);
+  --canvas: var(--backdrop);
+  --control: var(--backdrop);
+  --card: var(--panel);
+  --surface: var(--panel);
+  --surface-soft: var(--highlight);
+  --indigo: var(--accent);
+  --teal: var(--accent);
+  color: var(--ink);
+  font-size: 15px;
+
+  & > router-outlet + * { max-width: 1205px; margin-inline: auto; }
+  & .back-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    max-width: calc(100% - 96px);
+    margin-bottom: 14px;
+    font-size: 14px;
+    color: var(--secondary);
+    overflow-wrap: anywhere;
+  }
+  & .back-link:hover { color: var(--accent); }
+  & .page-heading { font-size: clamp(24px, 3vw, 30px); line-height: 1.25; overflow-wrap: anywhere; }
+  & .page-subtitle { font-size: 15px; margin-top: 6px; }
+  & header > p.eyebrow, & .section-label { display: none; }
+  & :is(.details-heading, .reference-heading, .section-heading, .plan-heading, .form-actions, .item-actions) {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  & :is(.details-heading, .reference-heading, .plan-heading) > div { min-width: 0; }
+  & :is(.surface-card, .request-message) {
+    min-width: 0;
+    padding: clamp(15px, 2vw, 24px);
+    border-radius: 12px;
+    border-color: var(--divider);
+    background: var(--panel);
+    box-shadow: none;
+  }
+  & .editor-card { margin-top: 22px; gap: 18px; }
+  & .editor-card > label { min-width: 0; font-size: 14px; }
+  & :is(input, textarea, select) {
+    accent-color: var(--accent);
+    min-width: 0;
+    max-width: 100%;
+    color: var(--ink);
+    border-color: var(--divider);
+  }
+  & :is(input:not([type=checkbox],[type=radio]), select, textarea) {
+    background: var(--backdrop);
+    border-radius: 7px;
+    padding: 9px 12px;
+    min-height: 40px;
+    font-size: 15px;
+  }
+  & textarea { line-height: 1.55; resize: vertical; }
+  & :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: none; }
+  & :is(.form-error, .scenario-error, .request-message.error) {
+    background: var(--danger-surface);
+    color: var(--danger);
+  }
+  & .danger-zone { background: transparent; border-color: color-mix(in srgb, var(--danger) 35%, var(--divider)); }
+  & :is(.history-list, .reference-list, .attachment-list) { gap: 0; }
+  & :is(.history-item, .reference-item, .attachment-item) {
+    min-height: 60px;
+    padding: 14px 4px;
+    border: 0;
+    border-bottom: 1px solid var(--divider);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+  }
+  & :is(.history-icon, .file-icon, .reference-icon, .entry-icon, .plan-document-icon) {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+    background: transparent;
+    color: var(--accent);
+  }
+  & .reference-item:hover { background: var(--highlight); }
+  & .markdown-document { overflow-wrap: anywhere; }
+  & .markdown-document :not(pre) > code { background: var(--highlight); color: var(--ink); }
+}
+
+/* Keep the same contrast in both themes, including nested form actions. */
+:root .app-shell .page-content.detail {
+  & :is(.primary-action, .primary-button, .add-link, .primary-link, .edit-link,
+        .section-actions .add-toggle, button[type=submit]:not(.danger-button,.danger-action)) {
+    padding: 9px 14px;
+    min-height: 38px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    color: var(--backdrop);
+    background: var(--accent);
+    font-size: 14px;
+    font-weight: 650;
+    text-decoration: none;
+  }
+  & :is(.primary-action, .primary-button, .edit-link, .add-link, .primary-link):hover { filter: brightness(.92); }
+  & :is(.secondary-button, .form-actions a, .form-actions button[type=button]:not(.primary-action,.danger-action), .row-button) {
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid var(--divider);
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 550;
+    padding: 8px 12px;
+  }
+  & :is(.secondary-button, .form-actions a, .row-button):hover { border-color: var(--accent); }
+  & :is(.danger-action.outline, .danger-button.outline, .danger-link, .row-button.danger, .remove-scenario) {
+    color: var(--danger);
+    background: transparent;
+    border-color: currentColor;
+  }
+  & button:disabled { opacity: .55; cursor: not-allowed; }
+  & :is(.tabs, .project-tabs, .feature-tabs, .plan-tabs) {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 0;
+    margin-block: 18px 0;
+    overflow-x: auto;
+    border: none;
+    border-radius: 0;
+    border-bottom: 1px solid var(--divider);
+    background: transparent;
+  }
+  & :is(.tabs, .project-tabs, .feature-tabs, .plan-tabs) > :is(a, .plan-tab) {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    min-height: 44px;
+    gap: 8px;
+    padding: 8px 13px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 450;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  & :is(.tabs, .project-tabs, .feature-tabs, .plan-tabs) > :is(a,.plan-tab):is(.active,:hover) {
+    color: var(--accent);
+    border-bottom-color: currentColor;
+  }
+  & :is(.tabs, .project-tabs, .feature-tabs, .plan-tabs) > :is(a,.plan-tab) span {
+    min-width: 20px;
+    height: 20px;
+    padding-inline: 5px;
+    border-radius: 5px;
+    background: var(--highlight) !important;
+    color: var(--secondary) !important;
+    font-size: 12px;
+  }
+}
+
+:root .app-shell .page-content.detail .skill-summary .tags span,
+:root .app-shell .page-content.detail .auto-load-status {
+  background: var(--highlight);
+  color: var(--secondary);
+  font-size: 13px;
+  padding: 4px 8px;
+  overflow-wrap: anywhere;
+}
+
+:root .app-shell .page-content.detail app-policies-page > .tabs {
+  margin: 0 0 12px;
+  max-width: calc(100% - 96px);
+}
+:root .app-shell .page-content.detail .policy-card .policy-icon { background: transparent; }
+
+:root .app-shell .page-content.detail {
+  & app-tab-scroller { margin-top: 18px; }
+  & app-tab-scroller > nav { margin-top: 0; }
+  & app-tab-scroller .scroll-arrow { color: var(--accent); background-color: var(--backdrop); }
+  & .project-topics .topic-chip { background: var(--highlight); border-color: var(--divider); }
+  & .project-topics .topic-chip > span { color: var(--accent) !important; background: transparent !important; }
+  & .project-topics .topic-remove-button { color: var(--danger); background: transparent; }
+  & .policy-panel .new-policy { color: var(--backdrop); }
+  & .policy-panel .preview { background: transparent; }
+  & .policy-panel .policy-icon { background: transparent; }
+  & .policy-panel .preview span { color: var(--secondary) !important; }
+  & .policy-panel .preview:hover strong { color: var(--accent) !important; }
+  & .directory-row { min-height: 72px; padding: 12px 4px; border-color: var(--divider); }
+  & .directory-row:hover { background: var(--highlight); }
+  & .entry-copy { gap: 10px; }
+  & .entry-text strong { font-size: 15px; }
+  & .entry-icon { background: transparent; font-size: 17px; }
+  & .list-heading { padding-block: 12px; font-size: 14px; border-color: var(--divider); }
+  & :is(.search-control, .search-box) {
+    min-height: 42px;
+    border: 1px solid var(--divider);
+    background: var(--backdrop);
+    border-radius: 7px;
+  }
+  & :is(.search-control, .search-box) input {
+    --control: transparent;
+    height: 40px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+  & :is(.search-control, .search-box):focus-within { outline: 2px solid var(--accent); }
+  & :is(.search-control, .search-box) input:focus { outline: none; }
+  & .list-controls select { min-height: 42px; height: 42px; }
+  & .list-controls :is(.select-control, .search-control) { min-width: 0; }
+}
+
+:root .app-shell .page-content.detail {
+  & :is(.section-heading, .branch-tree-heading, .spec-heading) > div > .eyebrow { display: none; }
+  & :is(.section-heading, .branch-tree-heading, .spec-heading) h2 { font-size: 19px; margin: 0; }
+  & :is(.section-heading, .branch-tree-heading, .spec-heading, .spec-actions, .editor-actions) { flex-wrap: wrap; }
+  & :is(.plan-controls, .editor-actions, .record-actions, .item-actions, .branch-actions, .plan-row-actions)
+      button:not(.primary-action,.primary-button,.danger-button,.danger-action,.danger-link,.danger-text,.danger,[type=submit]) {
+    background: transparent;
+    color: var(--ink);
+    border-color: var(--divider);
+    font-size: 14px;
+  }
+  & :is(.spec-section, .section-card, .plan-document, .plan-main) { min-width: 0; }
+  & :is(.spec-editor, .inline-editor, .record-editor, .selection-bar, .link-picker) {
+    background: var(--backdrop);
+    border-color: var(--divider);
+    border-radius: 8px;
+  }
+  & :is(.count-badge, .source-type, .label-chip, .detail-chip, .record-type, .link-chip, .state-badge) {
+    color: var(--ink) !important;
+    background: var(--highlight);
+    border-color: var(--divider);
+    border-radius: 5px;
+    font-size: 12px;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  & .state-Confirmed { color: var(--success) !important; background: var(--success-surface); }
+  & .state-Failed { color: var(--danger) !important; background: var(--danger-surface); }
+  & .state-Postponed { color: var(--amber) !important; }
+  & :is(.plan-document-icon,.review-note-toggle,.research-discovery-toggle,.html-plan-open) {
+    background: transparent;
+  }
+  & .html-plan-open > span { background: var(--panel); border-color: var(--divider); }
+  & .html-plan-open:is(:hover,:focus-visible) { box-shadow: inset 0 0 0 2px var(--accent); }
+  & .add-toggle[aria-expanded=true] {
+    color: var(--ink);
+    background: transparent;
+    border-color: var(--divider);
+  }
+}
+
+:root .app-shell .page-content.detail {
+  & :is(.no-projects a, .spec-actions .add-toggle:not([aria-expanded=true])) {
+    background: var(--accent);
+    color: var(--backdrop);
+    border-color: transparent;
+  }
+  & .plan-status.status-Completed { color: var(--success) !important; }
+  & .plan-status.status-InProgress { color: var(--accent) !important; }
+  & .plan-status.status-Delayed { color: var(--amber) !important; }
+  & .plan-status.status-Cancelled { color: var(--danger) !important; }
+  & .spec-group-title { text-transform: none; letter-spacing: normal; font-size: 15px; }
+  & .spec-item.scroll-target { box-shadow: 0 0 0 2px var(--accent); }
+  & .spec-item-meta { flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
+  & .spec-item-body { overflow-wrap: anywhere; }
+  & .spec-description, & .section-hint { color: var(--secondary) !important; }
+  & app-list-controls { container-type: inline-size; }
+}
+
+@container (max-width: 810px) {
+  .app-shell .page-content.detail .list-controls {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  }
+  .app-shell .page-content.detail .search-control { grid-column: 1 / -1; }
+  .app-shell .page-content.detail .select-control select { width: 100%; min-width: 0; }
+}

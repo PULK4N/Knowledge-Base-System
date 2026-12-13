@@ -10,6 +10,13 @@ import { HostActionWaitSettingsSection } from './host-action-wait-settings.secti
     <app-code-review-settings-page />
     <app-host-action-wait-settings-section />
   `,
+  styles: [`
+    :host {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+      gap: 20px;
+    }
+  `],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsPage {}

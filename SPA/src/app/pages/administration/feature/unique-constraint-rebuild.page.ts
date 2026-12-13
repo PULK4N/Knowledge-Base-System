@@ -43,7 +43,7 @@ interface UniqueConstraintRebuildVm {
   selector: 'app-unique-constraint-rebuild-page',
   imports: [AsyncPipe, ReactiveFormsModule],
   templateUrl: './unique-constraint-rebuild.page.html',
-  styleUrl: './unique-constraint-rebuild.page.css',
+  styleUrls: ['../admin-controls.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UniqueConstraintRebuildPage {

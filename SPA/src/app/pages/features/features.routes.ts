@@ -11,6 +11,7 @@ export const FEATURES_ROUTES: Routes = [
   },
   {
     path: 'new',
+    data: { detail: true },
     loadComponent: () =>
       import('./feature/feature-create.page').then(
         module => module.FeatureCreatePage,
@@ -18,6 +19,7 @@ export const FEATURES_ROUTES: Routes = [
   },
   {
     path: ':featureId/plans/:planId',
+    data: { detail: true },
     loadComponent: () =>
       import('./feature/feature-plan-details.page').then(
         module => module.FeaturePlanDetailsPage,
@@ -25,6 +27,7 @@ export const FEATURES_ROUTES: Routes = [
   },
   {
     path: ':featureId',
+    data: { detail: true },
     loadComponent: () =>
       import('./feature/feature-details.page').then(
         module => module.FeatureDetailsPage,

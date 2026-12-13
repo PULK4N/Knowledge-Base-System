@@ -95,3 +95,8 @@
   padding: 10px;
   color: var(--muted);
 }
+
+.skill-picker .results { background: var(--panel); border-color: var(--divider); }
+.results .result { background: transparent; color: var(--ink); }
+.results .result:is(:hover, .highlighted) { background: var(--highlight); }
+.result .result-icon { background: transparent; color: var(--accent); }

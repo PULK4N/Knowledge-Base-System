@@ -34,6 +34,7 @@ describe('Skill list route state', () => {
 
   it('lists the most recently updated skills first by default', () => {
     expect(parseSkillSearchRequest(convertToParamMap({}))).toMatchObject({
+      pageSize: 10,
       sortBy: 'UpdatedAt',
       sortDirection: 'Descending',
     });
@@ -66,7 +67,7 @@ describe('Skill list route state', () => {
     expect(
       skillSearchQueryParams({
         page: 2,
-        pageSize: 10,
+        pageSize: 5,
         search: 'projection',
         tag: 'event-sourcing',
         hasReferences: true,
@@ -76,7 +77,7 @@ describe('Skill list route state', () => {
       }),
     ).toEqual({
       page: 2,
-      pageSize: 10,
+      pageSize: 5,
       search: 'projection',
       tag: 'event-sourcing',
       hasReferences: 'true',

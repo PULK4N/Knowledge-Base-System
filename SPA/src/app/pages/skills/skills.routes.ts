@@ -11,6 +11,7 @@ export const SKILLS_ROUTES: Routes = [
   },
   {
     path: 'new',
+    data: { detail: true },
     loadComponent: () =>
       import('./feature/skill-create.page').then(
         module => module.SkillCreatePage,
@@ -18,6 +19,7 @@ export const SKILLS_ROUTES: Routes = [
   },
   {
     path: ':skillId/references/new',
+    data: { detail: true },
     loadComponent: () =>
       import('./feature/skill-reference-create.page').then(
         module => module.SkillReferenceCreatePage,
@@ -25,6 +27,7 @@ export const SKILLS_ROUTES: Routes = [
   },
   {
     path: ':skillId/attachments/new',
+    data: { detail: true },
     loadComponent: () =>
       import('./feature/skill-attachments-add.page').then(
         module => module.SkillAttachmentsAddPage,
@@ -32,6 +35,7 @@ export const SKILLS_ROUTES: Routes = [
   },
   {
     path: ':skillId/edit',
+    data: { detail: true },
     loadComponent: () =>
       import('./feature/skill-edit.page').then(
         module => module.SkillEditPage,
@@ -39,6 +43,7 @@ export const SKILLS_ROUTES: Routes = [
   },
   {
     path: ':skillId/references/edit',
+    data: { detail: true },
     loadComponent: () =>
       import('./feature/skill-reference-edit.page').then(
         module => module.SkillReferenceEditPage,
@@ -46,6 +51,7 @@ export const SKILLS_ROUTES: Routes = [
   },
   {
     path: ':skillId/references',
+    data: { detail: true },
     loadComponent: () =>
       import('./feature/skill-reference.page').then(
         module => module.SkillReferencePage,
@@ -53,6 +59,7 @@ export const SKILLS_ROUTES: Routes = [
   },
   {
     path: ':skillId',
+    data: { detail: true },
     loadComponent: () =>
       import('./feature/skill-details.page').then(
         module => module.SkillDetailsPage,

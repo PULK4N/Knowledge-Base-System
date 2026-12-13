@@ -444,3 +444,29 @@ button:disabled {
   gap: 8px;
   margin-top: 12px;
 }
+
+.project-card-section.surface-card, .implicit-skills.surface-card { margin-top: 20px; }
+.project-card-section .item-list { gap: 0; }
+.item-list .item {
+  padding: 15px 2px;
+  border: 0;
+  border-top: 1px solid var(--divider);
+  border-radius: 0;
+}
+.project-card-section .badge, .project-card-section .section-hint code {
+  background: var(--highlight);
+  color: var(--ink);
+}
+.project-card-section .data-table :is(th,td) { border-color: var(--divider); }
+.project-card-section .data-table th { text-transform: none; font-size: 14px; }
+.project-card-section .stacked-form, form.stacked-form { gap: 16px; }
+.stacked-form label, .toolbar-field, .inline-form label { color: var(--ink); font-size: 14px; gap: 6px; }
+.toolbar.add-panel {
+  padding: 14px;
+  background: var(--backdrop);
+  border-radius: 8px;
+  border: 1px solid var(--divider);
+}
+.toolbar.add-panel :is(select, input[type=text], .primary-button) { min-height: 40px; height: auto; font-size: 14px; }
+.item .note-toggle { background: transparent; color: var(--ink); }
+.note-toggle:hover .note-chevron { color: var(--accent); }

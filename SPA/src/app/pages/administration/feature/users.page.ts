@@ -39,7 +39,7 @@ interface SaveRequest {
     SessionKeyDialogComponent,
   ],
   templateUrl: './users.page.html',
-  styleUrl: './users.page.css',
+  styleUrls: ['../admin-controls.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UsersPage {

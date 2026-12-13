@@ -1,66 +1,64 @@
 @if (vm$ | async; as vm) {
   <section class="outbox-panel surface-card">
-    <div class="panel-heading">
-      <div>
-        <h2>Outbox payloads</h2>
-        <p>
-          Requeue resets delivery state to New and the retry count to zero.
-          Select a payload row to inspect its JSON.
-        </p>
-      </div>
-      <div class="heading-actions">
-        @if (vm.payloads.status === 'success') {
-          <span class="payload-count">
-            {{ vm.payloads.data.totalCount }}
-            {{ vm.payloads.data.totalCount === 1 ? 'payload' : 'payloads' }}
-          </span>
-        }
-        <button
-          type="button"
-          class="requeue-all"
-          [disabled]="vm.requeueAll.status === 'requeuing'"
-          (click)="requeueAll()"
-        >
-          @if (vm.requeueAll.status === 'requeuing') {
-            Requeuing…
-          } @else {
-            Requeue all not completed
-          }
-        </button>
-        @if (vm.requeueAll.status === 'success') {
-          <span class="row-status success" role="status">
-            {{ vm.requeueAll.requeuedCount }}
-            {{ vm.requeueAll.requeuedCount === 1 ? 'payload' : 'payloads' }}
-            ready to retry
-          </span>
-        }
-        @if (vm.requeueAll.status === 'error') {
-          <span class="row-status error" role="alert">
-            {{ vm.requeueAll.message }}
-          </span>
-        }
-      </div>
-    </div>
-
     <div class="toolbar">
-      <app-list-controls
+      <h2>Outbox payloads
+        @if (vm.payloads.status === 'success') { <small>{{ vm.payloads.data.totalCount }}</small> }
+      </h2>
+      <app-list-controls class="compact"
         [search]="vm.request.search"
-        searchLabel="Search outbox payloads"
-        searchPlaceholder="Search events, state machines and errors"
-        [sortBy]="vm.request.sortBy"
-        [sortOptions]="sortOptions"
-        [sortDirection]="vm.request.sortDirection"
+        searchLabel="Search events, state machines and errors"
+        searchPlaceholder="Search payloads"
         (searchChanged)="search(vm.request, $event)"
-        (sortByChanged)="sort(vm.request, $event)"
-        (sortDirectionChanged)="changeDirection(vm.request, $event)"
       />
-
-      <app-list-filters
+      <button type="button" [attr.aria-expanded]="filtersOpen()" aria-controls="outbox-filters"
+        (click)="filtersOpen.set(!filtersOpen())">
+        Filters @if (vm.request.onlyIncomplete || vm.request.state || vm.request.aggregateId) { ● }
+      </button>
+      <button
+        type="button"
+        class="requeue-all"
+        [disabled]="vm.requeueAll.status === 'requeuing'"
+        (click)="requeueAll()"
+      >
+        @if (vm.requeueAll.status === 'requeuing') {
+          Requeuing…
+        } @else {
+          Requeue all incomplete
+        }
+      </button>
+      @if (vm.requeueAll.status === 'success') {
+        <span class="row-status success" role="status">
+          {{ vm.requeueAll.requeuedCount }}
+          {{ vm.requeueAll.requeuedCount === 1 ? 'payload' : 'payloads' }}
+          ready to retry
+        </span>
+      }
+      @if (vm.requeueAll.status === 'error') {
+        <span class="row-status error" role="alert">
+          {{ vm.requeueAll.message }}
+        </span>
+      }
+    </div>
+    <div id="outbox-filters" [hidden]="!filtersOpen()">
+      <app-list-filters class="compact"
         [filters]="filters(vm.request)"
         (textFilterChanged)="filter(vm.request, $event)"
         (selectFilterChanged)="filter(vm.request, $event)"
       />
+      <div class="sorting">
+        <label>Sort by
+          <select #field (change)="sort(vm.request, field.value)">
+            @for (option of sortOptions; track option.value) {
+              <option [value]="option.value" [selected]="option.value === vm.request.sortBy">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+        <button type="button" (click)="changeDirection(vm.request, vm.request.sortDirection === 'Ascending' ? 'Descending' : 'Ascending')">
+          {{ vm.request.sortDirection === 'Ascending' ? '↑ Ascending' : '↓ Descending' }}
+        </button>
+      </div>
     </div>
+    <p>Requeue resets delivery state to New and the retry count to zero.</p>
 
     @switch (vm.payloads.status) {
       @case ('loading') {
@@ -86,7 +84,7 @@
                 <th scope="col">State</th>
                 <th scope="col">Retries</th>
                 <th scope="col">Last error</th>
-                <th scope="col"><span class="visually-hidden">Actions</span></th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -110,13 +108,12 @@
                   <td>
                     <strong>{{ payload.eventName }}</strong>
                     <span>{{ payload.stateMachineId }}</span>
-                    <code title="Aggregate ID">{{ payload.aggregateId }}</code>
-                    <span>Order {{ payload.orderNumber }}</span>
                   </td>
                   <td>
                     <span
                       class="state-badge"
-                      [class.state-new]="payload.state === 'New'"
+                      [class.success]="payload.state === 'Sent'"
+                      [class.error]="payload.state === 'Error'"
                     >
                       {{ payload.state }}
                     </span>
@@ -165,6 +162,7 @@
                     [id]="'payload-json-' + payload.id"
                   >
                     <td colspan="6">
+                      <p>Aggregate <code>{{ payload.aggregateId }}</code> · Order {{ payload.orderNumber }}</p>
                       <div class="json-grid">
                         <section>
                           <h3>Execution info JSON</h3>
@@ -190,7 +188,7 @@
           </table>
         </div>
 
-        <app-pagination
+        <app-pagination class="compact" [class.short-list]="vm.payloads.data.totalPages <= 2"
           [page]="vm.payloads.data.page"
           [pageSize]="vm.payloads.data.pageSize"
           [pageSizes]="pageSizes"

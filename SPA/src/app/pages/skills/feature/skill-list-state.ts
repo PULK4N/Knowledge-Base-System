@@ -13,7 +13,7 @@ import {
   SkillSearchSortField,
 } from '../data-access/skill.models';
 
-export const SKILL_DEFAULT_PAGE_SIZE = 5;
+export const SKILL_DEFAULT_PAGE_SIZE = 10;
 export const SKILL_PAGE_SIZES = [5, 10, 25] as const;
 const MAXIMUM_OFFSET = 100_000;
 const MAXIMUM_FILTER_LENGTH = 500;

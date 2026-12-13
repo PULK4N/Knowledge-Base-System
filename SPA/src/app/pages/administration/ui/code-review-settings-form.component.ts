@@ -6,7 +6,7 @@ import { CodeReviewSettings } from '../data-access/code-review-settings.models';
   selector: 'app-code-review-settings-form',
   imports: [ReactiveFormsModule],
   templateUrl: './code-review-settings-form.component.html',
-  styleUrl: './code-review-settings-form.component.css',
+  styleUrls: ['../admin-controls.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CodeReviewSettingsFormComponent {

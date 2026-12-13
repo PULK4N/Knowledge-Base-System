@@ -675,3 +675,29 @@ button:disabled {
     flex-direction: column;
   }
 }
+
+.feature-overview.surface-card { gap: 18px; margin-top: 18px; }
+.feature-overview .overview-identity { padding: 0; }
+.feature-overview .feature-icon.large, .feature-overview .overview-field-label::before { display: none; }
+.feature-overview .overview-editor { border-color: var(--divider); padding: 18px 0 0; }
+.feature-overview .overview-field-label { font-size: 17px; }
+.tab-section .section-description { margin-top: 6px; font-size: 14px; line-height: 1.5; }
+.tab-section .tab-list-controls { margin-top: 16px; padding-top: 14px; }
+.tab-section :is(.research-discovery-list, .review-note-list, .tab-plan-list) {
+  gap: 0;
+  margin-top: 14px;
+}
+.tab-section :is(.research-discovery-item, .review-note-item, .tab-plan-row) {
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--divider);
+}
+.tab-section :is(.research-discovery-item, .review-note-item) > header {
+  padding: 14px 2px;
+  flex-wrap: wrap;
+  background: transparent;
+}
+.tab-section .tab-plan-row { padding-inline: 2px; }
+.tab-section .tab-plan-row:hover { background: var(--highlight); }
+.tab-section .record-actions { flex-wrap: wrap; }
+.tab-section .discovery-meta { min-width: 0; flex-wrap: wrap; overflow-wrap: anywhere; }

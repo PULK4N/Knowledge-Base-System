@@ -1,3 +1,4 @@
+import { TabScrollerComponent } from '../../../shared/tab-scroller/tab-scroller.component';
 import { AsyncPipe, DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -134,6 +135,7 @@ type MutationState =
     PlanReviewNotesComponent,
     PlanReviewersComponent,
     RouterLink,
+    TabScrollerComponent,
     SpecificationDefinitionsOfDoneComponent,
     SpecificationRequirementsComponent,
     SpecificationScriptsComponent,
