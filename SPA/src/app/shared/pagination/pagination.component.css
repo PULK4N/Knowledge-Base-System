@@ -143,3 +143,20 @@
 :host(.compact.short-list) button:is(:first-child, :last-child) {
   display: none;
 }
+
+:host(.compact) .pagination-summary {
+  flex: 1;
+  justify-content: space-between;
+}
+
+:host(.compact) .pagination-summary label {
+  color: var(--secondary);
+}
+
+:host(.compact) .pagination-summary select {
+  min-height: 34px;
+  padding: 0 8px;
+  background: var(--backdrop);
+  color: var(--ink);
+  border-color: var(--divider);
+}

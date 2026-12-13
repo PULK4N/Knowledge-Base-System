@@ -17,7 +17,11 @@ export const FEATURE_RECORD_TYPE_SUGGESTIONS: readonly string[] = [
   'research',
 ];
 
-export interface FeatureSummary {
+export interface FeatureSummary extends FeatureInfo {
+  readonly updatedAt: string;
+}
+
+export interface FeatureInfo {
   readonly id: string;
   readonly projectId: string;
   readonly name: string;
@@ -265,7 +269,7 @@ export interface FeatureMemoryHistoryEntry {
   readonly executorName: string;
 }
 
-export interface Feature extends FeatureSummary {
+export interface Feature extends FeatureInfo {
   readonly isDeleted: boolean;
   readonly records: readonly FeatureRecord[];
   readonly reviewNotes: readonly FeatureReviewNote[];
@@ -303,6 +307,7 @@ export type FeatureSearchSortField =
 export type FeatureSearchResult = PagedResult<FeatureSummary>;
 
 export interface FeatureSummaryDto {
+  readonly updatedAt: string;
   readonly featureId: string;
   readonly projectId: string;
   readonly name: string;

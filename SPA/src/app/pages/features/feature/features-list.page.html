@@ -1,40 +1,34 @@
-<header class="page-header">
-  <div>
-    <h1 class="page-heading">Features</h1>
-    <p class="page-subtitle">
-      Trace feature progress, decisions, and implementation plans
-    </p>
-  </div>
-  <a class="primary-link" routerLink="/features/new">Add feature</a>
-</header>
-
-<section class="features-panel surface-card">
-  @if (vm$ | async; as vm) {
+@if (vm$ | async; as vm) {
+  <h1>Features @if (vm.state.status === 'success') { <span>{{ vm.state.data.totalCount }}</span> }</h1>
+  <section class="panel" aria-label="Features">
     <div class="toolbar">
       <app-list-controls
+        class="compact with-filter"
         [search]="vm.request.search"
-        searchLabel="Search features"
-        searchPlaceholder="Search feature names and summaries"
+        searchLabel="Search feature names and summaries"
+        searchPlaceholder="Search features"
         [filter]="vm.request.projectId"
         filterLabel="Project"
         [filterOptions]="projectOptions(vm.projects, vm.request.projectId)"
         [filterDisabled]="vm.projects.status === 'loading'"
-        [sortBy]="vm.request.sortBy"
-        [sortOptions]="sortOptions"
-        [sortDirection]="vm.request.sortDirection"
         (searchChanged)="search(vm.request, $event)"
         (filterChanged)="filterByProject(vm.request, $event)"
-        (sortByChanged)="sort(vm.request, $event)"
-        (sortDirectionChanged)="changeDirection(vm.request, $event)"
       />
-
-      <div class="result-summary">
-        @if (vm.projects.status === 'error') {
-          <span class="filter-warning">Project filter unavailable</span>
-        }
-      </div>
+      <a class="create" routerLink="/features/new">+ New feature</a>
     </div>
-
+    @if (vm.projects.status === 'error') {
+      <p class="filter-warning">Project filter unavailable</p>
+    }
+    <div class="columns">
+      @for (column of columns; track column.value) {
+        @let active = vm.request.sortBy === column.value;
+        <button type="button" [class.active]="active"
+          [class.ascending]="vm.request.sortDirection === 'Ascending'"
+          [class.number]="column.value.endsWith('Count')"
+          [attr.aria-label]="column.label + (active ? ', sorted ' + vm.request.sortDirection : '')"
+          (click)="sort(vm.request, column.value)">{{ column.label }}</button>
+      }
+    </div>
     @switch (vm.state.status) {
       @case ('loading') {
         <div class="request-message">Loading features…</div>
@@ -50,15 +44,22 @@
       @case ('success') {
         <div class="directory-list" aria-label="Features">
           @for (feature of vm.state.data.items; track feature.id) {
-            <app-list-row
-              icon="◇"
-              [title]="feature.name"
-              [metadata]="
-                feature.planCount + (feature.planCount === 1 ? ' plan · ' : ' plans · ') +
-                feature.recordCount + (feature.recordCount === 1 ? ' record' : ' records')
-              "
-              [link]="['/features', feature.id]"
-            />
+            <a class="item" [routerLink]="['/features', feature.id]">
+              <span class="name">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2 7 12 2l10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>
+                </svg>
+                <span>
+                  <strong>{{ feature.name }}</strong>
+                  @if (!vm.request.projectId) {
+                    <small>{{ projectName(vm.projects, feature.projectId) }}</small>
+                  }
+                </span>
+              </span>
+              <span class="number" [attr.aria-label]="feature.planCount + ' plans'">{{ feature.planCount }}</span>
+              <span class="number" [attr.aria-label]="feature.recordCount + ' records'">{{ feature.recordCount }}</span>
+              <time [attr.datetime]="feature.updatedAt">{{ (feature.updatedAt | date:'d MMM y, HH:mm') || '—' }}</time>
+            </a>
           } @empty {
             <div class="empty-state">
               <strong>No features found</strong>
@@ -69,7 +70,7 @@
         </div>
 
         @if (vm.state.data.totalCount > 0) {
-          <app-pagination
+          <app-pagination class="compact" [class.short-list]="vm.state.data.totalPages <= 2"
             [page]="vm.state.data.page"
             [pageSize]="vm.state.data.pageSize"
             [pageSizes]="pageSizes"
@@ -84,5 +85,5 @@
         }
       }
     }
-  }
-</section>
+  </section>
+}

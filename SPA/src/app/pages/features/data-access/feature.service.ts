@@ -23,6 +23,7 @@ import {
   FeatureDto,
   FeatureSearchRequest,
   FeatureSearchResult,
+  FeatureInfo,
   FeatureSummary,
   FeatureSummaryDto,
   FeaturePlanContentRequest,
@@ -50,7 +51,7 @@ import {
 
 const FEATURE_ENTITY_TYPE = 'feature';
 
-function isFeature(entity: FeatureSummary | undefined): entity is Feature {
+function isFeature(entity: FeatureInfo | undefined): entity is Feature {
   return (
     !!entity &&
     'records' in entity &&
@@ -98,6 +99,7 @@ export class FeatureService {
           ...result,
           items: result.items.map(item => ({
             id: item.featureId,
+            updatedAt: item.updatedAt,
             projectId: item.projectId,
             name: item.name,
             summary: item.summary,
@@ -124,7 +126,7 @@ export class FeatureService {
   watch(id: string): Observable<Feature> {
     const refresh$ = this.refresh(id).pipe(ignoreElements());
     const cached$ = this.store
-      .entity$<FeatureSummary>(FEATURE_ENTITY_TYPE, id)
+      .entity$<FeatureInfo>(FEATURE_ENTITY_TYPE, id)
       .pipe(filter(isFeature));
 
     return merge(cached$, refresh$);

@@ -1,0 +1,5 @@
+.panel {
+  --columns: minmax(0, 1fr) 14% 15% 21% 14px;
+  --small-columns: 1fr 1fr 2fr;
+}
+app-list-controls { max-width: 740px; }

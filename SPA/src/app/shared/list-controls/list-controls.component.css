@@ -153,3 +153,36 @@
   height: 40px;
   color: var(--ink);
 }
+
+:host(.compact.with-filter) .list-controls {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-auto-flow: row;
+}
+
+:host(.compact.with-filter) .search-control {
+  grid-column: auto;
+}
+
+:host(.compact) .select-control {
+  min-width: 0;
+}
+
+:host(.compact) .select-control span {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+:host(.compact) .select-control select {
+  min-width: 0;
+  width: 100%;
+  min-height: 42px;
+  color: var(--ink);
+  background: var(--backdrop);
+  border-color: var(--divider);
+}
+
+@container (max-width: 560px) {
+  :host(.compact.with-filter) .list-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

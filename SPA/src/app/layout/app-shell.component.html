@@ -95,7 +95,7 @@
 
   </aside>
 
-  <main class="main-content" [class.home]="home.isActive" [class.projects-list]="projectsList()">
+  <main class="main-content" [class.home]="home.isActive" [class.directory]="directory()">
     <header class="top-bar">
       <div class="top-bar-content">
         @if (home.isActive) { <h1>Home</h1> }
@@ -145,7 +145,7 @@
       }
       </div>
     </header>
-    <div class="page-content" [class.workspace]="!home.isActive && !projectsList()">
+    <div class="page-content" [class.workspace]="!home.isActive && !directory()">
       <router-outlet />
     </div>
   </main>

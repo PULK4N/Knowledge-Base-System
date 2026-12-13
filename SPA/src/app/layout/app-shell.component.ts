@@ -44,12 +44,16 @@ export class AppShellComponent {
   private readonly themeToggleRequests = new Subject<void>();
   private readonly logoutRequests = new Subject<void>();
 
-  protected readonly projectsList = isActive('/projects', inject(Router), {
-    paths: 'exact',
-    queryParams: 'ignored',
-    matrixParams: 'ignored',
-    fragment: 'ignored',
-  });
+  private readonly router = inject(Router);
+  private readonly directoryRoutes = ['/projects', '/features'].map(path =>
+    isActive(path, this.router, {
+      paths: 'exact',
+      queryParams: 'ignored',
+      matrixParams: 'ignored',
+      fragment: 'ignored',
+    }),
+  );
+  protected readonly directory = computed(() => this.directoryRoutes.some(active => active()));
 
   protected readonly currentTheme = this.settings.theme;
   protected readonly themeToggleLabel = computed(() =>

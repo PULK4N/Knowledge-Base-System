@@ -268,26 +268,26 @@
 }
 
 /* Share the title row with the page so its count uses the active search result. */
-.projects-list {
+.directory {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   background: var(--backdrop);
 }
 
-.projects-list .top-bar,
-.projects-list .page-content {
+.directory .top-bar,
+.directory .page-content {
   grid-area: 1 / 1;
   padding-top: 26px;
 }
 
-.projects-list .top-bar {
+.directory .top-bar {
   position: static;
   align-self: start;
   background: transparent;
   pointer-events: none;
 }
 
-.projects-list .theme-toggle,
-.projects-list .theme-error {
+.directory .theme-toggle,
+.directory .theme-error {
   pointer-events: auto;
 }

@@ -201,6 +201,7 @@ describe('FeatureService', () => {
           status: feature.status,
           planCount: 1,
           recordCount: 1,
+          updatedAt: "2026-12-13T14:00:00Z",
         },
       ],
       page: 2,
@@ -213,6 +214,7 @@ describe('FeatureService', () => {
 
     const result = await resultPromise;
     expect(result.items[0].id).toBe(feature.id);
+    expect(result.items[0].updatedAt).toBe('2026-12-13T14:00:00Z');
     expect(result.totalCount).toBe(7);
   });
 

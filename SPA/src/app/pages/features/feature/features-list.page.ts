@@ -1,4 +1,4 @@
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -17,7 +17,7 @@ import {
   ListControlOption,
   ListControlsComponent,
 } from '../../../shared/list-controls/list-controls.component';
-import { ListRowComponent } from '../../../shared/list-row/list-row.component';
+import { nextDirection } from '../../../shared/list-state/column-sort';
 import { ListSortDirection } from '../../../shared/list-state/list-state';
 import { PaginationComponent } from '../../../shared/pagination/pagination.component';
 import { PolicyService } from '../../policies/data-access/policy.service';
@@ -35,10 +35,10 @@ import {
 } from './feature-list-state';
 
 const FEATURE_SORT_OPTIONS: readonly ListControlOption[] = [
+  { value: 'Name', label: 'Feature' },
+  { value: 'PlanCount', label: 'Plans' },
+  { value: 'RecordCount', label: 'Records' },
   { value: 'UpdatedAt', label: 'Last updated' },
-  { value: 'Name', label: 'Name' },
-  { value: 'PlanCount', label: 'Plan count' },
-  { value: 'RecordCount', label: 'Record count' },
 ];
 const ALL_PROJECTS_OPTION: ListControlOption = {
   value: '',
@@ -52,12 +52,12 @@ type ProjectFilterState = LoadState<readonly ListControlOption[]>;
   imports: [
     AsyncPipe,
     ListControlsComponent,
-    ListRowComponent,
+    DatePipe,
     PaginationComponent,
     RouterLink,
   ],
   templateUrl: './features-list.page.html',
-  styleUrls: ['./features-list.page.css', '../ui/feature-pages.css'],
+  styleUrls: ['../../../shared/list-state/directory.css', './feature-directory.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FeaturesListPage {
@@ -66,7 +66,7 @@ export class FeaturesListPage {
   private readonly features = inject(FeatureService);
   private readonly policies = inject(PolicyService);
 
-  protected readonly sortOptions = FEATURE_SORT_OPTIONS;
+  protected readonly columns = FEATURE_SORT_OPTIONS;
   protected readonly pageSizes = FEATURE_PAGE_SIZES;
 
   private readonly request$ = this.route.queryParamMap.pipe(
@@ -140,7 +140,14 @@ export class FeaturesListPage {
       ...request,
       page: 1,
       sortBy: sortBy as FeatureSearchSortField,
+      sortDirection: nextDirection(request, sortBy),
     });
+  }
+
+  protected projectName(state: ProjectFilterState, id: string): string {
+    return state.status === 'success'
+      ? state.data.find(project => project.value === id)?.label || id
+      : id;
   }
 
   protected changeDirection(
