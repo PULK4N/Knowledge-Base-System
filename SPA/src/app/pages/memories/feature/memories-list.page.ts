@@ -1,5 +1,5 @@
 import { AsyncPipe, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   Observable,
@@ -23,6 +23,7 @@ import {
   ListFilterChange,
   ListFiltersComponent,
 } from '../../../shared/list-filters/list-filters.component';
+import { nextDirection } from '../../../shared/list-state/column-sort';
 import { ListSortDirection } from '../../../shared/list-state/list-state';
 import { PaginationComponent } from '../../../shared/pagination/pagination.component';
 import {
@@ -75,7 +76,7 @@ interface MemoryListItem extends MemorySummary {
     RouterLink,
   ],
   templateUrl: './memories-list.page.html',
-  styleUrl: './memories-list.page.css',
+  styleUrls: ['../../../shared/list-state/directory.css', './memory-directory.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MemoriesListPage {
@@ -83,6 +84,7 @@ export class MemoriesListPage {
   private readonly router = inject(Router);
   private readonly memories = inject(MemoryService);
 
+  protected readonly filtersOpen = signal(false);
   protected readonly pageSizes = MEMORY_PAGE_SIZES;
 
   private readonly request$ = this.route.queryParamMap.pipe(
@@ -228,6 +230,7 @@ export class MemoriesListPage {
       ...request,
       page: 1,
       sortBy: sortBy as MemorySearchSortField,
+      sortDirection: nextDirection(request, sortBy),
     });
   }
 

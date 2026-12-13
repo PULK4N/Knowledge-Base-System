@@ -4,6 +4,7 @@ export const MEMORIES_ROUTES: Routes = [
   {
     path: '',
     pathMatch: 'full',
+    data: { directory: true },
     loadComponent: () =>
       import('./feature/memories-list.page').then(
         module => module.MemoriesListPage,
@@ -12,6 +13,7 @@ export const MEMORIES_ROUTES: Routes = [
   {
     path: 'tool-calls',
     pathMatch: 'full',
+    data: { directory: true },
     loadComponent: () =>
       import('./feature/memory-tool-calls.page').then(
         module => module.MemoryToolCallsPage,

@@ -1,0 +1,52 @@
+h1 { margin-bottom: 18px; }
+.panel {
+  --columns: minmax(0, 1fr) 18% 25% 14px;
+  --small-columns: 1fr 2fr;
+}
+.toolbar button, .sorting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.toolbar button:hover { background: var(--highlight); }
+.toolbar svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  fill: none;
+}
+.indicator { color: var(--accent); }
+#memory-filters { margin-bottom: 12px; }
+.tools {
+  --columns: minmax(0, 1fr) 26% 14px;
+  --small-columns: minmax(0, 1fr) 1fr;
+}
+.tools .toolbar { max-width: 850px; }
+.tool-call-row { cursor: pointer; list-style: none; }
+.tool-call-row::-webkit-details-marker { display: none; }
+.tool-icon { display: flex; }
+.tool-call-item[open] .item::after { transform: rotate(135deg); }
+.tool-call-details {
+  padding: 18px;
+  border-bottom: 1px solid var(--divider);
+  background: var(--backdrop);
+}
+.tool-call-details pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 350px;
+  overflow: auto;
+}
+.tool-call-metadata {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 14px;
+}
+.tool-call-metadata dt, .detail-label { color: var(--secondary); }
+.tool-call-metadata dd { margin: 4px 0; overflow-wrap: anywhere; }
+@container (max-width: 680px) {
+  .tools .columns > :first-child { grid-column: 1; }
+  .tools time { grid-column: 1 / -1; text-align: left; }
+  .columns > span { display: none; }
+}

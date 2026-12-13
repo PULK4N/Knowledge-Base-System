@@ -18,6 +18,7 @@ import {
   ListControlOption,
   ListControlsComponent,
 } from '../../../shared/list-controls/list-controls.component';
+import { nextDirection } from '../../../shared/list-state/column-sort';
 import { ListSortDirection } from '../../../shared/list-state/list-state';
 import { PaginationComponent } from '../../../shared/pagination/pagination.component';
 import {
@@ -50,7 +51,7 @@ const TOOL_CALL_SORT_OPTIONS: readonly ListControlOption[] = [
     RouterLink,
   ],
   templateUrl: './memory-tool-calls.page.html',
-  styleUrl: './memory-tool-calls.page.css',
+  styleUrls: ['../../../shared/list-state/directory.css', './memory-directory.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MemoryToolCallsPage {
@@ -114,6 +115,7 @@ export class MemoryToolCallsPage {
       ...request,
       page: 1,
       sortBy: sortBy as MemoryToolCallSearchSortField,
+      sortDirection: nextDirection(request, sortBy),
     });
   }
 

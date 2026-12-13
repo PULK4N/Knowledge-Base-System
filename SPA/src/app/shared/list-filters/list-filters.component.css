@@ -52,3 +52,16 @@
   cursor: wait;
   opacity: 0.6;
 }
+
+:host(.compact) .filter-control > span { color: var(--secondary); }
+
+:host(.compact) .filter-control :is(input, select) {
+  min-height: 40px;
+  border-color: var(--divider);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--backdrop);
+}
+:host(.compact) .filter-control :focus-visible {
+  outline: 2px solid var(--accent);
+}

@@ -5,9 +5,9 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   selector: 'app-memories-tabs',
   imports: [RouterLink, RouterLinkActive],
   templateUrl: './memories-tabs.component.html',
-  styleUrl: './memories-tabs.component.css',
+  styleUrl: '../../../shared/list-state/directory-tabs.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MemoriesTabsComponent {
-  protected readonly exactMatch = { exact: true };
+  protected readonly exactMatch = { paths: 'exact', queryParams: 'ignored' } as const;
 }

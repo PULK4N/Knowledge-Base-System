@@ -7,5 +7,5 @@ export function nextDirection(
   if (current.sortBy === field) {
     return current.sortDirection === 'Ascending' ? 'Descending' : 'Ascending';
   }
-  return field === 'Name' ? 'Ascending' : 'Descending';
+  return field === 'Name' || field === 'ToolName' ? 'Ascending' : 'Descending';
 }

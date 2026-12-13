@@ -186,3 +186,26 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+:host(.compact.dual) .list-controls {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+:host(.compact.dual) .search-control { grid-column: auto; }
+
+:host(.compact.dual) .select-control input {
+  min-height: 42px;
+  min-width: 0;
+  width: 100%;
+  border-radius: 6px;
+  border-color: var(--divider);
+  color: var(--ink);
+  background: var(--backdrop);
+}
+
+@container (max-width: 620px) {
+  :host(.compact.dual) .list-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
