@@ -47,7 +47,7 @@ interface ProjectionAdministrationVm {
   selector: 'app-projection-administration-page',
   imports: [AsyncPipe, ProjectionRunnerPage, UniqueConstraintRebuildPage],
   templateUrl: './projection-administration.page.html',
-  styleUrl: './projection-administration.page.css',
+  styleUrls: ['../admin-controls.css', './projection-administration.page-layout.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectionAdministrationPage {

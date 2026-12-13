@@ -1,0 +1,38 @@
+:host {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 450px), 1fr));
+  align-items: start;
+  gap: 18px;
+}
+.projection-list { margin-top: 20px; display: grid; gap: 10px; }
+.projection-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--divider);
+}
+.group-copy { flex: 1 1 200px; min-width: 0; }
+.group-action { max-width: 100%; }
+.group-action button { color: var(--accent); border-color: currentColor; }
+.group-action button::before { content: '▷ '; }
+.projection-names {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.maintenance {
+  grid-column: 1 / -1;
+  padding: 0 20px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--divider);
+}
+.maintenance summary { padding: 17px 0; font-size: 16px; }
+.maintenance[open] { padding-bottom: 20px; }
+.cache-panel p { margin: 0; }

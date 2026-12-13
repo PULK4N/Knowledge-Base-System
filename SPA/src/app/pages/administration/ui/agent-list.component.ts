@@ -4,7 +4,7 @@ import { Agent } from '../data-access/agents.models';
 @Component({
   selector: 'app-agent-list',
   templateUrl: './agent-list.component.html',
-  styleUrl: './agent-list.component.css',
+  styleUrls: ['../admin-controls.css', './agent-list.component-layout.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AgentListComponent {

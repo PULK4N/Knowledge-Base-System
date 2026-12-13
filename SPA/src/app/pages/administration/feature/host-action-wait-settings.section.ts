@@ -17,7 +17,7 @@ type SaveState =
   selector: 'app-host-action-wait-settings-section',
   imports: [AsyncPipe, HostActionWaitSettingsFormComponent],
   templateUrl: './host-action-wait-settings.section.html',
-  styleUrl: './code-review-settings.page.css',
+  styleUrls: ['../admin-controls.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HostActionWaitSettingsSection {

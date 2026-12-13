@@ -12,7 +12,7 @@ import { Agent, AgentDraft } from '../data-access/agents.models';
   selector: 'app-agent-form',
   imports: [ReactiveFormsModule],
   templateUrl: './agent-form.component.html',
-  styleUrl: './agent-form.component.css',
+  styleUrls: ['./agent-form.component.css', '../admin-controls.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AgentFormComponent {

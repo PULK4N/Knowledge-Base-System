@@ -9,7 +9,7 @@ import {
   selector: 'app-host-action-wait-settings-form',
   imports: [ReactiveFormsModule],
   templateUrl: './host-action-wait-settings-form.component.html',
-  styleUrl: './code-review-settings-form.component.css',
+  styleUrls: ['../admin-controls.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HostActionWaitSettingsFormComponent {

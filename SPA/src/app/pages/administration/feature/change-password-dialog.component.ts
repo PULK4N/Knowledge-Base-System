@@ -27,7 +27,7 @@ import {
   selector: 'app-change-password-dialog',
   imports: [AsyncPipe, ChangePasswordFormComponent],
   templateUrl: './change-password-dialog.component.html',
-  styleUrl: './change-password-dialog.component.css',
+  styleUrls: ['./change-password-dialog.component.css', '../admin-controls.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChangePasswordDialogComponent {

@@ -1,0 +1,107 @@
+:host {
+  display: block;
+  min-width: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.surface-card {
+  --card: var(--panel);
+  background: var(--panel);
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  padding: clamp(16px, 2vw, 26px);
+  box-shadow: none;
+}
+.settings-panel, .runner-panel, .settings-form, .settings-form fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 100%;
+}
+app-code-review-settings-form, app-host-action-wait-settings-form,
+.settings-form, .settings-form fieldset { display: flex; flex: 1; flex-direction: column; }
+.settings-form .form-actions { margin-top: auto; }
+.settings-form button { width: 100%; }
+h2, h3, p { margin: 0; }
+h2 { font-size: 21px; letter-spacing: -.02em; }
+h3 { font-size: 16px; }
+p, small, .form-actions span, .execution-mode, .group-count {
+  color: var(--secondary);
+  line-height: 1.5;
+  font-size: 14px;
+}
+.panel-heading p { margin-top: 5px; max-width: 65ch; }
+.panel-heading, .heading-actions, .form-actions, .rebuild-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.panel-heading { justify-content: space-between; }
+.editor { padding: 16px; border: 1px solid var(--divider); border-radius: 8px; }
+.editor h3 { margin-bottom: 12px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+form, .form-field, .panel-result, .run-result, .rebuild-result { display: grid; gap: 8px; min-width: 0; }
+form { gap: 18px; }
+label, legend, .form-field > span { font-weight: 550; font-size: 14px; }
+legend { padding: 0 0 8px; }
+input, select, textarea { accent-color: var(--accent); }
+input:not([type=radio],[type=checkbox]), select, textarea {
+  padding: 10px 12px;
+  min-height: 42px;
+  min-width: 0;
+  width: 100%;
+  background: var(--backdrop);
+  border: 1px solid var(--divider);
+  border-radius: 7px;
+  color: var(--ink);
+  font: inherit;
+}
+textarea { resize: vertical; }
+button, summary {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+}
+button {
+  background: transparent;
+  color: var(--ink);
+  padding: 8px 13px;
+  min-height: 38px;
+  border-radius: 7px;
+  border: 1px solid var(--divider);
+}
+button:is([type=submit], .primary-action), .rebuild-form button {
+  background: var(--accent);
+  color: var(--backdrop);
+  font-weight: 650;
+}
+button:enabled:hover, summary:hover { border-color: var(--accent); filter: brightness(.9); }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.success, .success p { color: var(--accent); }
+.error, .field-error, .danger, .danger-button, .error p { color: var(--danger); }
+.dialog { max-height: 90dvh; overflow: auto; }
+.scope-options { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); gap: 10px; }
+.scope-options label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid var(--divider);
+  padding: 12px;
+  border-radius: 8px;
+  color: var(--secondary);
+  cursor: pointer;
+  font-weight: 400;
+}
+.scope-options strong { display: block; color: var(--ink); margin-bottom: 4px; }
+.scope-options label:has(:checked) { border-color: var(--accent); background: var(--highlight); }
+.constraint-panel.surface-card { border: 0; padding: 0; display: grid; gap: 16px; }
+.rebuild-form { align-items: end; }
+.rebuild-form label { flex: 1 1 240px; }
+.permission-area, .administrator-option { color: var(--ink); background: var(--backdrop); border-color: var(--divider); }
+button.primary-action:hover:not(:disabled):not(.secondary-button) {
+  color: var(--backdrop);
+  background: var(--accent);
+}

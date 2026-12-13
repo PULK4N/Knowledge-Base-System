@@ -1,0 +1,34 @@
+.toolbar, .sorting {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.toolbar button { min-height: 42px; }
+app-list-controls { min-width: 0; flex: 1 1 260px; }
+.sorting { margin-top: 14px; align-items: end; }
+.sorting label { display: grid; gap: 6px; color: var(--secondary); font-size: 13px; }
+.sorting button { min-height: 42px; }
+.requeue-all, .row-action button { color: var(--accent); border-color: currentColor; }
+.table-scroll { overflow-x: auto; margin-top: 18px; }
+table { width: 100%; min-width: 780px; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+th, td { border-bottom: 1px solid var(--divider); text-align: left; padding: 14px 8px; }
+th { color: var(--secondary); font-weight: 550; }
+th:first-child { width: 22%; }
+th:nth-child(2) { width: 24%; }
+th:nth-child(3) { width: 100px; }
+th:nth-child(4) { width: 70px; }
+th:last-child { width: 115px; }
+.payload-row { cursor: pointer; }
+.payload-row:hover, .expanded { background: var(--highlight); }
+.payload-row td:first-child { padding-left: 26px; position: relative; }
+.payload-row td:first-child::before { content: '›'; position: absolute; left: 6px; font-size: 20px; }
+.expanded td:first-child::before { transform: rotate(90deg); }
+td span:not(.state-badge), .empty-state span { display: block; font-size: 13px; margin-top: 4px; }
+td strong + span { color: var(--secondary); }
+.state-badge { border: 1px solid currentColor; border-radius: 6px; padding: 3px 7px; font-size: 13px; }
+.json-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.json-grid section { min-width: 0; }
+pre { background: var(--backdrop); border: 1px solid var(--divider); border-radius: 8px; padding: 12px; overflow: auto; max-height: 360px; }
+.empty-state { text-align: center; }

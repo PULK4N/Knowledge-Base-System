@@ -7,7 +7,7 @@ type OpenSessionKeyState = Exclude<SessionKeyState, { readonly status: 'closed' 
 @Component({
   selector: 'app-session-key-dialog',
   templateUrl: './session-key-dialog.component.html',
-  styleUrl: './session-key-dialog.component.css',
+  styleUrls: ['./session-key-dialog.component.css', '../admin-controls.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SessionKeyDialogComponent {

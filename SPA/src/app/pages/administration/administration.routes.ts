@@ -10,11 +10,13 @@ export const ADMINISTRATION_ROUTES: Routes = [
     children: [
       {
         path: 'users',
+        data: { directory: true },
         loadComponent: () =>
           import('./feature/users.page').then(module => module.UsersPage),
       },
       {
         path: 'code-reviewers',
+        data: { directory: true },
         loadComponent: () =>
           import('./feature/settings.page').then(
             module => module.SettingsPage,
@@ -27,6 +29,7 @@ export const ADMINISTRATION_ROUTES: Routes = [
       },
       {
         path: 'projections',
+        data: { directory: true },
         loadComponent: () =>
           import('./feature/projection-administration.page').then(
             module => module.ProjectionAdministrationPage,
@@ -34,6 +37,7 @@ export const ADMINISTRATION_ROUTES: Routes = [
       },
       {
         path: 'outbox',
+        data: { directory: true },
         loadComponent: () =>
           import('./feature/outbox-administration.page').then(
             module => module.OutboxAdministrationPage,
@@ -41,6 +45,7 @@ export const ADMINISTRATION_ROUTES: Routes = [
       },
       {
         path: 'database',
+        data: { directory: true },
         loadComponent: () =>
           import('./feature/database-administration.page').then(
             module => module.DatabaseAdministrationPage,
@@ -48,6 +53,7 @@ export const ADMINISTRATION_ROUTES: Routes = [
       },
       {
         path: 'queues',
+        data: { directory: true },
         loadComponent: () =>
           import('./feature/queue-administration.page').then(
             module => module.QueueAdministrationPage,

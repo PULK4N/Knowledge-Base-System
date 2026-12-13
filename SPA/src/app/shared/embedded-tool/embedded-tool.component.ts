@@ -21,7 +21,7 @@ import { fromEvent, map } from 'rxjs';
 @Component({
   selector: 'app-embedded-tool',
   templateUrl: './embedded-tool.component.html',
-  styleUrl: './embedded-tool.component.css',
+  styleUrl: './console.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'leaveOverlay()',
