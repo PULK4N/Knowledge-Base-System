@@ -1,0 +1,78 @@
+@if (prompt$ | async; as prompt) {
+  @for (message of prompt.messages; track message.id) {
+    <article class="chat-message" [class]="'role-' + message.role">
+      <div class="message-heading">
+        <span class="role-badge">{{ roleLabel(message.role) }}</span>
+        <span class="hook-name">{{ message.hookEventName }}</span>
+        <time [attr.datetime]="prompt.promptStartTimestamp">
+          {{ prompt.promptStartTimestamp | date: 'medium' }}
+        </time>
+      </div>
+
+      @if (message.text) {
+        <app-markdown-content
+          class="readme-document"
+          [blocks]="emptyBlocks"
+          [markdown]="message.text"
+          emptyMessage="This message has no content."
+        />
+      } @else {
+        <p class="no-message">
+          This hook carries no prompt or assistant message.
+        </p>
+      }
+
+      <details class="message-payload" (toggle)="payloadToggled(message.hookIndex, $event)">
+        <summary>Raw payload</summary>
+        @if (payloads$ | async; as payloads) {
+          @switch (payloads.status) {
+            @case ('success') {
+              <pre><code>{{ payloads.data.get(message.hookIndex) }}</code></pre>
+            }
+            @case ('error') {
+              <p class="section-error">{{ payloads.message }}</p>
+            }
+          }
+        } @else {
+          <p class="no-message">Loading payload…</p>
+        }
+      </details>
+
+      @if (prompt.toolCallCount && message.hookIndex === toolOwnerHookIndex(prompt.messages)) {
+        <details class="message-tool-calls" (toggle)="toolsToggled($event)">
+          <summary>
+            Tool executions ({{ prompt.toolCallCount }})
+          </summary>
+          @if (toolCalls$ | async; as toolCalls) {
+            @switch (toolCalls.status) {
+              @case ('success') {
+                <ol class="tool-call-list">
+                  @for (toolCall of toolCalls.data; track toolCall.id) {
+                    <li class="tool-call">
+                      <details>
+                        <summary>
+                          <span class="tool-name">{{ toolCall.toolName }}</span>
+                          @if (toolCall.description) {
+                            <span class="tool-description">
+                              {{ toolCall.description }}
+                            </span>
+                          }
+                        </summary>
+                        <pre><code>{{ toolCall.payloadJson }}</code></pre>
+                      </details>
+                    </li>
+                  }
+                </ol>
+              }
+              @case ('error') {
+                <p class="section-error">{{ toolCalls.message }}</p>
+              }
+            }
+          } @else {
+            <p class="no-message">Loading tool executions…</p>
+          }
+        </details>
+      }
+    </article>
+  }
+}

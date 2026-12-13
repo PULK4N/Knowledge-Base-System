@@ -1,0 +1,150 @@
+:host {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.message-payload > summary,
+.message-tool-calls > summary {
+  color: #52617d;
+  font-size: 12px;
+  font-weight: 760;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.chat-message {
+  min-width: 0;
+  padding: 16px 19px;
+  border: 1px solid #e5e8ee;
+  border-radius: 12px;
+  background: white;
+}
+
+.chat-message.role-assistant {
+  margin-left: clamp(0px, 4vw, 72px);
+  background: #fbfbff;
+}
+
+.chat-message.role-hook {
+  border-style: dashed;
+  background: #fafbfd;
+}
+
+.message-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.role-badge {
+  color: var(--indigo);
+  font-size: 12px;
+  font-weight: 760;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.role-assistant .role-badge {
+  color: #2f7a5b;
+}
+
+.role-hook .role-badge {
+  color: #6b7590;
+}
+
+.hook-name {
+  color: #52617d;
+  font-size: 13px;
+}
+
+.message-heading time {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.chat-message .readme-document {
+  display: block;
+  min-width: 0;
+}
+
+.no-message {
+  margin: 0;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.message-payload {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #eceff5;
+}
+
+.message-tool-calls {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #eceff5;
+}
+
+.tool-call-list {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-call {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #eceff5;
+  border-radius: 9px;
+}
+
+.tool-call > details > summary {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.tool-name {
+  color: var(--navy);
+  font-weight: 760;
+}
+
+.tool-description {
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.tool-call pre,
+.message-payload pre {
+  overflow-x: auto;
+  margin: 12px 0 0;
+  padding: 14px 16px;
+  border-radius: 9px;
+  background: #f5f6fa;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.tool-call pre {
+  margin-top: 8px;
+}
+
+.section-error {
+  margin: 12px 0 0;
+  color: #8c2b3f;
+}
+
+@media (max-width: 720px) {
+  .chat-message.role-assistant {
+    margin-left: 0;
+  }
+}

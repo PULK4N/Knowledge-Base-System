@@ -6,8 +6,11 @@ import {
   catchError,
   distinctUntilChanged,
   filter,
+  finalize,
   map,
+  merge,
   of,
+  scan,
   shareReplay,
   startWith,
   switchMap,
@@ -17,73 +20,64 @@ import { SandboxTarget } from '../../projects/data-access/project-sandbox.models
 import { ProjectSandboxService } from '../../projects/data-access/project-sandbox.service';
 import { SandboxMessageFormComponent } from '../../projects/ui/sandbox-message-form.component';
 import { MarkdownContentComponent } from '../../skills/ui/markdown-content.component';
-import {
-  MemoryConversation,
-  MemoryConversationMessage,
-  MemoryMessageRole,
-  MemoryToolCall,
-} from '../data-access/memory.models';
+import { MemoryLiveService } from '../data-access/memory-live.service';
+import { MemoryLightConversation } from '../data-access/memory.models';
 import { MemoryService } from '../data-access/memory.service';
+import { MemoryPromptRowComponent } from './memory-prompt-row.component';
 import { memoryTitle } from './memory-title';
-import { conversationSandboxId } from './sandbox-conversation';
+import { PromptMap } from './prompt-map';
 
-const ROLE_LABELS: Readonly<Record<MemoryMessageRole, string>> = {
-  user: 'Prompt',
-  assistant: 'Assistant',
-  hook: 'Hook',
-};
-
-interface MemoryChatMessage extends MemoryConversationMessage {
-  readonly toolCalls: readonly MemoryToolCall[];
-}
-
-interface MemoryChatView {
-  readonly conversation: MemoryConversation;
+interface SessionHeader {
   readonly title: string;
-  readonly messages: readonly MemoryChatMessage[];
-  /** The sandbox the conversation ran in; the reply box sends only there. */
+  readonly summary: string;
+  readonly threadId: string;
+  /** The sandbox the session ran in; the reply box sends only there. */
   readonly sandboxId: string | null;
+  readonly messageCount: number;
+  readonly firstPromptTimestamp: string | null;
+  readonly lastPromptTimestamp: string | null;
 }
 
-// Groups the tool calls of a prompt under the message that started it, so a
-// reader sees what the agent executed for that prompt.
-function toChatMessages(
-  conversation: MemoryConversation,
-): MemoryChatMessage[] {
-  const toolCallsByPrompt = new Map<string, MemoryToolCall[]>();
+interface SessionView {
+  readonly memoryId: string;
+  readonly header: SessionHeader;
+  /** The same array until a prompt is added, so existing rows are not touched. */
+  readonly promptIds: readonly string[];
+  readonly prompts: PromptMap;
+}
 
-  for (const toolCall of conversation.toolCalls) {
-    const promptToolCalls = toolCallsByPrompt.get(toolCall.promptId);
+function toHeader(conversation: MemoryLightConversation): SessionHeader {
+  const prompts = conversation.prompts;
 
-    if (promptToolCalls) {
-      promptToolCalls.push(toolCall);
-    } else {
-      toolCallsByPrompt.set(toolCall.promptId, [toolCall]);
-    }
-  }
+  return {
+    title: memoryTitle(conversation),
+    summary: conversation.summary,
+    threadId: conversation.threadId,
+    sandboxId: conversation.sandboxId,
+    messageCount: prompts.reduce((count, prompt) => count + prompt.messages.length, 0),
+    firstPromptTimestamp: prompts[0]?.promptStartTimestamp ?? null,
+    lastPromptTimestamp: prompts.at(-1)?.promptStartTimestamp ?? null,
+  };
+}
 
-  const owners = new Map<string, MemoryConversationMessage>();
-
-  for (const message of conversation.messages) {
-    const owner = owners.get(message.promptId);
-
-    if (!owner || (owner.role !== 'user' && message.role === 'user')) {
-      owners.set(message.promptId, message);
-    }
-  }
-
-  return conversation.messages.map(message => ({
-    ...message,
-    toolCalls:
-      owners.get(message.promptId)?.id === message.id
-        ? (toolCallsByPrompt.get(message.promptId) ?? [])
-        : [],
-  }));
+/** A failed refetch keeps the session on screen; only a failed first load shows the error. */
+function keepLoaded(
+  previous: LoadState<MemoryLightConversation>,
+  next: LoadState<MemoryLightConversation>,
+): LoadState<MemoryLightConversation> {
+  return next.status === 'error' && previous.status === 'success' ? previous : next;
 }
 
 @Component({
   selector: 'app-memory-chat-page',
-  imports: [AsyncPipe, DatePipe, MarkdownContentComponent, RouterLink, SandboxMessageFormComponent],
+  imports: [
+    AsyncPipe,
+    DatePipe,
+    MarkdownContentComponent,
+    MemoryPromptRowComponent,
+    RouterLink,
+    SandboxMessageFormComponent,
+  ],
   templateUrl: './memory-chat.page.html',
   styleUrl: './memory-chat.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -91,35 +85,51 @@ function toChatMessages(
 export class MemoryChatPage {
   private readonly route = inject(ActivatedRoute);
   private readonly memories = inject(MemoryService);
+  private readonly live = inject(MemoryLiveService);
   private readonly sandboxes = inject(ProjectSandboxService);
 
   protected readonly emptyBlocks = [];
 
-  protected readonly state$: Observable<LoadState<MemoryChatView>> =
+  /**
+   * Fetches the light session on open and again on every live update. Each
+   * fetch is merged into the prompt map, which emits only to changed prompts.
+   */
+  protected readonly state$: Observable<LoadState<SessionView>> =
     this.route.paramMap.pipe(
       map(params => params.get('memoryId')),
       filter((memoryId): memoryId is string => memoryId !== null),
       distinctUntilChanged(),
-      switchMap(memoryId =>
-        this.memories.getConversation(memoryId).pipe(
-          map(conversation => ({
-            status: 'success',
-            data: {
-              conversation,
-              title: memoryTitle(conversation),
-              messages: toChatMessages(conversation),
-              sandboxId: conversationSandboxId(conversation),
-            },
-          }) as const),
-          startWith({ status: 'loading' } as const),
-          catchError(error =>
-            of({
-              status: 'error',
-              message: toUserMessage(error),
-            } as const),
+      switchMap(memoryId => {
+        const prompts = new PromptMap();
+        const loading: LoadState<MemoryLightConversation> = { status: 'loading' };
+
+        return merge(of(undefined), this.live.updates$(memoryId)).pipe(
+          switchMap(() =>
+            this.memories.getLight(memoryId).pipe(
+              map(conversation => ({ status: 'success', data: conversation }) as const),
+              catchError(error =>
+                of({ status: 'error', message: toUserMessage(error) } as const),
+              ),
+            ),
           ),
-        ),
-      ),
+          scan(keepLoaded, loading),
+          startWith(loading),
+          map((state): LoadState<SessionView> =>
+            state.status === 'success'
+              ? {
+                  status: 'success',
+                  data: {
+                    memoryId,
+                    header: toHeader(state.data),
+                    promptIds: prompts.apply(state.data.prompts),
+                    prompts,
+                  },
+                }
+              : state,
+          ),
+          finalize(() => prompts.complete()),
+        );
+      }),
       shareReplay({ bufferSize: 1, refCount: true }),
     );
 
@@ -129,11 +139,11 @@ export class MemoryChatPage {
     .pipe(catchError(() => of([])));
 
   /**
-   * The sandbox the conversation ran in, as the only reply target: the reply can't go anywhere
-   * else. Empty when the conversation names no sandbox, or names one that no longer exists.
+   * The sandbox the session ran in, as the only reply target: the reply can't go anywhere
+   * else. Empty when the session names no sandbox, or names one that no longer exists.
    */
   protected readonly replyTargets$: Observable<readonly SandboxTarget[]> = this.state$.pipe(
-    map(state => (state.status === 'success' ? state.data.sandboxId : null)),
+    map(state => (state.status === 'success' ? state.data.header.sandboxId : null)),
     distinctUntilChanged(),
     switchMap(sandboxId =>
       sandboxId === null
@@ -144,8 +154,4 @@ export class MemoryChatPage {
     ),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
-
-  protected roleLabel(role: MemoryMessageRole): string {
-    return ROLE_LABELS[role];
-  }
 }

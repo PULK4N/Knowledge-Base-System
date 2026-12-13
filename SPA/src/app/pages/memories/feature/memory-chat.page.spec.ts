@@ -1,180 +1,242 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { provideKnowledgeMarkdown } from '../../../shared/markdown/markdown.providers';
-import { MemoryConversation } from '../data-access/memory.models';
 import { SandboxTarget } from '../../projects/data-access/project-sandbox.models';
 import { ProjectSandboxService } from '../../projects/data-access/project-sandbox.service';
+import { MemoryLiveService } from '../data-access/memory-live.service';
+import {
+  MemoryLightConversation,
+  MemoryLightPrompt,
+} from '../data-access/memory.models';
 import { MemoryService } from '../data-access/memory.service';
 import { MemoryChatPage } from './memory-chat.page';
 
-const conversation: MemoryConversation = {
-  memoryId: 'memory-1',
-  threadId: '33333333-3333-3333-3333-333333333333',
-  sessionTitle: 'Outbox refactor',
-  summary: 'The chat refactored the outbox.',
-  summaryTimestamp: '2026-08-22T12:00:00Z',
-  firstPromptTimestamp: '2026-08-22T10:00:00Z',
-  lastPromptTimestamp: '2026-08-22T11:00:00Z',
-  messages: [
-    {
-      id: 'prompt-1:0',
-      promptId: 'prompt-1',
-      hookIndex: 0,
-      timestamp: '2026-08-22T10:00:00Z',
-      hookEventName: 'UserPromptSubmit',
-      role: 'user',
-      message: 'Refactor the **outbox**',
-      payloadJson: '{\n  "session_id": "019f"\n}',
-    },
-    {
-      id: 'prompt-1:1',
-      promptId: 'prompt-1',
-      hookIndex: 1,
-      timestamp: '2026-08-22T10:00:00Z',
-      hookEventName: 'Stop',
-      role: 'assistant',
-      message: 'Refactored it.',
-      payloadJson: '{\n  "session_id": "019f"\n}',
-    },
-    {
-      id: 'prompt-2:0',
-      promptId: 'prompt-2',
-      hookIndex: 0,
-      timestamp: '2026-08-22T11:00:00Z',
-      hookEventName: 'SessionStart',
-      role: 'hook',
-      message: '',
-      payloadJson: '{\n  "source": "compact"\n}',
-    },
-  ],
-  toolCalls: [
-    {
-      id: 'prompt-1:0',
-      promptId: 'prompt-1',
-      toolCallIndex: 0,
-      timestamp: '2026-08-22T10:00:00Z',
-      toolName: 'Read',
-      toolUseId: 'toolu_01',
-      description: 'Read the entry point',
-      payloadJson: '{\n  "tool_input": {\n    "file_path": "Program.cs"\n  }\n}',
-    },
-    {
-      id: 'prompt-1:1',
-      promptId: 'prompt-1',
-      toolCallIndex: 1,
-      timestamp: '2026-08-22T10:00:00Z',
-      toolName: 'Edit',
-      toolUseId: 'toolu_02',
-      description: '',
-      payloadJson: '{\n  "tool_input": {\n    "file_path": "Program.cs"\n  }\n}',
-    },
-  ],
-};
+function prompt(
+  promptId: string,
+  toolCallCount: number,
+  messages: MemoryLightPrompt['messages'],
+): MemoryLightPrompt {
+  return {
+    promptId,
+    promptStartTimestamp: '2026-08-22T10:00:00Z',
+    model: 'claude-opus-5-5',
+    inputTokens: null,
+    cachedInputTokens: null,
+    cacheWriteInputTokens: null,
+    outputTokens: null,
+    reasoningOutputTokens: null,
+    messages,
+    toolCallCount,
+    hookRecordCount: messages.length,
+  };
+}
+
+const userMessage = (promptId: string, text: string) => ({
+  id: `${promptId}:0`,
+  hookIndex: 0,
+  hookEventName: 'UserPromptSubmit',
+  role: 'user' as const,
+  text,
+});
+
+const assistantMessage = (promptId: string, text: string) => ({
+  id: `${promptId}:1`,
+  hookIndex: 1,
+  hookEventName: 'Stop',
+  role: 'assistant' as const,
+  text,
+});
+
+function session(
+  prompts: readonly MemoryLightPrompt[],
+  sandboxId: string | null = null,
+): MemoryLightConversation {
+  return {
+    memoryId: 'memory-1',
+    threadId: '33333333-3333-3333-3333-333333333333',
+    sessionTitle: 'Outbox refactor',
+    summary: 'The chat refactored the outbox.',
+    sandboxId,
+    prompts,
+  };
+}
+
+const hookMessage = (promptId: string, hookIndex: number) => ({
+  id: `${promptId}:${hookIndex}`,
+  hookIndex,
+  hookEventName: 'SessionStart',
+  role: 'hook' as const,
+  text: '',
+});
+
+const firstPrompt = prompt('prompt-1', 2, [
+  userMessage('prompt-1', 'Refactor the **outbox**'),
+  assistantMessage('prompt-1', 'Refactored it.'),
+  hookMessage('prompt-1', 2),
+]);
 
 describe('MemoryChatPage', () => {
   let harness: RouterTestingHarness;
-  let memories: { getConversation: ReturnType<typeof vi.fn> };
+  let element: HTMLElement;
+  let updates: Subject<void>;
+  let memories: {
+    getLight: ReturnType<typeof vi.fn>;
+    getPromptToolCalls: ReturnType<typeof vi.fn>;
+    getPromptHooks: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
-    memories = { getConversation: vi.fn(() => of(conversation)) };
+    updates = new Subject<void>();
+    memories = {
+      getLight: vi.fn(() => of(session([firstPrompt]))),
+      getPromptToolCalls: vi.fn(() =>
+        of([
+          {
+            id: 'prompt-1:0',
+            toolCallIndex: 0,
+            toolName: 'Read',
+            toolUseId: 'toolu_01',
+            description: 'Read the entry point',
+            payloadJson: '{"file":"Program.cs"}',
+          },
+        ]),
+      ),
+      getPromptHooks: vi.fn(() =>
+        of([
+          { id: 'prompt-1:0', hookIndex: 0, hookEventName: 'UserPromptSubmit', payloadJson: '{"session_id":"019f"}' },
+          { id: 'prompt-1:1', hookIndex: 1, hookEventName: 'Stop', payloadJson: '{"last_assistant_message":"Refactored it."}' },
+        ]),
+      ),
+    };
 
     await TestBed.configureTestingModule({
       imports: [MemoryChatPage],
       providers: [
-        provideRouter([
-          { path: 'sessions/:memoryId', component: MemoryChatPage },
-        ]),
+        provideRouter([{ path: 'sessions/:memoryId', component: MemoryChatPage }]),
         ...provideKnowledgeMarkdown(),
         { provide: MemoryService, useValue: memories },
+        { provide: MemoryLiveService, useValue: { updates$: () => updates } },
         { provide: ProjectSandboxService, useValue: { listTargets: () => of([]) } },
       ],
     }).compileComponents();
 
     harness = await RouterTestingHarness.create('/sessions/memory-1');
+    element = harness.routeNativeElement as HTMLElement;
   });
 
-  it('renders prompts and assistant messages as a Markdown chat', () => {
-    const element = harness.routeNativeElement as HTMLElement;
+  const rows = () => Array.from(element.querySelectorAll('.chat-prompt'));
 
-    expect(memories.getConversation).toHaveBeenCalledWith('memory-1');
+  // ngx-markdown renders after a macrotask.
+  async function settle(): Promise<void> {
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    await new Promise(resolve => setTimeout(resolve));
+    harness.detectChanges();
+  }
+
+  function open(details: HTMLDetailsElement): void {
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    harness.detectChanges();
+  }
+
+  it('renders the prompts of the session as a Markdown chat', () => {
+    expect(memories.getLight).toHaveBeenCalledWith('memory-1');
+    expect(rows()).toHaveLength(1);
     const messages = Array.from(element.querySelectorAll('.chat-message'));
     expect(messages).toHaveLength(3);
     expect(messages[0].classList).toContain('role-user');
     expect(messages[1].classList).toContain('role-assistant');
-    expect(
-      messages[0].querySelector('.markdown-document strong')?.textContent,
-    ).toBe('outbox');
-    expect(messages[1].textContent).toContain('Refactored it.');
-    expect(element.querySelector('.page-heading')?.textContent).toBe(
-      'Outbox refactor',
-    );
+    expect(messages[0].querySelector('.markdown-document strong')?.textContent).toBe('outbox');
+    expect(element.querySelector('.page-heading')?.textContent).toBe('Outbox refactor');
     expect(element.textContent).not.toContain('33333333');
-  });
-
-  it('keeps the raw payload collapsed until it is expanded', () => {
-    const element = harness.routeNativeElement as HTMLElement;
-    const payload = element.querySelector(
-      '.chat-message .message-payload',
-    ) as HTMLDetailsElement;
-
-    expect(payload.open).toBe(false);
-    expect(payload.textContent).toContain('Raw payload');
-
-    payload.open = true;
-    harness.detectChanges();
-
-    expect(payload.querySelector('pre')?.textContent).toContain('session_id');
-  });
-
-  it('lists the tool executions of a prompt under its user message', () => {
-    const element = harness.routeNativeElement as HTMLElement;
-    const messages = Array.from(element.querySelectorAll('.chat-message'));
-    const toolCalls = messages[0].querySelector(
-      '.message-tool-calls',
-    ) as HTMLDetailsElement;
-
-    expect(toolCalls.open).toBe(false);
-    expect(toolCalls.textContent).toContain('Tool executions (2)');
-    expect(messages[1].querySelector('.message-tool-calls')).toBeNull();
-    expect(messages[2].querySelector('.message-tool-calls')).toBeNull();
-
-    toolCalls.open = true;
-    harness.detectChanges();
-
-    const names = Array.from(
-      toolCalls.querySelectorAll('.tool-call .tool-name'),
-    ).map(name => name.textContent?.trim());
-    expect(names).toEqual(['Read', 'Edit']);
-    const descriptions = Array.from(
-      toolCalls.querySelectorAll('.tool-call .tool-description'),
-    ).map(description => description.textContent?.trim());
-    expect(descriptions).toEqual(['Read the entry point']);
-    expect(toolCalls.textContent).not.toContain('toolu_01');
-
-    const firstToolCall = toolCalls.querySelector(
-      '.tool-call details',
-    ) as HTMLDetailsElement;
-    expect(firstToolCall.open).toBe(false);
-
-    firstToolCall.open = true;
-    harness.detectChanges();
-
-    expect(firstToolCall.querySelector('pre')?.textContent).toContain(
-      'Program.cs',
-    );
+    expect(element.textContent).not.toContain('claude-opus-5-5');
   });
 
   it('explains a hook that carries no conversation text', () => {
-    const element = harness.routeNativeElement as HTMLElement;
-    const hookMessage = element.querySelectorAll('.chat-message')[2];
+    const hook = element.querySelectorAll('.chat-message')[2];
 
-    expect(hookMessage.classList).toContain('role-hook');
-    expect(hookMessage.textContent).toContain(
-      'This hook carries no prompt or assistant message.',
+    expect(hook.classList).toContain('role-hook');
+    expect(hook.textContent).toContain('This hook carries no prompt or assistant message.');
+    expect(hook.textContent).toContain('SessionStart');
+  });
+
+  it('fetches again on a live update, adds new prompts and keeps unchanged rows', async () => {
+    const firstRow = rows()[0];
+    memories.getLight.mockReturnValue(
+      of(session([firstPrompt, prompt('prompt-2', 0, [userMessage('prompt-2', 'Next step')])])),
     );
-    expect(hookMessage.textContent).toContain('SessionStart');
+
+    updates.next();
+    await settle();
+
+    expect(memories.getLight).toHaveBeenCalledTimes(2);
+    expect(rows()).toHaveLength(2);
+    expect(rows()[0]).toBe(firstRow);
+    expect(rows()[1].textContent).toContain('Next step');
+  });
+
+  it('redraws a prompt only when its tool or hook record count changed', async () => {
+    memories.getLight.mockReturnValue(
+      of(session([{ ...firstPrompt, messages: [userMessage('prompt-1', 'Changed text')] }])),
+    );
+    updates.next();
+    await settle();
+
+    expect(rows()[0].textContent).toContain('Refactored it.');
+
+    memories.getLight.mockReturnValue(
+      of(session([{ ...firstPrompt, toolCallCount: 3, hookRecordCount: 3 }])),
+    );
+    updates.next();
+    await settle();
+
+    expect(rows()[0].textContent).toContain('Tool executions (3)');
+  });
+
+  it('lists tool executions under the user message and loads them when opened', async () => {
+    const messages = Array.from(element.querySelectorAll('.chat-message'));
+    const tools = messages[0].querySelector('.message-tool-calls') as HTMLDetailsElement;
+    expect(tools.textContent).toContain('Tool executions (2)');
+    expect(messages[1].querySelector('.message-tool-calls')).toBeNull();
+    expect(memories.getPromptToolCalls).not.toHaveBeenCalled();
+
+    open(tools);
+
+    expect(memories.getPromptToolCalls).toHaveBeenCalledWith('memory-1', 'prompt-1');
+    expect(tools.querySelector('.tool-name')?.textContent).toBe('Read');
+    expect(tools.querySelector('.tool-description')?.textContent?.trim()).toBe('Read the entry point');
+
+    memories.getLight.mockReturnValue(of(session([{ ...firstPrompt, toolCallCount: 3 }])));
+    updates.next();
+    await settle();
+
+    expect(memories.getPromptToolCalls).toHaveBeenCalledTimes(2);
+  });
+
+  it('loads the raw payload of each message once for the prompt', () => {
+    const payloads = Array.from(element.querySelectorAll('.message-payload')) as HTMLDetailsElement[];
+    expect(payloads[0].textContent).toContain('Raw payload');
+
+    open(payloads[0]);
+    open(payloads[1]);
+
+    expect(memories.getPromptHooks).toHaveBeenCalledTimes(1);
+    expect(memories.getPromptHooks).toHaveBeenCalledWith('memory-1', 'prompt-1');
+    expect(payloads[0].querySelector('pre')?.textContent).toContain('session_id');
+    expect(payloads[1].querySelector('pre')?.textContent).toContain('last_assistant_message');
+  });
+
+  it('keeps the session on screen when a refetch fails', async () => {
+    memories.getLight.mockReturnValue(throwError(() => new Error('offline')));
+
+    updates.next();
+    await settle();
+
+    expect(rows()).toHaveLength(1);
+    expect(element.textContent).not.toContain('could not be loaded');
   });
 });
 
@@ -185,19 +247,14 @@ describe('MemoryChatPage reply box', () => {
     sandbox: { id, agentId: `agent-${id}`, agentCli: 'Codex', repositoryPath },
   });
 
-  const sandboxConversation = (payloadJson: string): MemoryConversation => ({
-    ...conversation,
-    messages: [{ ...conversation.messages[0], payloadJson }],
-    toolCalls: [],
-  });
-
-  async function render(payloadJson: string): Promise<HTMLElement> {
+  async function render(sandboxId: string | null): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
       imports: [MemoryChatPage],
       providers: [
         provideRouter([{ path: 'sessions/:memoryId', component: MemoryChatPage }]),
         ...provideKnowledgeMarkdown(),
-        { provide: MemoryService, useValue: { getConversation: () => of(sandboxConversation(payloadJson)) } },
+        { provide: MemoryService, useValue: { getLight: () => of(session([firstPrompt], sandboxId)) } },
+        { provide: MemoryLiveService, useValue: { updates$: () => new Subject<void>() } },
         {
           provide: ProjectSandboxService,
           useValue: { listTargets: () => of([target('s1', '/repos/api'), target('s2', '/repos/spa')]) },
@@ -209,8 +266,8 @@ describe('MemoryChatPage reply box', () => {
     return harness.routeNativeElement as HTMLElement;
   }
 
-  it('sends replies only to the sandbox the conversation ran in', async () => {
-    const element = await render('{"cwd":"/workspace","kb_sandbox_id":"s2"}');
+  it('sends replies only to the sandbox the session ran in', async () => {
+    const element = await render('s2');
 
     const reply = element.querySelector('.chat-reply');
     expect(reply?.querySelector('.reply-sandbox')?.textContent).toContain('KB: /repos/spa');
@@ -219,10 +276,10 @@ describe('MemoryChatPage reply box', () => {
   });
 
   it.each([
-    ['names no sandbox', '{"cwd":"/workspace"}'],
-    ['names a sandbox that no longer exists', '{"cwd":"/workspace","kb_sandbox_id":"gone"}'],
-  ])('has no reply box when the conversation %s', async (_case, payloadJson) => {
-    const element = await render(payloadJson);
+    ['names no sandbox', null],
+    ['names a sandbox that no longer exists', 'gone'],
+  ])('has no reply box when the session %s', async (_case, sandboxId) => {
+    const element = await render(sandboxId);
 
     expect(element.querySelector('.chat-reply')).toBeNull();
   });

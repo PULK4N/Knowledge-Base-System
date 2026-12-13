@@ -21,18 +21,18 @@
       <section class="chat-panel surface-card">
         <div class="chat-heading">
           <div>
-            <h1 class="page-heading">{{ state.data.title }}</h1>
+            <h1 class="page-heading">{{ state.data.header.title }}</h1>
           </div>
           <dl class="chat-metadata">
             <div>
               <dt>Messages</dt>
-              <dd>{{ state.data.conversation.messages.length }}</dd>
+              <dd>{{ state.data.header.messageCount }}</dd>
             </div>
             <div>
               <dt>First prompt</dt>
               <dd>
-                @if (state.data.conversation.firstPromptTimestamp) {
-                  {{ state.data.conversation.firstPromptTimestamp | date: 'medium' }}
+                @if (state.data.header.firstPromptTimestamp) {
+                  {{ state.data.header.firstPromptTimestamp | date: 'medium' }}
                 } @else {
                   —
                 }
@@ -41,8 +41,8 @@
             <div>
               <dt>Last prompt</dt>
               <dd>
-                @if (state.data.conversation.lastPromptTimestamp) {
-                  {{ state.data.conversation.lastPromptTimestamp | date: 'medium' }}
+                @if (state.data.header.lastPromptTimestamp) {
+                  {{ state.data.header.lastPromptTimestamp | date: 'medium' }}
                 } @else {
                   —
                 }
@@ -51,72 +51,25 @@
           </dl>
         </div>
 
-        @if (state.data.conversation.summary) {
+        @if (state.data.header.summary) {
           <details class="chat-summary">
             <summary>Summary</summary>
             <app-markdown-content
               class="readme-document"
               [blocks]="emptyBlocks"
-              [markdown]="state.data.conversation.summary"
+              [markdown]="state.data.header.summary"
               emptyMessage="This session has no summary."
             />
           </details>
         }
 
         <ol class="chat-transcript" aria-label="Conversation">
-          @for (message of state.data.messages; track message.id) {
-            <li class="chat-message" [class]="'role-' + message.role">
-              <div class="message-heading">
-                <span class="role-badge">{{ roleLabel(message.role) }}</span>
-                <span class="hook-name">{{ message.hookEventName }}</span>
-                <time [attr.datetime]="message.timestamp">
-                  {{ message.timestamp | date: 'medium' }}
-                </time>
-              </div>
-
-              @if (message.message) {
-                <app-markdown-content
-                  class="readme-document"
-                  [blocks]="emptyBlocks"
-                  [markdown]="message.message"
-                  emptyMessage="This message has no content."
-                />
-              } @else {
-                <p class="no-message">
-                  This hook carries no prompt or assistant message.
-                </p>
-              }
-
-              <details class="message-payload">
-                <summary>Raw payload</summary>
-                <pre><code>{{ message.payloadJson }}</code></pre>
-              </details>
-
-              @if (message.toolCalls.length) {
-                <details class="message-tool-calls">
-                  <summary>
-                    Tool executions ({{ message.toolCalls.length }})
-                  </summary>
-                  <ol class="tool-call-list">
-                    @for (toolCall of message.toolCalls; track toolCall.id) {
-                      <li class="tool-call">
-                        <details>
-                          <summary>
-                            <span class="tool-name">{{ toolCall.toolName }}</span>
-                            @if (toolCall.description) {
-                              <span class="tool-description">
-                                {{ toolCall.description }}
-                              </span>
-                            }
-                          </summary>
-                          <pre><code>{{ toolCall.payloadJson }}</code></pre>
-                        </details>
-                      </li>
-                    }
-                  </ol>
-                </details>
-              }
-            </li>
+          @for (promptId of state.data.promptIds; track promptId) {
+            <li
+              appMemoryPromptRow
+              [memoryId]="state.data.memoryId"
+              [prompt]="state.data.prompts.prompt$(promptId)"
+            ></li>
           } @empty {
             <li class="empty-state">
               <strong>No messages were recorded</strong>
@@ -137,7 +90,7 @@
               </p>
               <app-sandbox-message-form
                 [targets]="targets"
-                [threadId]="state.data.conversation.threadId"
+                [threadId]="state.data.header.threadId"
                 hint="Continues this conversation in its sandbox"
               />
             </section>
