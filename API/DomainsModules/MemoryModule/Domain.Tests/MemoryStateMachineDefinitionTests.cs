@@ -91,6 +91,24 @@ public sealed class MemoryStateMachineDefinitionTests
             definition.Events.Values,
             eventDefinition => Assert.Empty(eventDefinition.Projections)
         );
+        Assert.Equal(
+            [
+                nameof(CodexPromptHookRecordedV1),
+                nameof(CodexToolCallRecordedV1),
+                nameof(ClaudePromptHookRecordedV1),
+                nameof(ClaudeToolCallRecordedV1)
+            ],
+            definition.Events
+                .Where(pair => pair.Value.Hooks.SetEquals(["MemoryUpdatedHook"]))
+                .Select(pair => pair.Key)
+        );
+        Assert.All(
+            definition.Events.Values,
+            eventDefinition => Assert.True(
+                eventDefinition.Hooks.Count == 0
+                    || eventDefinition.Hooks.SetEquals(["MemoryUpdatedHook"])
+            )
+        );
 
         var sessionMapDefinition = provider.Get(
             "memory-session-aggregate-map-state-machine"

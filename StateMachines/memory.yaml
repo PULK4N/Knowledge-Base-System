@@ -14,10 +14,18 @@ projections:
   - MemoryToolCallProjector
   - MemoryEntityRelationProjector
 events:
-  CodexPromptHookRecordedV1: {}
-  CodexToolCallRecordedV1: {}
-  ClaudePromptHookRecordedV1: {}
-  ClaudeToolCallRecordedV1: {}
+  CodexPromptHookRecordedV1:
+    hooks:
+      - MemoryUpdatedHook
+  CodexToolCallRecordedV1:
+    hooks:
+      - MemoryUpdatedHook
+  ClaudePromptHookRecordedV1:
+    hooks:
+      - MemoryUpdatedHook
+  ClaudeToolCallRecordedV1:
+    hooks:
+      - MemoryUpdatedHook
   CodexMemoryMigratedV1: {}
   ChatSummaryAddedV1: {}
   ChatSummaryAddedV2: {}

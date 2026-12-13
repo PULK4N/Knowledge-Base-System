@@ -29,7 +29,9 @@ using IdentityModule.Application.Executors;
 using IdentityModule.Application.SessionKeys;
 using IdentityModule.Application.Commands;
 using IdentityModule.Domain;
+using MemoryModule.API;
 using MemoryModule.API.Controllers;
+using MemoryModule.API.Hubs;
 using MemoryModule.Application.Commands;
 using MemoryModule.Domain;
 using MemoryModule.MCP;
@@ -154,6 +156,7 @@ builder.Services.RegisterActions(
 );
 builder.Services.RegisterSettingsModuleApplication();
 builder.Services.RegisterSandboxModuleApplication();
+builder.Services.RegisterMemoryModuleApi();
 builder.Services.AddSingleton<
     IPasswordHasher<AccountStateData>,
     PasswordHasher<AccountStateData>
@@ -213,6 +216,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapMcp("/mcp");
+app.MapHub<MemoryHub>(MemoryHub.Path);
 
 app.Run();
 
