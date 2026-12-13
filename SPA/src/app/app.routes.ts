@@ -15,7 +15,7 @@ export const routes: Routes = [
         path: '',
         pathMatch: 'full',
         loadComponent: () =>
-          import('./pages/home/home.page').then(module => module.HomePage),
+          import('./pages/home/dashboard.page').then(module => module.DashboardPage),
       },
       {
         path: 'skills',

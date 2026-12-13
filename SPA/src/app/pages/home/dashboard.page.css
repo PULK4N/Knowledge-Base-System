@@ -1,0 +1,146 @@
+:host {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  max-width: 1205px;
+  margin: 0 auto;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+section {
+  padding: 18px clamp(14px, 1.6vw, 24px);
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.projects {
+  grid-row: span 2;
+}
+
+header, label, .row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+header {
+  min-height: 36px;
+  margin-bottom: 14px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: -.025em;
+}
+
+span, p, svg, input::placeholder {
+  color: var(--secondary);
+}
+
+svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 1.65;
+}
+
+header svg {
+  width: 25px;
+  height: 25px;
+  color: var(--accent);
+}
+
+a {
+  text-decoration: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+header a {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.create {
+  display: inline-block;
+  padding: 16px 0 4px;
+}
+
+header a:hover, .create:hover {
+  text-decoration: underline;
+}
+
+label {
+  padding: 0 12px;
+  background: var(--backdrop);
+  border: 1px solid var(--divider);
+  border-radius: 6px;
+  margin-bottom: 12px;
+}
+
+input {
+  /* The wrapper paints the whole field, including the search icon. */
+  --control: transparent;
+  --text-strong: var(--ink);
+  --muted: var(--secondary);
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  background: transparent;
+  color: inherit;
+  border: none;
+  outline: none;
+}
+
+label:focus-within, a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.row {
+  min-height: 46px;
+  padding: 10px 8px;
+  margin: 0 -8px;
+  font-size: inherit;
+  font-weight: 400;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.row + .row {
+  border-top: 1px solid var(--divider);
+}
+
+.row::after {
+  content: '';
+  margin-left: auto;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: solid var(--secondary);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+
+.row:hover, .row:focus-visible {
+  background: var(--highlight);
+  border-radius: 6px;
+}
+
+.row:hover svg, .row:focus-visible svg {
+  color: var(--accent);
+}
+
+@media (max-width: 960px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

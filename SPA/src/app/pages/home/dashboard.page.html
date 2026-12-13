@@ -1,0 +1,75 @@
+<section class="projects" aria-labelledby="projects-title">
+  @let projects = projects$ | async;
+  <header>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h8l2 3h10v12H2z"/></svg>
+    <h2 id="projects-title">Projects</h2>
+    @if (projects?.status === 'success') { <span>{{ projects.data.totalCount }}</span> }
+    <a routerLink="/projects" aria-label="View all projects">View all →</a>
+  </header>
+  <label>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+    </svg>
+    <input #query type="search" placeholder="Find a project" aria-label="Find a project"
+           (input)="search.next(query.value)" />
+  </label>
+  @switch (projects?.status) {
+    @case ('success') {
+      @for (project of projects.data.items; track project.id) {
+        <a class="row" [routerLink]="['/projects', project.id]">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h8l2 3h10v12H2z"/></svg>
+          {{ project.name }}
+        </a>
+      } @empty { <p role="status">No projects found.</p> }
+    }
+    @case ('error') { <p role="alert">{{ projects.message }}</p> }
+    @default { <p role="status">Loading projects…</p> }
+  }
+  <a class="create" routerLink="/projects/new">+ New project</a>
+</section>
+
+<section aria-labelledby="skills-title">
+  @let skills = skills$ | async;
+  <header>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18"/></svg>
+    <h2 id="skills-title">Skills</h2>
+    @if (skills?.status === 'success') { <span>{{ skills.data.totalCount }}</span> }
+    <a routerLink="/skills" aria-label="View all skills">View all →</a>
+  </header>
+  @switch (skills?.status) {
+    @case ('success') {
+      @for (skill of skills.data.items; track skill.id) {
+        <a class="row" [routerLink]="['/skills', skill.id]">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18"/></svg>
+          {{ skill.name }}
+        </a>
+      } @empty { <p role="status">No skills found.</p> }
+    }
+    @case ('error') { <p role="alert">{{ skills.message }}</p> }
+    @default { <p role="status">Loading skills…</p> }
+  }
+</section>
+
+<section aria-labelledby="policies-title">
+  <header>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v7q0 6 8 10 8-4 8-10V5z"/></svg>
+    <h2 id="policies-title">Policies</h2>
+    <a routerLink="/policies" aria-label="View all policies">View all →</a>
+  </header>
+  <a class="row" routerLink="/policies/general">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3q-9 9 0 18 9-9 0-18"/></svg>
+    General
+  </a>
+  <a class="row" routerLink="/policies/projects">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h8l2 3h10v12H2z"/></svg>
+    Projects
+  </a>
+  <a class="row" routerLink="/policies/topics">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7 12 2l10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+    Topics
+  </a>
+  <a class="row" routerLink="/policies/agent-families">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2q0-4 7-4t7 4v2M16 4q7 4 0 8m3 4q3 1 3 5"/></svg>
+    Agent families
+  </a>
+</section>
