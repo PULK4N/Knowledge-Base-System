@@ -412,3 +412,17 @@ button:disabled {
     overflow-x: auto;
   }
 }
+
+.plan-layout {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 0;
+  gap: 18px;
+}
+.plan-tabs { position: static; scrollbar-width: none; }
+.plan-main { gap: 18px; }
+.heading-labels, .plan-controls { flex-wrap: wrap; }
+.plan-heading > div, .heading-labels span { min-width: 0; overflow-wrap: anywhere; }
+.plan-heading .page-heading { line-height: 1.25; }
+.plan-heading p { margin-top: 6px; color: var(--secondary); font-size: 14px; }
+.plan-main .eyebrow { font-size: 17px; text-transform: none; letter-spacing: normal; color: var(--ink); }
+.plan-main :is(.previous-plan-control,.merge-target) select { min-width: min(100%, 220px); }

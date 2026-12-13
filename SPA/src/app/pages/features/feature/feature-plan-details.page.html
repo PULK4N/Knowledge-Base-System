@@ -120,6 +120,29 @@
       <app-specification-warnings class="plan-warnings" [warnings]="plan.specification.warnings" />
 
       <div class="plan-layout">
+        <app-tab-scroller>
+          <nav #tabStrip role="tablist" class="plan-tabs" aria-label="Plan sections">
+            @for (tab of planTabs; track tab.value) {
+              <a
+                class="plan-tab" role="tab" [attr.aria-selected]="vm.location.tab === tab.value"
+                [routerLink]="[]"
+                [queryParams]="{ tab: tab.value }"
+                [class.active]="vm.location.tab === tab.value"
+                [attr.aria-current]="vm.location.tab === tab.value ? 'page' : null"
+              >
+                {{ tab.label }}
+                @switch (tab.value) {
+                  @case ('review-notes') {
+                    <span class="plan-tab-count">{{ plan.reviewNotes.length }}</span>
+                  }
+                  @case ('reviewers') {
+                    <span class="plan-tab-count">{{ plan.reviewers.length }}</span>
+                  }
+                }
+              </a>
+            }
+          </nav>
+        </app-tab-scroller>
         <div class="plan-main">
           @switch (vm.location.tab) {
             @case ('review-notes') {
@@ -304,28 +327,6 @@
             }
           }
         </div>
-
-        <nav class="plan-tabs" aria-label="Plan sections">
-          @for (tab of planTabs; track tab.value) {
-            <a
-              class="plan-tab"
-              [routerLink]="[]"
-              [queryParams]="{ tab: tab.value }"
-              [class.active]="vm.location.tab === tab.value"
-              [attr.aria-current]="vm.location.tab === tab.value ? 'page' : null"
-            >
-              {{ tab.label }}
-              @switch (tab.value) {
-                @case ('review-notes') {
-                  <span class="plan-tab-count">{{ plan.reviewNotes.length }}</span>
-                }
-                @case ('reviewers') {
-                  <span class="plan-tab-count">{{ plan.reviewers.length }}</span>
-                }
-              }
-            </a>
-          }
-        </nav>
       </div>
     }
   }

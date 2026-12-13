@@ -45,7 +45,13 @@ describe('HtmlPlanNewTabService', () => {
     TestBed.inject(HtmlPlanNewTabService).open(plan);
 
     const blob = createObjectURL.mock.calls[0][0] as Blob;
-    expect(await blob.text()).toBe(plan.content);
+    const content = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(blob);
+    });
+    expect(content).toBe(plan.content);
     expect(blob.type).toBe('text/html;charset=utf-8');
     expect(open).toHaveBeenCalledWith(
       'blob:plan-preview',

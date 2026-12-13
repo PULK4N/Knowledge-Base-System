@@ -214,3 +214,71 @@
   & .list-controls select { min-height: 42px; height: 42px; }
   & .list-controls :is(.select-control, .search-control) { min-width: 0; }
 }
+
+:root .app-shell .page-content.detail {
+  & :is(.section-heading, .branch-tree-heading, .spec-heading) > div > .eyebrow { display: none; }
+  & :is(.section-heading, .branch-tree-heading, .spec-heading) h2 { font-size: 19px; margin: 0; }
+  & :is(.section-heading, .branch-tree-heading, .spec-heading, .spec-actions, .editor-actions) { flex-wrap: wrap; }
+  & :is(.plan-controls, .editor-actions, .record-actions, .item-actions, .branch-actions, .plan-row-actions)
+      button:not(.primary-action,.primary-button,.danger-button,.danger-action,.danger-link,.danger-text,.danger,[type=submit]) {
+    background: transparent;
+    color: var(--ink);
+    border-color: var(--divider);
+    font-size: 14px;
+  }
+  & :is(.spec-section, .section-card, .plan-document, .plan-main) { min-width: 0; }
+  & :is(.spec-editor, .inline-editor, .record-editor, .selection-bar, .link-picker) {
+    background: var(--backdrop);
+    border-color: var(--divider);
+    border-radius: 8px;
+  }
+  & :is(.count-badge, .source-type, .label-chip, .detail-chip, .record-type, .link-chip, .state-badge) {
+    color: var(--ink) !important;
+    background: var(--highlight);
+    border-color: var(--divider);
+    border-radius: 5px;
+    font-size: 12px;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  & .state-Confirmed { color: var(--success) !important; background: var(--success-surface); }
+  & .state-Failed { color: var(--danger) !important; background: var(--danger-surface); }
+  & .state-Postponed { color: var(--amber) !important; }
+  & :is(.plan-document-icon,.review-note-toggle,.research-discovery-toggle,.html-plan-open) {
+    background: transparent;
+  }
+  & .html-plan-open > span { background: var(--panel); border-color: var(--divider); }
+  & .html-plan-open:is(:hover,:focus-visible) { box-shadow: inset 0 0 0 2px var(--accent); }
+  & .add-toggle[aria-expanded=true] {
+    color: var(--ink);
+    background: transparent;
+    border-color: var(--divider);
+  }
+}
+
+:root .app-shell .page-content.detail {
+  & :is(.no-projects a, .spec-actions .add-toggle:not([aria-expanded=true])) {
+    background: var(--accent);
+    color: var(--backdrop);
+    border-color: transparent;
+  }
+  & .plan-status.status-Completed { color: var(--success) !important; }
+  & .plan-status.status-InProgress { color: var(--accent) !important; }
+  & .plan-status.status-Delayed { color: var(--amber) !important; }
+  & .plan-status.status-Cancelled { color: var(--danger) !important; }
+  & .spec-group-title { text-transform: none; letter-spacing: normal; font-size: 15px; }
+  & .spec-item.scroll-target { box-shadow: 0 0 0 2px var(--accent); }
+  & .spec-item-meta { flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
+  & .spec-item-body { overflow-wrap: anywhere; }
+  & .spec-description, & .section-hint { color: var(--secondary) !important; }
+  & app-list-controls { container-type: inline-size; }
+}
+
+@container (max-width: 810px) {
+  .app-shell .page-content.detail .list-controls {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  }
+  .app-shell .page-content.detail .search-control { grid-column: 1 / -1; }
+  .app-shell .page-content.detail .select-control select { width: 100%; min-width: 0; }
+}
