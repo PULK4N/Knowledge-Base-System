@@ -282,3 +282,48 @@
   .app-shell .page-content.detail .search-control { grid-column: 1 / -1; }
   .app-shell .page-content.detail .select-control select { width: 100%; min-width: 0; }
 }
+
+/* Session messages include rendered Markdown and nested tool payloads.
+   Keep their surfaces scoped to the conversation, including live updates. */
+:root .app-shell .page-content.detail.workspace app-memory-chat-page {
+  & .chat-panel, & .chat-transcript {
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+  & .chat-summary, & .chat-reply {
+    background: var(--panel);
+    border: 1px solid var(--divider);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  & .chat-reply .section-label { display: block; }
+  & .chat-message.role-assistant { border-inline-start: 3px solid var(--accent); }
+  & .chat-message.role-hook { background: var(--backdrop); }
+  & :is(.message-payload, .message-tool-calls, .tool-call details) { background: transparent; }
+  & .role-assistant .role-badge, & summary:hover { color: var(--accent) !important; }
+  & :is(.hook-name, .role-hook .role-badge, .tool-description, .no-message, .reply-sandbox) {
+    color: var(--secondary) !important;
+  }
+  & .section-error { color: var(--danger) !important; }
+  & :is(pre, .code-block, .code-language) {
+    background: var(--backdrop);
+    border-color: var(--divider);
+    color: var(--ink);
+  }
+  & pre code { background: transparent; color: inherit; }
+  & .markdown-content {
+    color: var(--ink);
+    overflow-wrap: anywhere;
+    & :not(pre) > code, & .markdown-alert {
+      background: var(--highlight);
+      color: var(--ink);
+    }
+    & .markdown-alert:not(.markdown-alert-warning, .markdown-alert-caution) {
+      border-color: var(--accent);
+    }
+    & a, & li::marker { color: var(--accent); }
+    & .task-list-item input { accent-color: var(--accent); }
+    & .footnotes { color: var(--secondary); border-color: var(--divider); }
+  }
+}

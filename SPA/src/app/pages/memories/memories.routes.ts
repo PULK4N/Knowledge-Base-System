@@ -21,6 +21,7 @@ export const MEMORIES_ROUTES: Routes = [
   },
   {
     path: ':memoryId',
+    data: { detail: true },
     loadComponent: () =>
       import('./feature/memory-chat.page').then(
         module => module.MemoryChatPage,

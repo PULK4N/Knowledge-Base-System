@@ -6,29 +6,29 @@
 
 .message-payload > summary,
 .message-tool-calls > summary {
-  color: #52617d;
-  font-size: 12px;
-  font-weight: 760;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--secondary);
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 .chat-message {
   min-width: 0;
-  padding: 16px 19px;
-  border: 1px solid #e5e8ee;
+  overflow-wrap: anywhere;
+  padding: clamp(12px, 2vw, 19px);
+  border: 1px solid var(--divider);
   border-radius: 12px;
-  background: white;
+  background: var(--panel);
 }
 
 .chat-message.role-assistant {
   margin-left: clamp(0px, 4vw, 72px);
-  background: #fbfbff;
+  background: var(--panel);
 }
 
 .chat-message.role-hook {
   border-style: dashed;
-  background: #fafbfd;
+  background: var(--backdrop);
 }
 
 .message-heading {
@@ -40,23 +40,22 @@
 }
 
 .role-badge {
-  color: var(--indigo);
-  font-size: 12px;
-  font-weight: 760;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
 }
 
 .role-assistant .role-badge {
-  color: #2f7a5b;
+  color: var(--accent);
 }
 
 .role-hook .role-badge {
-  color: #6b7590;
+  color: var(--secondary);
 }
 
 .hook-name {
-  color: #52617d;
+  color: var(--secondary);
   font-size: 13px;
 }
 
@@ -80,13 +79,13 @@
 .message-payload {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #eceff5;
+  border-top: 1px solid var(--divider);
 }
 
 .message-tool-calls {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #eceff5;
+  border-top: 1px solid var(--divider);
 }
 
 .tool-call-list {
@@ -100,7 +99,7 @@
 .tool-call {
   min-width: 0;
   padding: 10px 12px;
-  border: 1px solid #eceff5;
+  border: 1px solid var(--divider);
   border-radius: 9px;
 }
 
@@ -113,8 +112,8 @@
 }
 
 .tool-name {
-  color: var(--navy);
-  font-weight: 760;
+  color: var(--ink);
+  font-weight: 650;
 }
 
 .tool-description {
@@ -125,11 +124,12 @@
 
 .tool-call pre,
 .message-payload pre {
-  overflow-x: auto;
+  overflow: auto;
+  max-height: 50vh;
   margin: 12px 0 0;
   padding: 14px 16px;
   border-radius: 9px;
-  background: #f5f6fa;
+  background: var(--backdrop);
   font-size: 13px;
   line-height: 1.55;
 }
@@ -140,10 +140,10 @@
 
 .section-error {
   margin: 12px 0 0;
-  color: #8c2b3f;
+  color: var(--danger);
 }
 
-@media (max-width: 720px) {
+@container (max-width: 720px) {
   .chat-message.role-assistant {
     margin-left: 0;
   }

@@ -13,6 +13,13 @@ import {
 import { MemoryService } from '../data-access/memory.service';
 import { MemoryChatPage } from './memory-chat.page';
 
+// The test runner does not load the Mermaid script from angular.json.
+beforeEach(() => {
+  vi.stubGlobal('mermaid', { initialize: vi.fn(), run: vi.fn() });
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
 function prompt(
   promptId: string,
   toolCallCount: number,

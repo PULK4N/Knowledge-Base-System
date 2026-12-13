@@ -1,6 +1,7 @@
 :host {
   display: block;
   max-width: 1205px;
+  container-type: inline-size;
   margin: 0 auto;
 }
 
@@ -9,7 +10,7 @@
 }
 
 .back-link {
-  color: var(--indigo);
+  color: var(--accent);
   font-weight: 680;
   text-decoration: none;
 }
@@ -19,13 +20,13 @@
 }
 
 .request-message {
-  margin-top: 24px;
+  margin-top: 0;
   padding: 26px 30px;
   color: var(--muted);
 }
 
 .request-message.error {
-  color: #8c2b3f;
+  color: var(--danger);
 }
 
 .request-message p {
@@ -33,7 +34,7 @@
 }
 
 .chat-panel {
-  margin-top: 24px;
+  margin-top: 0;
   padding: 30px 34px 34px;
 }
 
@@ -41,7 +42,7 @@
   display: flex;
   align-items: start;
   justify-content: space-between;
-  gap: 28px;
+  gap: 18px;
   padding-bottom: 22px;
   border-bottom: 1px solid var(--line);
 }
@@ -58,22 +59,20 @@
 .chat-metadata {
   display: grid;
   grid-auto-flow: column;
-  gap: 26px;
+  gap: 20px;
   margin: 0;
 }
 
 .chat-metadata dt {
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 760;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .chat-metadata dd {
   margin: 6px 0 0;
-  color: var(--navy);
-  white-space: nowrap;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .chat-summary {
@@ -81,46 +80,24 @@
   padding: 16px 18px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fbfbff;
+  background: var(--highlight);
 }
 
-
 .chat-summary > summary {
-  color: #52617d;
-  font-size: 12px;
-  font-weight: 760;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .chat-transcript {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   margin: 24px 0 0;
   padding: 0;
   list-style: none;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .empty-state {
   display: grid;
@@ -131,10 +108,32 @@
 }
 
 .empty-state strong {
-  color: var(--navy);
+  color: var(--ink);
 }
 
-@media (max-width: 720px) {
+.chat-heading > div {
+  min-width: 0;
+}
+
+.chat-metadata {
+  flex-shrink: 0;
+}
+
+.chat-summary[open] > summary {
+  margin-bottom: 14px;
+}
+
+.chat-summary > summary:hover {
+  color: var(--accent);
+}
+
+@container (max-width: 920px) {
+  .chat-heading {
+    flex-direction: column;
+  }
+}
+
+@container (max-width: 560px) {
   .chat-panel {
     padding: 24px 18px 26px;
   }
@@ -151,9 +150,10 @@
 }
 
 .chat-reply {
+  overflow-wrap: anywhere;
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid #e4e7ee;
+  border-top: 1px solid var(--divider);
 }
 
 .chat-reply .section-label {
