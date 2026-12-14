@@ -102,7 +102,7 @@ internal static class ProjectSandboxMcpFunctions
         Guid projectId,
         [Description("The action's name, which agents pass to host_action_request.")]
         string name,
-        [Description("What the action does; agents see it in their policies.")]
+        [Description("What the action does; the first line is its short description in host_action_list.")]
         string description,
         [Description("Lua source defining build(args, ctx).")]
         string luaScript,
@@ -140,7 +140,7 @@ internal static class ProjectSandboxMcpFunctions
         Guid actionId,
         [Description("The action's name, which agents pass to host_action_request.")]
         string name,
-        [Description("What the action does; agents see it in their policies.")]
+        [Description("What the action does; the first line is its short description in host_action_list.")]
         string description,
         [Description("Lua source defining build(args, ctx).")]
         string luaScript,

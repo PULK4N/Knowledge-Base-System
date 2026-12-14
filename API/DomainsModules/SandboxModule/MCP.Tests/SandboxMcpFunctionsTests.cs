@@ -7,16 +7,20 @@ namespace SandboxModule.MCP.Tests;
 
 public sealed class SandboxMcpFunctionsTests
 {
-    [Fact]
-    public void TheToolAsksOnlyForTheActionAndItsArguments()
+    [Theory]
+    [InlineData("host_action_list", new string[0], new string[0])]
+    [InlineData("host_action_get", new[] { "action" }, new[] { "action" })]
+    [InlineData("host_action_request", new[] { "action", "args" }, new[] { "action" })]
+    public void EachToolAsksOnlyForWhatTheAgentChooses(string name, string[] parameters, string[] requiredParameters)
     {
-        var function = Assert.Single(SandboxMcpFunctions.Create());
+        var function = Assert.Single(SandboxMcpFunctions.Create(), tool => tool.Name == name);
         var properties = function.JsonSchema.GetProperty("properties");
-        var required = function.JsonSchema.GetProperty("required").EnumerateArray().Select(value => value.GetString());
+        var required = function.JsonSchema.TryGetProperty("required", out var values)
+            ? values.EnumerateArray().Select(value => value.GetString()).ToList()
+            : [];
 
-        Assert.Equal("host_action_request", function.Name);
-        Assert.Equal(["action", "args"], properties.EnumerateObject().Select(property => property.Name));
-        Assert.Equal(["action"], required);
+        Assert.Equal(parameters, properties.EnumerateObject().Select(property => property.Name));
+        Assert.Equal(requiredParameters, required);
         Assert.Equal(function.JsonSchema, McpServerTool.Create(function).ProtocolTool.InputSchema);
     }
 

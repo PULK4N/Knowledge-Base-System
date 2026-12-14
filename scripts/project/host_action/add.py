@@ -44,7 +44,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("project_id", type=kb_mcp.uuid_argument, help="ID of the project")
     parser.add_argument("name", help="the action's name, which agents pass to host_action_request")
-    parser.add_argument("--description", help="what the action does; agents see it in their policies")
+    parser.add_argument("--description", help="what the action does; the first line is its short description in host_action_list")
     parser.add_argument("--lua", type=Path, help="UTF-8 file with the Lua script defining build(args, ctx)")
     parser.add_argument("--permission", help="project permission an agent needs, by key (build.run) or ID")
     parser.add_argument("--schema", type=Path, help="UTF-8 file with the JSON Schema of the arguments")

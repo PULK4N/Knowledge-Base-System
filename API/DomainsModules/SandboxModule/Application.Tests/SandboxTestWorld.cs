@@ -62,7 +62,8 @@ internal sealed class SandboxTestWorld
         bool interrupt,
         string toolResponse = "",
         string resultMessage = "",
-        bool autoCompact = true
+        bool autoCompact = true,
+        string description = ""
     )
     {
         var world = new SandboxTestWorld();
@@ -86,7 +87,8 @@ internal sealed class SandboxTestWorld
         }.Execute(Administrator);
         await new AddHostActionCommand(world.Handler)
         {
-            ProjectId = world.ProjectId, Name = "build", PermissionId = permission, LuaScript = BuildLua,
+            ProjectId = world.ProjectId, Name = "build", Description = description, PermissionId = permission,
+            LuaScript = BuildLua,
             ArgsSchema = """{"type":"object","properties":{"target":{"type":"string"}},"required":["target"]}""",
             Weight = ActionWeight.Heavy, TimeoutMinutes = 5, AutoCompact = autoCompact,
             Interrupt = interrupt, ToolResponse = toolResponse, ResultMessage = resultMessage
