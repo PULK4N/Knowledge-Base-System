@@ -37,6 +37,10 @@ HOST_ACTION_TOOL = "host_action_request"
 """Runs a host action; the KB needs the repository path the session works in."""
 
 
+HOST_ACTION_READ_TOOLS = ("host_action_list", "host_action_get")
+"""Read the host actions of the session's project; they get the repository path but no session."""
+
+
 READ_TOOL_SUFFIXES = (
     "_get",
     "_get_by_name",
@@ -56,6 +60,8 @@ def process_hook(
 ) -> dict[str, Any] | None:
     event_name = str(event.get("hook_event_name", ""))
     if event_name == "PreToolUse":
+        if _tool_name(str(event.get("tool_name", ""))) in HOST_ACTION_READ_TOOLS:
+            return _inject_repository_path(event)
         return _inject_mutation_session(event)
     if event_name != "PostToolUse":
         return None
@@ -98,6 +104,23 @@ def _inject_mutation_session(event: dict[str, Any]) -> dict[str, Any] | None:
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "updatedInput": updated_input,
+        }
+    }
+
+
+def _inject_repository_path(event: dict[str, Any]) -> dict[str, Any]:
+    """Adds the repository path the KB knows this session's folder by."""
+    tool_input = event.get("tool_input")
+    if not isinstance(tool_input, dict):
+        raise MemoryHookError("Claude PreToolUse input did not include tool_input.")
+
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "updatedInput": {
+                **tool_input,
+                "repositoryPath": kb_repository_path(str(event.get("cwd", ""))),
+            },
         }
     }
 

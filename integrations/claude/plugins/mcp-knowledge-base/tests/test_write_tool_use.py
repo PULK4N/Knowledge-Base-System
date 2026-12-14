@@ -133,6 +133,22 @@ class WriteToolUseTests(unittest.TestCase):
             turn_id = self.queued_payloads(data)[0]["turn_id"]
             self.assertEqual(turn_id, str(uuid.UUID(turn_id)))
 
+    def test_host_action_reads_get_only_the_repository_path(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for tool in write_tool_use.HOST_ACTION_READ_TOOLS:
+                with self.subTest(tool=tool), mock.patch.dict(os.environ, {"KB_REPOSITORY_PATH": "/host/repo"}):
+                    output = write_tool_use.process_hook(self.event("PreToolUse", tool_name=f"{TOOL_PREFIX}{tool}", tool_input={"action": "build"}, cwd=folder))
+
+                    self.assertEqual(
+                        {
+                            "hookSpecificOutput": {
+                                "hookEventName": "PreToolUse",
+                                "updatedInput": {"action": "build", "repositoryPath": "/host/repo"},
+                            }
+                        },
+                        output,
+                    )
+
     def test_host_action_requests_get_the_repository_path(self):
         with tempfile.TemporaryDirectory() as folder:
             for override in (None, "/host/repo"):
