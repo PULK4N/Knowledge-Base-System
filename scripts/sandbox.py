@@ -8,7 +8,8 @@ KB for open requests in the project repositories that exist on this machine, cla
 each request's script in its repository folder, and reports how it ended. One action runs at a
 time per repository folder, and one Heavy action at a time on the whole host.
 
-The runner also keeps one container per sandbox of every project with auto-create on, for
+On start the runner rebuilds the sandbox image from this repository; Docker's cache keeps the
+image, and so the containers, unchanged when nothing changed. The runner also keeps one container per sandbox of every project with auto-create on, for
 repositories on this machine: it creates missing ones, recreates changed ones and removes
 containers whose sandbox is gone. `create` starts a one-off container the runner leaves alone.
 
@@ -59,6 +60,9 @@ REQUESTED = "Requested"
 CLAIMED = "Claimed"
 OUTPUT_LOG = "output.log"
 EXCLUDE_LINE = "/.sandbox/"
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+DOCKERFILE = REPOSITORY_ROOT / "integrations" / "sandbox" / "Dockerfile"
 
 LOGGER = logging.getLogger("kb-sandbox")
 
@@ -509,6 +513,18 @@ def docker(arguments: List[str]) -> str:
     return completed.stdout
 
 
+def build_image(image: str, run_docker: Callable[[List[str]], str] = docker) -> None:
+    """Rebuilds the sandbox image so containers run the repository's current supervisor and plugin.
+
+    A failed build leaves the image that exists; the runner goes on with it.
+    """
+    LOGGER.info("Building image %s from %s.", image, DOCKERFILE)
+    try:
+        run_docker(["build", "-f", str(DOCKERFILE), "-t", image, str(REPOSITORY_ROOT)])
+    except DockerError as error:
+        LOGGER.warning("Could not build image %s; using the one that exists. %s", image, error)
+
+
 def container_name(sandbox_id: str) -> str:
     return f"kb-sandbox-{sandbox_id}"
 
@@ -629,6 +645,7 @@ def run_runner(config: Config, home: Path, once: bool) -> int:
     client = KbClient(config.kb_url, config.runner_api_key)
     runner = Runner(client)
     containers = ContainerSync(client, config, home)
+    build_image(config.image)
     LOGGER.info("Runner started against %s.", config.kb_url)
     recovered = False
     synced_at: Optional[float] = None

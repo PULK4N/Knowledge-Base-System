@@ -460,6 +460,23 @@ class ContainerSyncTests(unittest.TestCase):
         self.assertEqual([], self.docker.verbs())
         self.assertEqual([], self.kb.keys)
 
+    def test_the_image_is_built_from_the_repository_and_a_failed_build_is_not_fatal(self) -> None:
+        for fails in (False, True):
+            with self.subTest(fails=fails):
+                commands: List[List[str]] = []
+
+                def run_docker(arguments: List[str]) -> str:
+                    commands.append(arguments)
+                    if fails:
+                        raise sandbox.DockerError("build failed")
+                    return ""
+
+                sandbox.build_image("kb-sandbox-codex", run_docker)
+
+                self.assertEqual([["build", "-f", str(sandbox.DOCKERFILE), "-t", "kb-sandbox-codex",
+                                   str(sandbox.REPOSITORY_ROOT)]], commands)
+                self.assertTrue(sandbox.DOCKERFILE.is_file())
+
     def test_containers_reach_the_kb_through_the_docker_host(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "config.json"
