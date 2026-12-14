@@ -17,8 +17,9 @@ Configuration is read from ~/.kb-sandbox/config.json (KB_SANDBOX_HOME moves ~/.k
     { "kbUrl": "http://localhost:5231", "runnerApiKey": "<session key of an administrator agent>" }
 
 Optional: "containerKbUrl" (how containers reach the KB; default kbUrl with localhost replaced by
-host.docker.internal) and "image" (default kb-sandbox-codex, built from
-integrations/sandbox/Dockerfile).
+host.docker.internal), "image" (default kb-sandbox-codex, built from
+integrations/sandbox/Dockerfile) and "model" (the Codex model the agents run; default
+gpt-6.1-sol). Changing the model recreates the containers.
 
 The log is ~/.kb-sandbox/logs/runner.log, rotated daily and kept for 7 days. Runs on Windows and
 Linux.
@@ -47,6 +48,7 @@ from typing import Any, Callable, Dict, List, Optional
 POLL_SECONDS = 2.0
 SYNC_SECONDS = 30.0
 DEFAULT_IMAGE = "kb-sandbox-codex"
+DEFAULT_MODEL = "gpt-6.1-sol"
 LABEL_ID = "kb-sandbox.id"
 LABEL_HASH = "kb-sandbox.hash"
 LABEL_MANAGED = "kb-sandbox.managed"
@@ -76,6 +78,7 @@ class Config:
     runner_api_key: str
     container_kb_url: str = ""
     image: str = DEFAULT_IMAGE
+    model: str = DEFAULT_MODEL
 
     @staticmethod
     def load(path: Path) -> "Config":
@@ -95,7 +98,8 @@ class Config:
             raise ConfigError(f"{path} has no runnerApiKey.")
         container_url = str(data.get("containerKbUrl") or "").rstrip("/") or (
             kb_url.replace("://localhost", "://host.docker.internal").replace("://127.0.0.1", "://host.docker.internal"))
-        return Config(kb_url, key, container_url, str(data.get("image") or DEFAULT_IMAGE))
+        return Config(kb_url, key, container_url, str(data.get("image") or DEFAULT_IMAGE),
+                      str(data.get("model") or "").strip() or DEFAULT_MODEL)
 
 
 CONFIG_TEMPLATE = {"kbUrl": "http://localhost:5231", "runnerApiKey": ""}
@@ -531,7 +535,7 @@ class ContainerSync:
 
         for sandbox_id, (name, current_hash) in existing.items():
             sandbox = wanted.get(sandbox_id)
-            if sandbox is not None and current_hash == definition_hash(sandbox, image_id):
+            if sandbox is not None and current_hash == definition_hash(sandbox, image_id, self.config.model):
                 wanted.pop(sandbox_id)
                 continue
             LOGGER.info("Removing container %s (%s).", name, "sandbox removed" if sandbox is None else "changed")
@@ -561,7 +565,7 @@ class ContainerSync:
         arguments = [
             "create", "--name", name, "--restart", "unless-stopped",
             "--label", f"{LABEL_ID}={sandbox_id}",
-            "--label", f"{LABEL_HASH}={definition_hash(sandbox, image_id)}",
+            "--label", f"{LABEL_HASH}={definition_hash(sandbox, image_id, self.config.model)}",
             "--label", f"{LABEL_MANAGED}={'true' if managed else 'false'}",
             "-v", f"{sandbox['repositoryPath']}:/workspace",
             "-v", "/workspace/.git",
@@ -572,6 +576,7 @@ class ContainerSync:
             "-e", f"KB_PROJECT_ID={sandbox.get('projectId', '')}",
             "-e", f"KB_REPOSITORY_PATH={sandbox['repositoryPath']}",
             "-e", f"KB_SANDBOX_ID={sandbox_id}",
+            "-e", f"CODEX_MODEL={self.config.model}",
         ]
         if os.name != "nt":
             # Files the agent writes in the repository belong to the host user, and the container
@@ -595,13 +600,14 @@ class ContainerSync:
         return containers
 
 
-def definition_hash(sandbox: Dict[str, Any], image_id: str) -> str:
+def definition_hash(sandbox: Dict[str, Any], image_id: str, model: str) -> str:
     """Changes when anything the container is created from changes, including the image."""
     definition = json.dumps({
         "agentId": str(sandbox["agentId"]),
         "agentCli": sandbox.get("agentCli", "Codex"),
         "repositoryPath": str(sandbox["repositoryPath"]),
         "image": image_id,
+        "model": model,
     }, sort_keys=True)
     return hashlib.sha256(definition.encode("utf-8")).hexdigest()[:16]
 

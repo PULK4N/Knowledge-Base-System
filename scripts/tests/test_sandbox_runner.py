@@ -314,6 +314,14 @@ class ConfigTests(unittest.TestCase):
             path.write_text('{"runnerApiKey": "key"}')
             self.assertEqual("http://localhost:5231", sandbox.Config.load(path).kb_url)
 
+    def test_the_model_defaults_to_gpt_6_1_sol(self) -> None:
+        for text, expected in (('{"runnerApiKey": "key"}', "gpt-6.1-sol"),
+                               ('{"runnerApiKey": "key", "model": "gpt-6-luna"}', "gpt-6-luna")):
+            with self.subTest(text=text), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "config.json"
+                path.write_text(text)
+                self.assertEqual(expected, sandbox.Config.load(path).model)
+
 
 class FakeDocker:
     """Containers by name with their labels; records every docker command."""
@@ -395,6 +403,7 @@ class ContainerSyncTests(unittest.TestCase):
         self.assertIn(f"KB_REPOSITORY_PATH={self.repo}", create)
         self.assertIn("KB_SANDBOX_ID=s1", create)
         self.assertIn("KB_URL=http://host.docker.internal:5231", create)
+        self.assertIn("CODEX_MODEL=gpt-6.1-sol", create)
         codex = Path(self._temp.name) / "home" / "codex" / "kb-sandbox-s1"
         self.assertIn(f"{codex.resolve()}:/home/sandbox/.codex", create)
         self.assertEqual("{}", (codex / "auth.json").read_text())
@@ -421,6 +430,17 @@ class ContainerSyncTests(unittest.TestCase):
 
         self.assertEqual(["rm", "rm", "create", "start"], self.docker.verbs())
         self.assertEqual({"kb-sandbox-s1"}, set(self.docker.containers))
+
+    def test_a_new_model_recreates_the_containers(self) -> None:
+        self.add_sandbox()
+        self.sync.sync()
+        self.docker.commands.clear()
+
+        self.sync.config.model = "gpt-6-luna"
+        self.sync.sync()
+
+        self.assertEqual(["rm", "create", "start"], self.docker.verbs())
+        self.assertIn("CODEX_MODEL=gpt-6-luna", self.docker.commands[-2])
 
     def test_repositories_not_on_this_host_and_one_off_containers_are_left_alone(self) -> None:
         self.add_sandbox(path=str(Path(self._temp.name) / "elsewhere"))

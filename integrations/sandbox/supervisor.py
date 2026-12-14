@@ -10,8 +10,9 @@ Base, and feeds them to Codex one turn at a time:
 
 Messages are acknowledged once they are saved to the waiting list on disk, so a restart picks
 them up again. Environment: ``KB_URL``, ``KB_API_KEY``; optional ``CODEX_BIN`` (default
-``codex``), ``SANDBOX_WORKSPACE`` (default ``/workspace``) and ``SANDBOX_STATE`` (default
-``/logs``, where ``supervisor.log`` and ``waiting.json`` live).
+``codex``), ``CODEX_MODEL`` (the model every thread runs on; Codex's default when unset),
+``SANDBOX_WORKSPACE`` (default ``/workspace``) and ``SANDBOX_STATE`` (default ``/logs``, where
+``supervisor.log`` and ``waiting.json`` live).
 """
 from __future__ import annotations
 
@@ -179,8 +180,9 @@ class WaitingList:
 
 class Supervisor:
     def __init__(self, server: Any, kb: Any, waiting: WaitingList, workspace: str,
-                 clock: Callable[[], float] = time.monotonic):
+                 model: Optional[str], clock: Callable[[], float] = time.monotonic):
         self.server = server
+        self.model = model
         self.kb = kb
         self.waiting = waiting
         self.workspace = workspace
@@ -275,9 +277,9 @@ class Supervisor:
         self._running(thread_id)
 
     def _start_thread(self) -> str:
-        result = self.server.request("thread/start", {
+        result = self.server.request("thread/start", self._thread_settings({
             "cwd": self.workspace, "approvalPolicy": "never", "sandbox": "danger-full-access",
-        })
+        }))
         thread_id = str(result["thread"]["id"])
         self.loaded_threads.add(thread_id)
         LOGGER.info("Started thread %s.", thread_id)
@@ -286,11 +288,15 @@ class Supervisor:
     def _resume(self, thread_id: str) -> None:
         if thread_id in self.loaded_threads:
             return
-        self.server.request("thread/resume", {
+        self.server.request("thread/resume", self._thread_settings({
             "threadId": thread_id, "cwd": self.workspace, "approvalPolicy": "never",
             "sandbox": "danger-full-access",
-        })
+        }))
         self.loaded_threads.add(thread_id)
+
+    def _thread_settings(self, settings: Dict[str, Any]) -> Dict[str, Any]:
+        """Resuming with the model also moves threads started on another model over to it."""
+        return dict(settings, model=self.model) if self.model else settings
 
     def _running(self, thread_id: str) -> None:
         self.running_thread = thread_id
@@ -338,7 +344,10 @@ def main() -> int:
         return 1
 
     server = AppServer([os.environ.get("CODEX_BIN", "codex"), "app-server"], workspace)
-    supervisor = Supervisor(server, KbMessages(kb_url, api_key), WaitingList(state / "waiting.json"), workspace)
+    model = os.environ.get("CODEX_MODEL", "").strip() or None
+    LOGGER.info("Threads run on %s.", model or "Codex's default model")
+    supervisor = Supervisor(
+        server, KbMessages(kb_url, api_key), WaitingList(state / "waiting.json"), workspace, model)
     try:
         supervisor.run_forever()
     except AppServerError as error:

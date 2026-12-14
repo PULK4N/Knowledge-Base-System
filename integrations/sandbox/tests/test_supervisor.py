@@ -73,9 +73,9 @@ class SupervisorTests(unittest.TestCase):
     def tearDown(self) -> None:
         self._temp.cleanup()
 
-    def create(self) -> supervisor.Supervisor:
+    def create(self, model: Optional[str] = "gpt-6.1-sol") -> supervisor.Supervisor:
         return supervisor.Supervisor(
-            self.server, self.kb, supervisor.WaitingList(self.state / "waiting.json"), "/workspace")
+            self.server, self.kb, supervisor.WaitingList(self.state / "waiting.json"), "/workspace", model)
 
     def pull_all(self) -> None:
         while self.kb.messages:
@@ -127,6 +127,24 @@ class SupervisorTests(unittest.TestCase):
         self.supervisor.start_next()
 
         self.assertEqual(["thread/resume", "turn/start", "turn/start"], self.server.methods())
+
+    def test_threads_start_and_resume_on_the_configured_model(self) -> None:
+        for model, expected in (("gpt-6.1-sol", "gpt-6.1-sol"), (None, None)):
+            with self.subTest(model=model):
+                self.server.requests.clear()
+                self.supervisor = self.create(model)
+                self.kb.send("message", text="new")
+                self.kb.send("message", THREAD, "existing")
+                self.pull_all()
+
+                self.supervisor.start_next()
+                self.complete("new-" + str(self.server._threads))
+                self.supervisor.start_next()
+
+                settings = [params for method, params in self.server.requests
+                            if method in ("thread/start", "thread/resume")]
+                self.assertEqual(2, len(settings))
+                self.assertEqual([expected, expected], [params.get("model") for params in settings])
 
     def test_compact_runs_only_when_nothing_else_waits_for_that_thread(self) -> None:
         self.kb.send("compact", THREAD)
