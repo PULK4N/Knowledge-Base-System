@@ -31,7 +31,7 @@ public static class FeatureMcpFunctions
         CreateFunction(
             (Func<IServiceProvider, Guid, Guid, uint, Task<FeatureMcpPlanDto?>>)GetPlan,
             "feature_plan_get",
-            "Gets one feature plan with its content by feature ID and plan ID, plus the ID, title, and type of each record it links; load those records with feature_record_get when needed. Also returns the plan's specification: requirements (labels such as FR-3), definitions of done (DOD-n with state and linked requirement IDs), scripts (path, linked definition-of-done IDs, snapshot time without code; read code with feature_script_snapshot_get), and warnings about missing links."
+            "Gets one feature plan with its content by feature ID and plan ID, plus the ID, title, and type of each record it links; load those records with feature_record_get when needed. The plan's requirements, definitions of done and scripts are left out; read them with feature_requirement_list, feature_dod_list and feature_script_list with this planId."
         ),
         CreateFunction(
             (Func<IServiceProvider, string, List<string>, int, Task<FeatureRecordSearchResultsDto>>)SearchRecords,

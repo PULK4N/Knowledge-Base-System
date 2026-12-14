@@ -20,9 +20,34 @@ internal static class FeatureSpecificationMcpFunctions
     internal static List<AIFunction> Create() =>
     [
         FeatureMcpFunctions.CreateFunction(
-            (Func<IServiceProvider, Guid, Task<SpecificationDto?>>)GetFeatureSpecification,
-            "feature_specification_get",
-            "Gets the feature-wide specification: requirements, definitions of done and scripts copied from completed plans or added on the feature, each copy with its origin plan and item ID, plus warnings about missing links. A plan's specification comes with feature_plan_get."
+            (Func<IServiceProvider, Guid, Guid?, Task<List<RequirementSummaryDto>>>)ListRequirements,
+            "feature_requirement_list",
+            "Lists requirements of the feature, or of a plan with planId: ID, label such as FR-3, type, the first line of the description, and warnings about missing links. Load whole requirements with feature_requirement_get."
+        ),
+        FeatureMcpFunctions.CreateFunction(
+            (Func<IServiceProvider, Guid, List<Guid>, Guid?, Task<List<RequirementDto>>>)GetRequirements,
+            "feature_requirement_get",
+            "Gets requirements by ID in one call: label, type, number, description, externalId, source, comment and, for feature copies, the origin plan and item ID. Pass the planId the IDs come from; omit it for the feature's."
+        ),
+        FeatureMcpFunctions.CreateFunction(
+            (Func<IServiceProvider, Guid, Guid?, Task<List<DefinitionOfDoneSummaryDto>>>)ListDefinitionsOfDone,
+            "feature_dod_list",
+            "Lists definitions of done of the feature, or of a plan with planId: ID, label such as DOD-2, state, the first line of the description, and warnings about missing links. Load whole items with feature_dod_get."
+        ),
+        FeatureMcpFunctions.CreateFunction(
+            (Func<IServiceProvider, Guid, List<Guid>, Guid?, Task<List<DefinitionOfDoneDto>>>)GetDefinitionsOfDone,
+            "feature_dod_get",
+            "Gets definitions of done by ID in one call: label, description, linked requirement IDs, state with its description and check time, and origin. Pass the planId the IDs come from; omit it for the feature's."
+        ),
+        FeatureMcpFunctions.CreateFunction(
+            (Func<IServiceProvider, Guid, Guid?, Task<List<ScriptSummaryDto>>>)ListScripts,
+            "feature_script_list",
+            "Lists scripts of the feature, or of a plan with planId: ID, path, and warnings about missing links. Load whole scripts with their code with feature_script_get."
+        ),
+        FeatureMcpFunctions.CreateFunction(
+            (Func<IServiceProvider, Guid, List<Guid>, Guid?, Task<List<ScriptDetailDto>>>)GetScripts,
+            "feature_script_get",
+            "Gets scripts by ID in one call: path, linked definition-of-done IDs, saved code and its save time (null without a snapshot), and origin. Pass the planId the IDs come from; omit it for the feature's."
         ),
         FeatureMcpFunctions.CreateFunction(
             (Func<IServiceProvider, Guid, List<RequirementInput>, Guid?, Guid?, Guid?, Task<FeatureSpecificationItemsCreatedCommandResult>>)AddRequirements,
@@ -91,8 +116,44 @@ internal static class FeatureSpecificationMcpFunctions
         )
     ];
 
-    private static async Task<SpecificationDto?> GetFeatureSpecification(IServiceProvider services, Guid featureId) =>
-        (await FeatureMcpFunctions.GetFullFeature(services, featureId, 0))?.Specification;
+    private const string ReadPlanIdDescription = "The plan whose specification is read; omit it for the feature's.";
+
+    private static Task<List<RequirementSummaryDto>> ListRequirements(IServiceProvider services, Guid featureId,
+        [Description(ReadPlanIdDescription)] Guid? planId = null) =>
+        Read<ListFeatureRequirementsQuery, RequirementSummaryDto>(services, featureId, planId);
+
+    private static Task<List<RequirementDto>> GetRequirements(IServiceProvider services, Guid featureId,
+        List<Guid> requirementIds, [Description(ReadPlanIdDescription)] Guid? planId = null) =>
+        Read<GetFeatureRequirementsQuery, RequirementDto>(services, featureId, planId, requirementIds);
+
+    private static Task<List<DefinitionOfDoneSummaryDto>> ListDefinitionsOfDone(IServiceProvider services,
+        Guid featureId, [Description(ReadPlanIdDescription)] Guid? planId = null) =>
+        Read<ListFeatureDefinitionsOfDoneQuery, DefinitionOfDoneSummaryDto>(services, featureId, planId);
+
+    private static Task<List<DefinitionOfDoneDto>> GetDefinitionsOfDone(IServiceProvider services, Guid featureId,
+        List<Guid> definitionOfDoneIds, [Description(ReadPlanIdDescription)] Guid? planId = null) =>
+        Read<GetFeatureDefinitionsOfDoneQuery, DefinitionOfDoneDto>(services, featureId, planId, definitionOfDoneIds);
+
+    private static Task<List<ScriptSummaryDto>> ListScripts(IServiceProvider services, Guid featureId,
+        [Description(ReadPlanIdDescription)] Guid? planId = null) =>
+        Read<ListFeatureScriptsQuery, ScriptSummaryDto>(services, featureId, planId);
+
+    private static Task<List<ScriptDetailDto>> GetScripts(IServiceProvider services, Guid featureId,
+        List<Guid> scriptIds, [Description(ReadPlanIdDescription)] Guid? planId = null) =>
+        Read<GetFeatureScriptsQuery, ScriptDetailDto>(services, featureId, planId, scriptIds);
+
+    private static Task<List<TItem>> Read<TQuery, TItem>(IServiceProvider services, Guid featureId, Guid? planId,
+        List<Guid>? ids = null)
+        where TQuery : FeatureSpecificationQuery<TItem> =>
+        FeatureMcpActionExecutor.ExecuteQuery<TQuery, List<TItem>>(
+            services,
+            query =>
+            {
+                query.FeatureId = featureId;
+                query.PlanId = planId;
+                if (query is FeatureSpecificationItemsQuery<TItem> items)
+                    items.Ids = ids ?? [];
+            });
 
     private static Task<FeatureSpecificationItemsCreatedCommandResult> AddRequirements(IServiceProvider services,
         Guid featureId, List<RequirementInput> requirements, [Description(PlanIdDescription)] Guid? planId = null,
