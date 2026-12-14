@@ -60,7 +60,19 @@ def process_hook(
         return _inject_mutation_session(event)
     if event_name != "PostToolUse":
         return None
+    if _tool_name(str(event.get("tool_name", ""))) == HOST_ACTION_TOOL:
+        # interrupt_host_action.py records it before it can stop the turn.
+        return None
+    return record_tool_use(event, queue=queue, worker_starter=worker_starter)
 
+
+def record_tool_use(
+    event: dict[str, Any],
+    *,
+    queue: MemoryHookQueue | None = None,
+    worker_starter: Callable[[], None] | None = None,
+) -> dict[str, Any] | None:
+    """Queues one PostToolUse event for memory and starts the drain worker."""
     _required_guid(event, "session_id")
     _required_guid(event, "turn_id")
 

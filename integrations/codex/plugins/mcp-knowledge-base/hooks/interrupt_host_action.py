@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Stop the agent's turn after host_action_request when the Knowledge Base asks for it.
+"""Record host_action_request, then stop the agent's turn when the Knowledge Base asks for it.
+
+When this hook stopped the turn, the separate ``write_tool_use.py`` run for the same call
+was never recorded. So this hook queues the call's memory record itself before it answers,
+and ``write_tool_use.py`` leaves this tool to it.
 
 The KB decides: it returns ``interrupt: true`` only for an accepted request of an action
 with Interrupt on, from an agent without ``message.prevent-interrupt``. This hook only
@@ -11,19 +15,45 @@ from __future__ import annotations
 
 import json
 import sys
-from typing import Any
+from typing import Any, Callable
+
+from write_memory import MemoryHookError
+from write_tool_use import record_tool_use
 
 FALLBACK_REASON = "Stopped: waiting for host action result"
 
 
-def process_hook(event: dict[str, Any]) -> dict[str, Any] | None:
+def process_hook(
+    event: dict[str, Any],
+    record: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None,
+) -> dict[str, Any] | None:
+    recorded = _record(event, record)
     result = _tool_result(event.get("tool_response"))
     if result is None or result.get("interrupt") is not True:
-        return None
+        return recorded
 
     message = result.get("message")
     reason = message.strip() if isinstance(message, str) and message.strip() else FALLBACK_REASON
-    return {"continue": False, "stopReason": reason}
+    stop = {"continue": False, "stopReason": reason}
+    if recorded and recorded.get("systemMessage"):
+        stop["systemMessage"] = recorded["systemMessage"]
+    return stop
+
+
+def _record(
+    event: dict[str, Any],
+    record: Callable[[dict[str, Any]], dict[str, Any] | None] | None,
+) -> dict[str, Any] | None:
+    """Queues the tool call for memory; a failure is reported, never blocks the stop."""
+    try:
+        return (record or record_tool_use)(event)
+    except (MemoryHookError, OSError) as error:
+        return {
+            "systemMessage": (
+                "MCP Knowledge Base could not queue this tool-use hook. Normal work "
+                f"can continue, but this record may be missing: {error}"
+            )
+        }
 
 
 def _tool_result(response: Any) -> dict[str, Any] | None:

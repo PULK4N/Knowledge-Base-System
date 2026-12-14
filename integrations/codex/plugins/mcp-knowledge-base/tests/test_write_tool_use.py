@@ -255,17 +255,23 @@ class WriteToolUseTests(unittest.TestCase):
                     hook_event_name="PreToolUse", tool_name=tool, tool_input={}
                 )))
 
-    def test_other_events_are_ignored(self):
-        with tempfile.TemporaryDirectory() as data:
-            queue = write_tool_use.MemoryHookQueue(Path(data))
-            output = write_tool_use.process_hook(
-                self.event(hook_event_name="Stop", last_assistant_message="Done"),
-                queue=queue,
-                worker_starter=lambda: self.fail("worker should not start"),
-            )
+    def test_other_events_and_host_action_results_are_ignored(self):
+        # interrupt_host_action.py records host_action_request itself.
+        events = [
+            self.event(hook_event_name="Stop", last_assistant_message="Done"),
+            self.event(tool_name=f"{TOOL_PREFIX}host_action_request", tool_input={}, tool_response={}),
+        ]
+        for event in events:
+            with self.subTest(event=event), tempfile.TemporaryDirectory() as data:
+                queue = write_tool_use.MemoryHookQueue(Path(data))
+                output = write_tool_use.process_hook(
+                    event,
+                    queue=queue,
+                    worker_starter=lambda: self.fail("worker should not start"),
+                )
 
-            self.assertIsNone(output)
-            self.assertEqual([], list(Path(data).glob("*.json")))
+                self.assertIsNone(output)
+                self.assertEqual([], list(Path(data).glob("*.json")))
 
     @staticmethod
     def event(**values):
