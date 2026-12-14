@@ -108,11 +108,6 @@ internal static class FeatureSpecificationMcpFunctions
             (Func<IServiceProvider, Guid, List<ScriptSnapshotInput>, Guid?, Guid?, Guid?, Task<FeatureCommandResult>>)SetScriptSnapshots,
             "feature_script_snapshot_set",
             "Saves script code snapshots by script ID, stamped with the save time; null content removes a snapshot."
-        ),
-        FeatureMcpFunctions.CreateFunction(
-            (Func<IServiceProvider, Guid, Guid, Guid?, Task<ScriptSnapshotDto?>>)GetScriptSnapshot,
-            "feature_script_snapshot_get",
-            "Gets one script's saved code and its save time. Returns null when the script has no snapshot."
         )
     ];
 
@@ -230,17 +225,6 @@ internal static class FeatureSpecificationMcpFunctions
         Guid? sessionId = null, Guid? memoryAggregateId = null) =>
         Run<SetFeatureScriptSnapshotsCommand, FeatureCommandResult>(services, featureId, planId,
             sessionId, memoryAggregateId, command => command.Snapshots = snapshots);
-
-    private static Task<ScriptSnapshotDto?> GetScriptSnapshot(IServiceProvider services,
-        Guid featureId, Guid scriptId, [Description("The plan holding the script; omit it for a feature-wide script.")] Guid? planId = null) =>
-        FeatureMcpActionExecutor.ExecuteQuery<GetFeatureScriptSnapshotQuery, ScriptSnapshotDto?>(
-            services,
-            query =>
-            {
-                query.FeatureId = featureId;
-                query.PlanId = planId;
-                query.ScriptId = scriptId;
-            });
 
     private static Task<TResult> Run<TCommand, TResult>(IServiceProvider services, Guid featureId, Guid? planId,
         Guid? sessionId, Guid? memoryAggregateId, Action<TCommand> configure)

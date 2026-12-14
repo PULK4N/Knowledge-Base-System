@@ -63,7 +63,6 @@ public sealed class FeatureMcpFunctionsTests
         "feature_script_update",
         "feature_script_remove",
         "feature_script_snapshot_set",
-        "feature_script_snapshot_get",
         "feature_plan_review_note_list",
         "feature_plan_review_note_add",
         "feature_plan_review_note_update",
