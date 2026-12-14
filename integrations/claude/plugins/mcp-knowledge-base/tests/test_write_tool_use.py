@@ -31,7 +31,7 @@ READ_TOOLS = {
     "feature_list",
     "feature_plan_get",
     "feature_record_search",
-    "feature_script_snapshot_get",
+    "feature_script_get",
     "memory_search_by_time",
     "policy_project_get_by_name",
     "skill_reference_get",
