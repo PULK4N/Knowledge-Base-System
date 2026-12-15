@@ -1,6 +1,5 @@
 using System.Text.Json;
 using ActionModule.Shared.Models;
-using IdentityModule.Shared;
 using SandboxModule.Application.DTOs;
 
 namespace SandboxModule.Application.Queries;
@@ -20,14 +19,6 @@ public sealed class GetHostActionQuery(SandboxProjects projects) : HostActionQue
             return null;
 
         using var schema = JsonDocument.Parse(action.ArgsSchema);
-        return new HostActionDto(
-            action.Name,
-            action.Description.Trim(),
-            schema.RootElement.Clone(),
-            action.Weight,
-            action.Timeout,
-            action.AutoCompact,
-            // The same rule host_action_request applies when it answers.
-            action.Interrupt && !executor.Has(Permissions.MessagePreventInterrupt));
+        return new HostActionDto(action.Name, action.Description.Trim(), schema.RootElement.Clone());
     }
 }

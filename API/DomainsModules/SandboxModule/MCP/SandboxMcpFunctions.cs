@@ -34,10 +34,8 @@ public static class SandboxMcpFunctions
             {
                 Name = HostActionGetTool,
                 Description =
-                    "Gets one host action you may run: its full description, the JSON Schema of its arguments, "
-                    + "its weight (Heavy runs one at a time on the host), timeout, whether your thread is "
-                    + "compacted while it runs, and whether your turn stops after you request it. Returns null "
-                    + "when there is no such action or you may not run it.",
+                    "Gets one host action you may run: its name, full description and the JSON Schema of its "
+                    + "arguments. Returns null when there is no such action or you may not run it.",
                 ConfigureParameterBinding = HideRepositoryPath
             }),
         AIFunctionFactory.Create(

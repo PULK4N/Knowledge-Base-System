@@ -1,5 +1,4 @@
 using ActionModule.Shared.Models;
-using ProjectModule.Shared;
 using SandboxModule.Application.Queries;
 
 namespace SandboxModule.Application.Tests;
@@ -29,7 +28,7 @@ public sealed class HostActionQueryTests
     }
 
     [Fact]
-    public async Task TheListGivesTheFirstLineAndGetTheWholeAction()
+    public async Task TheListGivesTheFirstLineAndGetTheNameDescriptionAndSchema()
     {
         var world = await SandboxTestWorld.Create(interrupt: true, description: "Builds a project.\nSlow on cold caches.");
 
@@ -44,10 +43,9 @@ public sealed class HostActionQueryTests
 
         Assert.Equal("Builds a project.", summary.Description);
         Assert.NotNull(action);
+        Assert.Equal("build", action.Name);
         Assert.Equal("Builds a project.\nSlow on cold caches.", action.Description);
         Assert.Equal("string", action.ArgsSchema.GetProperty("properties").GetProperty("target").GetProperty("type").GetString());
-        Assert.Equal((ActionWeight.Heavy, TimeSpan.FromMinutes(5), true, true),
-            (action.Weight, action.Timeout, action.AutoCompact, action.Interrupt));
     }
 
     [Fact]
