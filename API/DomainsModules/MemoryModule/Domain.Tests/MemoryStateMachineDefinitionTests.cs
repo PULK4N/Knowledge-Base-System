@@ -16,6 +16,7 @@ public sealed class MemoryStateMachineDefinitionTests
         );
         EventTypeContainer.AddEventType(typeof(CodexPromptHookRecordedV1));
         EventTypeContainer.AddEventType(typeof(CodexToolCallRecordedV1));
+        EventTypeContainer.AddEventType(typeof(CodexCommentaryRecordedV1));
         EventTypeContainer.AddEventType(typeof(ClaudePromptHookRecordedV1));
         EventTypeContainer.AddEventType(typeof(ClaudeToolCallRecordedV1));
         EventTypeContainer.AddEventType(typeof(CodexMemoryMigratedV1));
@@ -70,6 +71,7 @@ public sealed class MemoryStateMachineDefinitionTests
             [
                 nameof(CodexPromptHookRecordedV1),
                 nameof(CodexToolCallRecordedV1),
+                nameof(CodexCommentaryRecordedV1),
                 nameof(ClaudePromptHookRecordedV1),
                 nameof(ClaudeToolCallRecordedV1),
                 nameof(CodexMemoryMigratedV1),
@@ -95,6 +97,7 @@ public sealed class MemoryStateMachineDefinitionTests
             [
                 nameof(CodexPromptHookRecordedV1),
                 nameof(CodexToolCallRecordedV1),
+                nameof(CodexCommentaryRecordedV1),
                 nameof(ClaudePromptHookRecordedV1),
                 nameof(ClaudeToolCallRecordedV1)
             ],
