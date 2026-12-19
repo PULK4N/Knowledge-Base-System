@@ -536,6 +536,31 @@ namespace PostgreSqlModule.Migrations.EventSourcing
                     b.ToTable("KnowledgeSearchEntries", (string)null);
                 });
 
+            modelBuilder.Entity("PostgreSqlModule.MemoryConversationCommentaryEntry", b =>
+                {
+                    b.Property<Guid>("MemoryAggregateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PromptId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ItemId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("MemoryAggregateId", "PromptId", "ItemId");
+
+                    b.HasIndex("MemoryAggregateId", "Timestamp");
+
+                    b.ToTable("MemoryConversationCommentaries", (string)null);
+                });
+
             modelBuilder.Entity("PostgreSqlModule.MemoryConversationEntry", b =>
                 {
                     b.Property<Guid>("MemoryAggregateId")

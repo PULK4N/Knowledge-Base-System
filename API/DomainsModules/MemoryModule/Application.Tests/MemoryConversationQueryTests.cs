@@ -270,6 +270,13 @@ public sealed class MemoryConversationQueryTests
         List<MemoryConversationMessage> messages
     ) : IMemoryConversationRepository
     {
+        public List<MemoryConversationCommentary> Commentaries { get; init; } = [];
+
+        public Task<List<MemoryConversationCommentary>> GetCommentaries(
+            AggregateId memoryAggregateId,
+            CancellationToken cancellationToken
+        ) => Task.FromResult(Commentaries);
+
         public Task<List<MemoryConversationMessage>> Get(
             AggregateId memoryAggregateId,
             CancellationToken cancellationToken = default
@@ -314,6 +321,7 @@ public sealed class MemoryConversationQueryTests
         public Task Write(
             IReadOnlyCollection<AggregateId> memoryAggregateIds,
             IReadOnlyCollection<MemoryConversationMessage> messages,
+            IReadOnlyCollection<MemoryConversationCommentary> commentaries,
             CancellationToken cancellationToken = default
         ) => throw new NotSupportedException();
     }

@@ -69,9 +69,38 @@ internal sealed class PostgreSqlMemoryConversationRepository(
         return new MemoryConversationTextPage(messages, totalCount);
     }
 
+    public async Task<List<MemoryConversationCommentary>> GetCommentaries(
+        AggregateId memoryAggregateId,
+        CancellationToken cancellationToken
+    )
+    {
+        var entries = await dbContext.Set<MemoryConversationCommentaryEntry>()
+            .AsNoTracking()
+            .Where(
+                commentary =>
+                    commentary.MemoryAggregateId == memoryAggregateId.Value
+            )
+            .OrderBy(commentary => commentary.Timestamp)
+            .ThenBy(commentary => commentary.ItemId)
+            .ToListAsync(cancellationToken);
+
+        return entries
+            .Select(
+                commentary => new MemoryConversationCommentary(
+                    AggregateId.FromDatabaseGuid(commentary.MemoryAggregateId),
+                    new PromptId(commentary.PromptId),
+                    commentary.ItemId,
+                    commentary.Timestamp,
+                    commentary.Text
+                )
+            )
+            .ToList();
+    }
+
     public async Task Write(
         IReadOnlyCollection<AggregateId> memoryAggregateIds,
         IReadOnlyCollection<MemoryConversationMessage> messages,
+        IReadOnlyCollection<MemoryConversationCommentary> commentaries,
         CancellationToken cancellationToken = default
     )
     {
@@ -93,9 +122,28 @@ internal sealed class PostgreSqlMemoryConversationRepository(
                     aggregateIds.Contains(message.MemoryAggregateId)
             )
             .ExecuteDeleteAsync(cancellationToken);
+        await dbContext.Set<MemoryConversationCommentaryEntry>()
+            .Where(
+                commentary =>
+                    aggregateIds.Contains(commentary.MemoryAggregateId)
+            )
+            .ExecuteDeleteAsync(cancellationToken);
 
         await dbContext.Set<MemoryConversationEntry>().AddRangeAsync(
             messages.Select(ToEntry),
+            cancellationToken
+        );
+        await dbContext.Set<MemoryConversationCommentaryEntry>().AddRangeAsync(
+            commentaries.Select(
+                commentary => new MemoryConversationCommentaryEntry
+                {
+                    MemoryAggregateId = commentary.MemoryAggregateId.Value,
+                    PromptId = commentary.PromptId.Value,
+                    ItemId = commentary.ItemId,
+                    Timestamp = commentary.Timestamp,
+                    Text = commentary.Text
+                }
+            ),
             cancellationToken
         );
         await dbContext.SaveChangesAsync(cancellationToken);

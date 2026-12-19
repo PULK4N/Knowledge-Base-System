@@ -11,7 +11,8 @@ namespace MemoryModule.Persistence;
 /// Projects memories as readable conversations for the user interface. It is
 /// kept separate from <see cref="MemorySearchProjector"/> because a reader
 /// needs every hook in order with its raw payload available, while retrieval
-/// needs chunked and embedded text.
+/// needs chunked and embedded text. Commentaries are projected apart from the
+/// messages because they have no hook record.
 /// </summary>
 public sealed class MemoryConversationProjector(
     IMemoryConversationRepository repository
@@ -26,19 +27,36 @@ public sealed class MemoryConversationProjector(
             .Select(stateInfo => stateInfo.StateData)
             .OfType<MemoryStateData>()
             .ToList();
-        var messages = memories
+        var prompts = memories
             .Where(memory => !memory.IsDeleted)
             .SelectMany(
                 memory => memory.ChatPrompts.Values
                     .OrderBy(prompt => prompt.PromptStartTimestamp)
                     .ThenBy(prompt => prompt.PromptId.Value)
-                    .SelectMany(prompt => ToMessages(memory, prompt))
+                    .Select(prompt => (Memory: memory, Prompt: prompt))
+            )
+            .ToList();
+        var messages = prompts
+            .SelectMany(item => ToMessages(item.Memory, item.Prompt))
+            .ToList();
+        var commentaries = prompts
+            .SelectMany(
+                item => item.Prompt.Commentaries.Select(
+                    commentary => new MemoryConversationCommentary(
+                        item.Memory.Id,
+                        item.Prompt.PromptId,
+                        commentary.ItemId,
+                        commentary.Timestamp,
+                        commentary.Text
+                    )
+                )
             )
             .ToList();
 
         return repository.Write(
             memories.Select(memory => memory.Id).Distinct().ToList(),
-            messages
+            messages,
+            commentaries
         );
     }
 

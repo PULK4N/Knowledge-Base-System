@@ -54,6 +54,7 @@ public sealed record MemoryConversationDto(
     DateTime? FirstPromptTimestamp,
     DateTime? LastPromptTimestamp,
     List<MemoryConversationMessageDto> Messages,
+    List<MemoryConversationCommentaryDto> Commentaries,
     List<MemoryToolCallDto> ToolCalls,
     long? InputTokens = null,
     long? CachedInputTokens = null,

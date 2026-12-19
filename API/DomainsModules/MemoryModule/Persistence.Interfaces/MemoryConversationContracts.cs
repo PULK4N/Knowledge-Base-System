@@ -42,6 +42,18 @@ public sealed record MemoryConversationText(
     long? ReasoningOutputTokens = null
 );
 
+/// <summary>
+/// A progress note the agent wrote during a prompt. It is stored apart from
+/// the conversation's messages because it has no hook record.
+/// </summary>
+public sealed record MemoryConversationCommentary(
+    AggregateId MemoryAggregateId,
+    PromptId PromptId,
+    string ItemId,
+    DateTime Timestamp,
+    string Text
+);
+
 public sealed record MemoryConversationTextPage(
     List<MemoryConversationText> Messages,
     int TotalCount
@@ -64,9 +76,20 @@ public interface IMemoryConversationRepository
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>The memory's commentaries in the order they were written.</summary>
+    Task<List<MemoryConversationCommentary>> GetCommentaries(
+        AggregateId memoryAggregateId,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// Replaces the messages and commentaries of the given memories with the
+    /// ones passed, in one transaction.
+    /// </summary>
     Task Write(
         IReadOnlyCollection<AggregateId> memoryAggregateIds,
         IReadOnlyCollection<MemoryConversationMessage> messages,
+        IReadOnlyCollection<MemoryConversationCommentary> commentaries,
         CancellationToken cancellationToken = default
     );
 }

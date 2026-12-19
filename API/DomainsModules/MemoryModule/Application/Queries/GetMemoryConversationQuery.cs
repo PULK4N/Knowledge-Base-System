@@ -28,6 +28,10 @@ public sealed class GetMemoryConversationQuery(
     {
         var aggregateId = AggregateId.FromDatabaseGuid(MemoryId);
         var messages = await conversationRepository.Get(aggregateId);
+        var commentaries = await conversationRepository.GetCommentaries(
+            aggregateId,
+            CancellationToken.None
+        );
         var toolCalls = await toolCallRepository.Get(aggregateId);
         var summary = await summaryRepository.Get(aggregateId);
 
@@ -45,6 +49,7 @@ public sealed class GetMemoryConversationQuery(
             summary?.FirstPromptTimestamp,
             summary?.LastPromptTimestamp,
             messages.Select(ToDto).ToList(),
+            commentaries.Select(ToDto).ToList(),
             toolCalls.Select(ToDto).ToList(),
             summary?.InputTokens,
             summary?.CachedInputTokens,
@@ -70,6 +75,16 @@ public sealed class GetMemoryConversationQuery(
             message.CacheWriteInputTokens,
             message.OutputTokens,
             message.ReasoningOutputTokens
+        );
+
+    private static MemoryConversationCommentaryDto ToDto(
+        MemoryConversationCommentary commentary
+    ) =>
+        new(
+            commentary.PromptId.Value,
+            commentary.ItemId,
+            commentary.Timestamp,
+            commentary.Text
         );
 
     private static MemoryToolCallDto ToDto(MemoryToolCall toolCall) =>

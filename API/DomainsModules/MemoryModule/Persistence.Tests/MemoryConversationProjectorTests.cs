@@ -285,6 +285,16 @@ public sealed class MemoryConversationProjectorTests
             get;
             private set;
         } = [];
+        public IReadOnlyList<MemoryConversationCommentary> Commentaries
+        {
+            get;
+            private set;
+        } = [];
+
+        public Task<List<MemoryConversationCommentary>> GetCommentaries(
+            AggregateId memoryAggregateId,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
 
         public Task<List<MemoryConversationMessage>> Get(
             AggregateId memoryAggregateId,
@@ -301,11 +311,13 @@ public sealed class MemoryConversationProjectorTests
         public Task Write(
             IReadOnlyCollection<AggregateId> memoryAggregateIds,
             IReadOnlyCollection<MemoryConversationMessage> messages,
+            IReadOnlyCollection<MemoryConversationCommentary> commentaries,
             CancellationToken cancellationToken = default
         )
         {
             AggregateIds = memoryAggregateIds.ToList();
             Messages = messages.ToList();
+            Commentaries = commentaries.ToList();
             return Task.CompletedTask;
         }
     }

@@ -496,6 +496,27 @@ internal sealed class PostgreSqlEventSourcingDbContext(
             }
         );
 
+        modelBuilder.Entity<MemoryConversationCommentaryEntry>(
+            commentary =>
+            {
+                commentary.ToTable("MemoryConversationCommentaries");
+                commentary.HasKey(
+                    entry =>
+                        new
+                        {
+                            entry.MemoryAggregateId,
+                            entry.PromptId,
+                            entry.ItemId
+                        }
+                );
+                commentary.Property(entry => entry.Text).IsRequired();
+                commentary.HasIndex(
+                    entry =>
+                        new { entry.MemoryAggregateId, entry.Timestamp }
+                );
+            }
+        );
+
         modelBuilder.Entity<MemoryToolCallEntry>(
             memory =>
             {
