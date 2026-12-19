@@ -17,6 +17,7 @@ public sealed class MemoryMcpFunctionsTests
                 "memory_search_by_time",
                 "memory_models_list",
                 "memory_conversation_get",
+                "memory_prompt_window_get",
                 "memory_tool_call_search",
                 "memory_summary_add"
             },
@@ -179,6 +180,24 @@ public sealed class MemoryMcpFunctionsTests
                 .GetInt32()
         );
         Assert.Equal(expectedRequired, required);
+    }
+
+    [Fact]
+    public void Prompt_window_requires_only_the_memory_and_leaves_commentary_out_by_default()
+    {
+        var function = MemoryMcpFunctions.Create().Single(
+            function => function.Name == "memory_prompt_window_get"
+        );
+        var properties = function.JsonSchema.GetProperty("properties");
+
+        Assert.Equal(
+            ["memoryId"],
+            function.JsonSchema.GetProperty("required").EnumerateArray().Select(element => element.GetString())
+        );
+        Assert.False(properties.GetProperty("includeProgressComments").GetProperty("default").GetBoolean());
+        Assert.Equal(1, properties.GetProperty("before").GetProperty("default").GetInt32());
+        Assert.Equal(1, properties.GetProperty("after").GetProperty("default").GetInt32());
+        Assert.Equal(2000, properties.GetProperty("maxTokens").GetProperty("default").GetInt32());
     }
 
     [Fact]

@@ -72,6 +72,20 @@ public static class MemoryMcpFunctions
             CreateFunction(
                 (Func<
                     IServiceProvider,
+                    Guid,
+                    Guid?,
+                    int,
+                    int,
+                    int,
+                    bool,
+                    Task<MemoryPromptWindowResult?>
+                >)GetPromptWindow,
+                "memory_prompt_window_get",
+                "Gets the prompts around one prompt of a memory, such as a memory_search hit: the anchor prompt with up to 'before' prompts above it and 'after' prompts below it, each with its hook records. Prompts nearest the anchor are kept first when the text exceeds maxTokens. Without promptId the anchor is the latest prompt. Returns whether more prompts exist before and after the window. Set includeProgressComments to also get each prompt's progress comments, written by the agent during the turn, in a separate commentaries list."
+            ),
+            CreateFunction(
+                (Func<
+                    IServiceProvider,
                     List<string>?,
                     List<string>?,
                     Guid?,
@@ -269,6 +283,37 @@ public static class MemoryMcpFunctions
                 query.MemoryId = memoryId;
                 query.Limit = limit;
                 query.Offset = offset;
+                query.IncludeProgressComments = includeProgressComments;
+            }
+        );
+
+    private static Task<MemoryPromptWindowResult?> GetPromptWindow(
+        IServiceProvider services,
+        [Description("The memory ID returned by memory_search or memory_search_by_time.")]
+        Guid memoryId,
+        [Description("The anchor prompt, such as the promptId of a memory_search hit. Omit for the latest prompt.")]
+        Guid? promptId = null,
+        [Description("Prompts to return before the anchor, from 0 to 10.")]
+        int before = 1,
+        [Description("Prompts to return after the anchor, from 0 to 10.")]
+        int after = 1,
+        [Description("Approximate token budget for the returned text, from 128 to 4000.")]
+        int maxTokens = GetMemoryPromptWindowQuery.DefaultMaximumTokens,
+        [Description("Also return the agent's progress comments written during each turn.")]
+        bool includeProgressComments = false
+    ) =>
+        MemoryMcpActionExecutor.ExecuteQuery<
+            GetMemoryPromptWindowQuery,
+            MemoryPromptWindowResult?
+        >(
+            services,
+            query =>
+            {
+                query.MemoryId = memoryId;
+                query.PromptId = promptId ?? Guid.Empty;
+                query.Before = before;
+                query.After = after;
+                query.MaxTokens = maxTokens;
                 query.IncludeProgressComments = includeProgressComments;
             }
         );

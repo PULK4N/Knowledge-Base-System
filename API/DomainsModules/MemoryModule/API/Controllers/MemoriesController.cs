@@ -92,33 +92,6 @@ public sealed class MemoriesController(
         return result is null ? NotFound() : Ok(result);
     }
 
-    [HttpGet("{memoryId:guid}/prompts")]
-    public async Task<ActionResult<MemoryPromptWindowResult>> GetPromptWindow(
-        Guid memoryId,
-        [FromServices] GetMemoryPromptWindowQuery query,
-        [FromQuery] Guid? promptId = null,
-        [FromQuery, Range(0, GetMemoryPromptWindowQuery.MaximumPromptsPerDirection)]
-            int before = 1,
-        [FromQuery, Range(0, GetMemoryPromptWindowQuery.MaximumPromptsPerDirection)]
-            int after = 1,
-        [FromQuery, Range(
-            GetMemoryPromptWindowQuery.MinimumMaximumTokens,
-            GetMemoryPromptWindowQuery.MaximumMaximumTokens
-        )]
-            int maxTokens = GetMemoryPromptWindowQuery.DefaultMaximumTokens
-    )
-    {
-        query.MemoryId = memoryId;
-        query.PromptId = promptId ?? Guid.Empty;
-        query.Before = before;
-        query.After = after;
-        query.MaxTokens = maxTokens;
-
-        var result = await Execute(query);
-
-        return result is null ? NotFound() : Ok(result);
-    }
-
     [HttpGet("{memoryId:guid}/prompts/light")]
     public async Task<ActionResult<MemoryLightConversationDto>> GetLightConversation(
         Guid memoryId,
