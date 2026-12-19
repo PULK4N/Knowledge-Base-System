@@ -3,6 +3,7 @@ stateData: MemoryStateData
 initializationEvents:
   - CodexPromptHookRecordedV1
   - CodexToolCallRecordedV1
+  - CodexCommentaryRecordedV1
   - ClaudePromptHookRecordedV1
   - ClaudeToolCallRecordedV1
   - CodexMemoryMigratedV1
@@ -18,6 +19,9 @@ events:
     hooks:
       - MemoryUpdatedHook
   CodexToolCallRecordedV1:
+    hooks:
+      - MemoryUpdatedHook
+  CodexCommentaryRecordedV1:
     hooks:
       - MemoryUpdatedHook
   ClaudePromptHookRecordedV1:

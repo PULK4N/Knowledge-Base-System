@@ -17,5 +17,8 @@ public sealed class ChatPrompt
     public long? ReasoningOutputTokens { get; set; }
     public List<PromptHookRecord> PromptHookRecords { get; set; } = [];
     public List<ToolCallRecord> ToolCalls { get; set; } = [];
+
+    /// <summary>Progress notes of the turn, in the order they were written.</summary>
+    public List<CommentaryRecord> Commentaries { get; set; } = [];
     public List<MemoryAttachment> Attachments { get; set; } = [];
 }
