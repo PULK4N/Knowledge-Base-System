@@ -1,4 +1,4 @@
-import { AsyncPipe, DatePipe } from '@angular/common';
+import { AsyncPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import {
@@ -36,6 +36,15 @@ export function toolOwnerHookIndex(messages: readonly MemoryLightMessage[]): num
 }
 
 /**
+ * The message the prompt's commentaries are shown before: its first assistant
+ * message, the final answer. Null while the prompt has no answer yet, so the
+ * commentaries go after its last message.
+ */
+export function commentaryAnchorHookIndex(messages: readonly MemoryLightMessage[]): number | null {
+  return messages.find(message => message.role === 'assistant')?.hookIndex ?? null;
+}
+
+/**
  * The messages of one prompt of a live session. It redraws only when its own
  * stream emits, which happens when the prompt got a tool call or a hook
  * record. Tool executions and raw payloads load when opened and load again on
@@ -43,7 +52,7 @@ export function toolOwnerHookIndex(messages: readonly MemoryLightMessage[]): num
  */
 @Component({
   selector: 'li[appMemoryPromptRow]',
-  imports: [AsyncPipe, DatePipe, MarkdownContentComponent],
+  imports: [AsyncPipe, DatePipe, MarkdownContentComponent, NgTemplateOutlet],
   templateUrl: './memory-prompt-row.component.html',
   styleUrl: './memory-prompt-row.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,6 +88,7 @@ export class MemoryPromptRowComponent {
   );
 
   protected readonly toolOwnerHookIndex = toolOwnerHookIndex;
+  protected readonly commentaryAnchorHookIndex = commentaryAnchorHookIndex;
 
   protected roleLabel(role: MemoryMessageRole): string {
     return ROLE_LABELS[role];

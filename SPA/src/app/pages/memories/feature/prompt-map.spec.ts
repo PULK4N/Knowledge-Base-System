@@ -6,6 +6,7 @@ function prompt(
   toolCallCount = 0,
   hookRecordCount = 1,
   outputTokens: number | null = null,
+  commentaryCount = 0,
 ): MemoryLightPrompt {
   return {
     promptId,
@@ -19,6 +20,11 @@ function prompt(
     messages: [],
     toolCallCount,
     hookRecordCount,
+    commentaries: Array.from({ length: commentaryCount }, (_, index) => ({
+      itemId: `item-${index}`,
+      timestamp: '2026-12-19T10:00:00Z',
+      text: 'Checking',
+    })),
   };
 }
 
@@ -28,7 +34,8 @@ describe('promptChanged', () => {
     [prompt('p', 2, 1), true],
     [prompt('p', 1, 2), true],
     [prompt('p', 1, 1, 500), false],
-  ])('compares only tool and hook record counts', (next, changed) => {
+    [prompt('p', 1, 1, null, 1), true],
+  ])('compares only tool call, hook record and commentary counts', (next, changed) => {
     expect(promptChanged(prompt('p', 1, 1), next)).toBe(changed);
   });
 });

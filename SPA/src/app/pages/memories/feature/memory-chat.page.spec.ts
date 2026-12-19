@@ -37,6 +37,7 @@ function prompt(
     messages,
     toolCallCount,
     hookRecordCount: messages.length,
+    commentaries: [],
   };
 }
 

@@ -299,7 +299,7 @@ describe('MemoryService', () => {
     expect((await resultPromise).items).toEqual([]);
   });
 
-  it('reads the light conversation and keys messages by prompt and hook', async () => {
+  it('reads the light conversation, keys messages by prompt and hook and keeps commentaries apart', async () => {
     const resultPromise = firstValueFrom(service.getLight('memory 1'));
 
     http.expectOne('/api/memories/memory%201/prompts/light').flush({
@@ -322,6 +322,7 @@ describe('MemoryService', () => {
             { hookIndex: 0, hookEventName: 'UserPromptSubmit', role: 'user', text: 'Go' },
             { hookIndex: 2, hookEventName: 'Stop', role: 'unknown', text: 'Done' },
           ],
+          commentaries: [{ itemId: 'item-1', timestamp: '2026-12-13T08:00:05Z', text: 'Checking' }],
           toolCallCount: 3,
           hookRecordCount: 4,
         },
@@ -334,6 +335,9 @@ describe('MemoryService', () => {
     expect(result.prompts[0].messages.map(message => [message.id, message.role])).toEqual([
       ['prompt-1:0', 'user'],
       ['prompt-1:2', 'hook'],
+    ]);
+    expect(result.prompts[0].commentaries).toEqual([
+      { itemId: 'item-1', timestamp: '2026-12-13T08:00:05Z', text: 'Checking' },
     ]);
   });
 

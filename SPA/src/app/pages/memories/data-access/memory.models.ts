@@ -134,9 +134,17 @@ export interface MemoryLightMessage {
   readonly text: string;
 }
 
+/** A progress note the agent wrote during a prompt, before its final answer. */
+export interface MemoryLightCommentary {
+  readonly itemId: string;
+  readonly timestamp: string;
+  readonly text: string;
+}
+
 /**
  * One prompt of a live session. A prompt counts as changed only when
- * toolCallCount or hookRecordCount differs; tokens and model may be stale.
+ * toolCallCount, hookRecordCount or the number of commentaries differs; tokens
+ * and model may be stale.
  */
 export interface MemoryLightPrompt {
   readonly promptId: string;
@@ -148,6 +156,7 @@ export interface MemoryLightPrompt {
   readonly outputTokens: number | null;
   readonly reasoningOutputTokens: number | null;
   readonly messages: readonly MemoryLightMessage[];
+  readonly commentaries: readonly MemoryLightCommentary[];
   readonly toolCallCount: number;
   readonly hookRecordCount: number;
 }

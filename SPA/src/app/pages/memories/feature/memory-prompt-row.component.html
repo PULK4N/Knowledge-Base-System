@@ -1,5 +1,9 @@
 @if (prompt$ | async; as prompt) {
+  @let commentaryAnchor = commentaryAnchorHookIndex(prompt.messages);
   @for (message of prompt.messages; track message.id) {
+    @if (message.hookIndex === commentaryAnchor) {
+      <ng-container *ngTemplateOutlet="commentaryCards; context: { $implicit: prompt.commentaries }" />
+    }
     <article class="chat-message" [class]="'role-' + message.role">
       <div class="message-heading">
         <span class="role-badge">{{ roleLabel(message.role) }}</span>
@@ -75,4 +79,28 @@
       }
     </article>
   }
+  @if (commentaryAnchor === null) {
+    <ng-container *ngTemplateOutlet="commentaryCards; context: { $implicit: prompt.commentaries }" />
+  }
 }
+
+<ng-template #commentaryCards let-commentaries>
+  @for (commentary of commentaries; track commentary.itemId) {
+    <article class="chat-message role-assistant">
+      <div class="message-heading">
+        <span class="role-badge">{{ roleLabel('assistant') }}</span>
+        <span class="hook-name">Commentary</span>
+        <time [attr.datetime]="commentary.timestamp">
+          {{ commentary.timestamp | date: 'medium' }}
+        </time>
+      </div>
+
+      <app-markdown-content
+        class="readme-document"
+        [blocks]="emptyBlocks"
+        [markdown]="commentary.text"
+        emptyMessage="This message has no content."
+      />
+    </article>
+  }
+</ng-template>

@@ -2,8 +2,9 @@ import { BehaviorSubject, Observable } from 'rxjs';
 import { MemoryLightPrompt } from '../data-access/memory.models';
 
 /**
- * A prompt changed only when it got a tool call or a hook record, such as the
- * agent's response. Tokens and model are allowed to show older values.
+ * A prompt changed only when it got a tool call, a hook record, such as the
+ * agent's response, or a commentary. Tokens and model are allowed to show
+ * older values.
  */
 export function promptChanged(
   previous: MemoryLightPrompt,
@@ -11,7 +12,8 @@ export function promptChanged(
 ): boolean {
   return (
     previous.toolCallCount !== next.toolCallCount ||
-    previous.hookRecordCount !== next.hookRecordCount
+    previous.hookRecordCount !== next.hookRecordCount ||
+    previous.commentaries.length !== next.commentaries.length
   );
 }
 
