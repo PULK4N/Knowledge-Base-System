@@ -41,6 +41,9 @@ public sealed class MemoryStateMachineDefinitionTests
         EventValidatorContainer.AddEventValidator(
             typeof(PromptModelMustNotBeSetValidator)
         );
+        EventValidatorContainer.AddEventValidator(
+            typeof(CommentaryMustNotBeRecordedValidator)
+        );
         var provider = new YamlStateMachineDefinitionProvider(
             Path.Combine(AppContext.BaseDirectory, "StateMachines")
         );
@@ -66,6 +69,11 @@ public sealed class MemoryStateMachineDefinitionTests
                 nameof(PromptModelMustNotBeSetValidator)
             ],
             definition.Events[nameof(PromptModelSetV1)].PreEventValidators
+        );
+        Assert.Equal(
+            [nameof(CommentaryMustNotBeRecordedValidator)],
+            definition.Events[nameof(CodexCommentaryRecordedV1)]
+                .PreEventValidators
         );
         Assert.Equal(
             [

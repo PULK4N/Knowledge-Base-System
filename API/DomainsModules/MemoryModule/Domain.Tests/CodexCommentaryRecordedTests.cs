@@ -1,6 +1,7 @@
 using EventSourcing.Shared.Models;
 using MemoryModule.Domain.Events;
 using MemoryModule.Domain.Models;
+using MemoryModule.Domain.Validators;
 
 namespace MemoryModule.Domain.Tests;
 
@@ -69,6 +70,35 @@ public sealed class CodexCommentaryRecordedTests
             ["item-2", "item-5"],
             prompt.Commentaries.Select(commentary => commentary.ItemId)
         );
+    }
+
+    [Theory]
+    [InlineData(false, "item-2", true)]
+    [InlineData(true, "item-5", true)]
+    [InlineData(true, "item-2", false)]
+    public void CommentaryMustNotBeRecorded_RejectsAnItemThePromptAlreadyHas(
+        bool withPrompt,
+        string itemId,
+        bool expected
+    )
+    {
+        var state = new MemoryStateData(MemoryAggregateId);
+        if (withPrompt)
+            new CodexCommentaryRecordedV1(ThreadId, PromptId, "item-2", "First")
+                .Apply(state, ExecutionInfo(Timestamp));
+        var payload = EventPayload.Create(
+            EventExecutor.FromDatabaseGuid(
+                Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
+            ),
+            MemoryAggregateId,
+            "memory-state-machine",
+            new CodexCommentaryRecordedV1(ThreadId, PromptId, itemId, "Again")
+        );
+
+        var result = new CommentaryMustNotBeRecordedValidator().Validate(state, payload);
+
+        Assert.Equal(expected, result.Succeded);
+        Assert.Equal(expected, result.FailureReason is null);
     }
 
     private static EventExecutionInfo ExecutionInfo(DateTime timestamp) =>
