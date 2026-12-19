@@ -584,6 +584,46 @@ public sealed class MemoryQueryTests
         );
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PromptWindow_returns_commentaries_apart_from_the_prompt_text_only_when_asked(
+        bool includeProgressComments
+    )
+    {
+        var memory = CreateMemory(
+            "11111111-1111-1111-1111-111111111111",
+            "aaaaaaaa-1111-1111-1111-111111111111",
+            "Summary",
+            1
+        );
+        memory.Events.Add(
+            CreatePayload(
+                memory.AggregateId,
+                memory.Events.Count + 1,
+                new CodexCommentaryRecordedV1(memory.ThreadId, memory.PromptIds[0], "item-2", "Checking the log")
+            )
+        );
+        var query = new GetMemoryPromptWindowQuery(
+            CreateStateCalculator(),
+            new FakeEventStore(memory)
+        )
+        {
+            MemoryId = memory.AggregateId.Value,
+            IncludeProgressComments = includeProgressComments
+        };
+
+        var result = await query.Execute(Executor);
+
+        var prompt = Assert.Single(Assert.IsType<MemoryPromptWindowResult>(result).Prompts);
+        Assert.Contains("prompt-1", prompt.Text);
+        Assert.DoesNotContain("Checking the log", prompt.Text);
+        Assert.Equal(
+            includeProgressComments ? ["Checking the log"] : [],
+            prompt.Commentaries.Select(commentary => commentary.Text).ToList()
+        );
+    }
+
     private static MemoryFixture CreateMemory(
         string aggregateId,
         string threadId,

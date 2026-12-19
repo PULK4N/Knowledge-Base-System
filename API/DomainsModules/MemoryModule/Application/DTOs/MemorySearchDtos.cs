@@ -31,10 +31,15 @@ public sealed record MemoryPromptWindowResult(
     bool IsTruncated
 );
 
+/// <summary>
+/// One prompt of a prompt window. Commentaries are the agent's progress notes,
+/// returned apart from the prompt's hook text and only when requested.
+/// </summary>
 public sealed record MemoryPromptDto(
     Guid PromptId,
     DateTime PromptStartTimestamp,
     string Text,
+    List<MemoryCommentaryDto> Commentaries,
     long? InputTokens = null,
     long? CachedInputTokens = null,
     long? CacheWriteInputTokens = null,

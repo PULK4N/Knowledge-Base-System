@@ -24,6 +24,9 @@ public sealed class GetMemoryPromptWindowQuery(
     public int After { get; set; } = 1;
     public int MaxTokens { get; set; } = DefaultMaximumTokens;
 
+    /// <summary>Also include the progress comments the agent wrote during each turn.</summary>
+    public bool IncludeProgressComments { get; set; }
+
     public override Task<bool> CanExecute(Executor executor) =>
         Task.FromResult(
             MemoryId != Guid.Empty
@@ -70,7 +73,8 @@ public sealed class GetMemoryPromptWindowQuery(
             anchorIndex,
             firstIndex,
             lastIndex,
-            budget
+            budget,
+            IncludeProgressComments
         );
 
         return new MemoryPromptWindowResult(
@@ -91,7 +95,8 @@ public sealed class GetMemoryPromptWindowQuery(
         int anchorIndex,
         int firstIndex,
         int lastIndex,
-        ApproximateTokenBudget budget
+        ApproximateTokenBudget budget,
+        bool includeProgressComments
     )
     {
         var priorityIndexes = new List<int> { anchorIndex };
@@ -121,6 +126,9 @@ public sealed class GetMemoryPromptWindowQuery(
                             prompt.PromptId.Value,
                             prompt.PromptStartTimestamp,
                             text,
+                            includeProgressComments
+                                ? TakeCommentaries(prompt, budget)
+                                : [],
                             prompt.InputTokens,
                             prompt.CachedInputTokens,
                             prompt.CacheWriteInputTokens,
@@ -134,6 +142,22 @@ public sealed class GetMemoryPromptWindowQuery(
             .ThenBy(prompt => prompt.PromptId)
             .ToList();
     }
+
+    /// <summary>
+    /// The prompt's commentaries that still fit the budget after its hook text.
+    /// </summary>
+    private static List<MemoryCommentaryDto> TakeCommentaries(
+        ChatPrompt prompt,
+        ApproximateTokenBudget budget
+    ) =>
+        prompt.Commentaries
+            .Select(
+                commentary => budget.Take(commentary.Text) is { } text
+                    ? new MemoryCommentaryDto(commentary.ItemId, commentary.Timestamp, text)
+                    : null
+            )
+            .OfType<MemoryCommentaryDto>()
+            .ToList();
 
     private static string Compile(ChatPrompt prompt) =>
         string.Join(
