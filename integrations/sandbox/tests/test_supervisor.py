@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import importlib.util
+import json
 import sys
 import tempfile
 import unittest
@@ -9,6 +11,10 @@ from typing import Any, Dict, List, Optional
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import supervisor  # noqa: E402
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+PLUGIN_HOOK = (Path(__file__).resolve().parents[2]
+               / "codex" / "plugins" / "mcp-knowledge-base" / "hooks" / "write_memory.py")
 
 THREAD = "11111111-1111-1111-1111-111111111111"
 OTHER = "22222222-2222-2222-2222-222222222222"
@@ -62,12 +68,29 @@ class FakeKb:
         self.acked.append(delivery_id)
 
 
+class FakeMemory:
+    def __init__(self, error: Optional[Exception] = None) -> None:
+        self.commentary: List[tuple] = []
+        self.error = error
+
+    def add_commentary(self, thread_id: str, turn_id: str, item_id: str, text: str) -> None:
+        if self.error:
+            raise self.error
+        self.commentary.append((thread_id, turn_id, item_id, text))
+
+
+def commentary_event() -> Dict[str, Any]:
+    """item/completed as codex-cli 0.174.0's app-server protocol defines it (generate-ts)."""
+    return json.loads((FIXTURES / "item_completed_commentary.json").read_text(encoding="utf-8"))
+
+
 class SupervisorTests(unittest.TestCase):
     def setUp(self) -> None:
         self._temp = tempfile.TemporaryDirectory()
         self.state = Path(self._temp.name)
         self.server = FakeServer()
         self.kb = FakeKb()
+        self.memory = FakeMemory()
         self.supervisor = self.create()
 
     def tearDown(self) -> None:
@@ -75,7 +98,8 @@ class SupervisorTests(unittest.TestCase):
 
     def create(self, model: Optional[str] = "gpt-6.1-sol") -> supervisor.Supervisor:
         return supervisor.Supervisor(
-            self.server, self.kb, supervisor.WaitingList(self.state / "waiting.json"), "/workspace", model)
+            self.server, self.kb, supervisor.WaitingList(self.state / "waiting.json"), "/workspace", model,
+            self.memory)
 
     def pull_all(self) -> None:
         while self.kb.messages:
@@ -201,6 +225,73 @@ class SupervisorTests(unittest.TestCase):
             {"kb:hooks.json:session_start:0:0": {"trusted_hash": "sha256:aa", "enabled": True}},
             params["edits"][0]["value"])
         self.assertEqual(["initialize", "initialized", "hooks/list", "config/batchWrite"], self.server.methods())
+
+
+class CommentaryTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.memory = FakeMemory()
+        state = tempfile.TemporaryDirectory()
+        self.addCleanup(state.cleanup)
+        self.supervisor = supervisor.Supervisor(
+            FakeServer(), FakeKb(), supervisor.WaitingList(Path(state.name) / "waiting.json"),
+            "/workspace", None, self.memory)
+
+    def test_completed_commentary_is_queued(self) -> None:
+        self.supervisor.handle_event(commentary_event())
+
+        self.assertEqual(
+            [("019fb72e-e0c3-7452-b32b-5bbf65433c98", "019fb72e-e3c3-7093-a89d-050d309ca4ac", "msg_0abc",
+              "I'll check the build log first, then fix the missing using in SandboxModule.")],
+            self.memory.commentary)
+
+    def test_other_agent_messages_and_events_are_not_queued(self) -> None:
+        events = []
+        for phase, text in (("final_answer", "Done"), ("partial_answer", "Do"), (None, "Done"),
+                            ("commentary", "  ")):
+            event = commentary_event()
+            event["params"]["item"].update(phase=phase, text=text)
+            events.append(event)
+        started = commentary_event()
+        started["method"] = "item/started"
+        delta = {"method": "item/agentMessage/delta",
+                 "params": {"threadId": THREAD, "turnId": OTHER, "itemId": "msg_0abc", "delta": "I'll"}}
+        command = commentary_event()
+        command["params"]["item"] = {"type": "commandExecution", "id": "call-1"}
+
+        for event in events + [started, delta, command]:
+            self.supervisor.handle_event(event)
+
+        self.assertEqual([], self.memory.commentary)
+
+    def test_a_queue_failure_is_logged_and_does_not_stop_the_supervisor(self) -> None:
+        self.memory.error = OSError("disk full")
+
+        with self.assertLogs(supervisor.LOGGER, "WARNING"):
+            self.supervisor.handle_event(commentary_event())
+
+
+class MemoryQueueTests(unittest.TestCase):
+    def test_commentary_is_written_for_the_plugin_drain_worker_and_the_worker_started(self) -> None:
+        started = []
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "kb-memory-queue"
+            queue = supervisor.MemoryQueue(root, PLUGIN_HOOK, start=lambda *args, **kwargs: started.append(args[0]))
+
+            queue.add_commentary(THREAD, OTHER, "msg_0abc", "Checking the log")
+
+            self.assertEqual([[sys.executable, str(PLUGIN_HOOK), "--drain"]], started)
+            self.assertEqual([], list(root.glob("*.tmp")))
+            spec = importlib.util.spec_from_file_location("write_memory", PLUGIN_HOOK)
+            write_memory = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(write_memory)
+            sent = []
+            client = type("Client", (), {"record": lambda self, payload: sent.append(payload)})()
+            write_memory.MemoryHookQueue(root).drain(client)
+
+        self.assertEqual(
+            [{"hook_event_name": "Commentary", "session_id": THREAD, "turn_id": OTHER,
+              "item_id": "msg_0abc", "text": "Checking the log"}],
+            sent)
 
 
 if __name__ == "__main__":

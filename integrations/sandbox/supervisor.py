@@ -8,11 +8,15 @@ Base, and feeds them to Codex one turn at a time:
 - ``compact`` compacts a thread once its turn has ended, unless more work for that thread waits;
 - nothing interrupts a running turn: everything waits in one list, oldest first.
 
+While a turn runs, each commentary message Codex completes (its progress notes before the final
+answer) is written to the KB plugin's memory queue, which the plugin's drain worker sends to the KB.
+
 Messages are acknowledged once they are saved to the waiting list on disk, so a restart picks
 them up again. Environment: ``KB_URL``, ``KB_API_KEY``; optional ``CODEX_BIN`` (default
 ``codex``), ``CODEX_MODEL`` (the model every thread runs on; Codex's default when unset),
-``SANDBOX_WORKSPACE`` (default ``/workspace``) and ``SANDBOX_STATE`` (default ``/logs``, where
-``supervisor.log`` and ``waiting.json`` live).
+``SANDBOX_WORKSPACE`` (default ``/workspace``), ``SANDBOX_STATE`` (default ``/logs``, where
+``supervisor.log`` and ``waiting.json`` live), ``MCP_KNOWLEDGE_BASE_MEMORY_QUEUE`` (the memory queue
+folder the plugin hooks share) and ``KB_MEMORY_DRAIN_SCRIPT`` (default the plugin copy in the image).
 """
 from __future__ import annotations
 
@@ -27,6 +31,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set
@@ -39,6 +44,9 @@ COMPACT = "compact"
 IDLE_POLL_SECONDS = 20
 BUSY_POLL_SECONDS = 2
 TURN_STALL_SECONDS = 6 * 60 * 60
+COMMENTARY = "Commentary"
+COMMENTARY_PHASE = "commentary"
+DEFAULT_DRAIN_SCRIPT = "/opt/kb-marketplace/plugins/mcp-knowledge-base/hooks/write_memory.py"
 
 
 class AppServerError(Exception):
@@ -143,6 +151,54 @@ class KbMessages:
         return json.loads(text) if text.strip() else None
 
 
+class MemoryQueue:
+    """The KB plugin's memory queue folder, shared with the hooks Codex runs.
+
+    Records are written the way the plugin's hooks write them, one file per record named by time,
+    and the plugin's drain worker sends them in order and keeps them when the KB is unreachable.
+    """
+
+    def __init__(self, root: Path, drain_script: Path,
+                 start: Callable[..., Any] = subprocess.Popen):
+        self._root = root
+        self._drain_script = drain_script
+        self._start = start
+
+    def add_commentary(self, thread_id: str, turn_id: str, item_id: str, text: str) -> None:
+        self._enqueue({
+            "hook_event_name": COMMENTARY,
+            "session_id": thread_id,
+            "turn_id": turn_id,
+            "item_id": item_id,
+            "text": text,
+        })
+        self._start(
+            [sys.executable, str(self._drain_script), "--drain"],
+            cwd=str(self._drain_script.parent),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+            **_detached_process_options(),
+        )
+
+    def _enqueue(self, record: Dict[str, Any]) -> None:
+        self._root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        name = f"{time.time_ns():020d}-{uuid.uuid4().hex}"
+        temporary = self._root / f"{name}.tmp"
+        temporary.write_text(json.dumps(record), encoding="utf-8")
+        temporary.chmod(0o600)
+        os.replace(temporary, self._root / f"{name}.json")
+
+
+def _detached_process_options() -> Dict[str, Any]:
+    """Keep the drain worker running on its own. ``start_new_session`` is POSIX-only; Windows
+    detaches the child from the console instead."""
+    if hasattr(subprocess, "DETACHED_PROCESS"):
+        return {"creationflags": subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
+    return {"start_new_session": True}
+
+
 @dataclass
 class Work:
     kind: str
@@ -180,9 +236,10 @@ class WaitingList:
 
 class Supervisor:
     def __init__(self, server: Any, kb: Any, waiting: WaitingList, workspace: str,
-                 model: Optional[str], clock: Callable[[], float] = time.monotonic):
+                 model: Optional[str], memory: Any, clock: Callable[[], float] = time.monotonic):
         self.server = server
         self.model = model
+        self.memory = memory
         self.kb = kb
         self.waiting = waiting
         self.workspace = workspace
@@ -233,11 +290,27 @@ class Supervisor:
             # Approvals and other server requests: the container runs without them.
             self.server.respond_error(event["id"], f"The sandbox supervisor does not handle {method}.")
             return
-        if method in ("turn/completed", "thread/compacted") and params.get("threadId") == self.running_thread:
+        if method == "item/completed":
+            self._record_commentary(params)
+        elif method in ("turn/completed", "thread/compacted") and params.get("threadId") == self.running_thread:
             LOGGER.info("Thread %s is idle (%s).", self.running_thread, method)
             self.running_thread = None
         elif method == "supervisor/appServerExited":
             raise AppServerError("codex app-server exited.")
+
+    def _record_commentary(self, params: Dict[str, Any]) -> None:
+        """Only completed commentary: final answers come from the Stop hook, and deltas are partial."""
+        item = params.get("item") or {}
+        text = item.get("text")
+        if (item.get("type") != "agentMessage" or item.get("phase") != COMMENTARY_PHASE
+                or not isinstance(text, str) or not text.strip()):
+            return
+        try:
+            self.memory.add_commentary(
+                str(params["threadId"]), str(params["turnId"]), str(item["id"]), text)
+        except (KeyError, OSError) as error:
+            # Progress notes are not worth stopping the agent for.
+            LOGGER.warning("Could not queue commentary: %s", error)
 
     def start_next(self) -> None:
         if self.running_thread is not None:
@@ -346,8 +419,15 @@ def main() -> int:
     server = AppServer([os.environ.get("CODEX_BIN", "codex"), "app-server"], workspace)
     model = os.environ.get("CODEX_MODEL", "").strip() or None
     LOGGER.info("Threads run on %s.", model or "Codex's default model")
+    queue = os.environ.get("MCP_KNOWLEDGE_BASE_MEMORY_QUEUE", "").strip()
+    if not queue:
+        LOGGER.error("MCP_KNOWLEDGE_BASE_MEMORY_QUEUE must be set.")
+        return 1
+    memory = MemoryQueue(
+        Path(queue), Path(os.environ.get("KB_MEMORY_DRAIN_SCRIPT", DEFAULT_DRAIN_SCRIPT)))
     supervisor = Supervisor(
-        server, KbMessages(kb_url, api_key), WaitingList(state / "waiting.json"), workspace, model)
+        server, KbMessages(kb_url, api_key), WaitingList(state / "waiting.json"), workspace, model,
+        memory)
     try:
         supervisor.run_forever()
     except AppServerError as error:

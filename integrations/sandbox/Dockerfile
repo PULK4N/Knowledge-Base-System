@@ -14,6 +14,9 @@ RUN apt-get update \
 # The runner starts containers as the host user (any uid), so the home folder must be writable by all.
 RUN mkdir -p /home/sandbox && chmod 1777 /home/sandbox
 ENV HOME=/home/sandbox
+# The supervisor writes commentary into the same memory queue the plugin hooks use. It sits in the
+# mounted .codex folder so queued records survive a container restart.
+ENV MCP_KNOWLEDGE_BASE_MEMORY_QUEUE=/home/sandbox/.codex/kb-memory-queue
 
 COPY integrations/sandbox/marketplace.json /opt/kb-marketplace/.agents/plugins/marketplace.json
 COPY integrations/codex/plugins/mcp-knowledge-base /opt/kb-marketplace/plugins/mcp-knowledge-base

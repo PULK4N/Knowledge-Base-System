@@ -1,0 +1,19 @@
+{
+  "jsonrpc": "2.0",
+  "method": "item/completed",
+  "params": {
+    "threadId": "019fb72e-e0c3-7452-b32b-5bbf65433c98",
+    "turnId": "019fb72e-e3c3-7093-a89d-050d309ca4ac",
+    "completedAtMs": 1797700000000,
+    "item": {
+      "type": "agentMessage",
+      "id": "msg_0abc",
+      "text": "I'll check the build log first, then fix the missing using in SandboxModule.",
+      "phase": "commentary",
+      "moderation": null,
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null
+    }
+  }
+}
