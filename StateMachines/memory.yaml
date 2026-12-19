@@ -22,6 +22,8 @@ events:
     hooks:
       - MemoryUpdatedHook
   CodexCommentaryRecordedV1:
+    preEventValidators:
+      - CommentaryMustNotBeRecordedValidator
     hooks:
       - MemoryUpdatedHook
   ClaudePromptHookRecordedV1:
