@@ -105,6 +105,69 @@ class WriteMemoryTests(unittest.TestCase):
                 write_memory._memory_hook_url(),
             )
 
+    def test_queue_directory_prefers_the_shared_queue_variable(self):
+        with tempfile.TemporaryDirectory() as data:
+            shared = str(Path(data) / "shared-queue")
+            for environment, expected in (
+                ({"PLUGIN_DATA": data}, Path(data) / "memory-queue"),
+                (
+                    {"PLUGIN_DATA": data, "MCP_KNOWLEDGE_BASE_MEMORY_QUEUE": shared},
+                    Path(shared),
+                ),
+            ):
+                with self.subTest(environment=environment), mock.patch.dict(
+                    write_memory.os.environ, environment, clear=True
+                ):
+                    self.assertEqual(expected, write_memory._queue_directory())
+
+    def test_commentary_url_uses_override_or_knowledge_base_mcp_url(self):
+        for environment, expected in (
+            (
+                {"MCP_KNOWLEDGE_BASE_URL": "http://knowledge-base/mcp"},
+                "http://knowledge-base/api/memory/codex/commentary",
+            ),
+            (
+                {"MCP_KNOWLEDGE_BASE_COMMENTARY_URL": "http://knowledge-base/custom"},
+                "http://knowledge-base/custom",
+            ),
+        ):
+            with self.subTest(environment=environment), mock.patch.dict(
+                write_memory.os.environ, environment, clear=True
+            ):
+                self.assertEqual(expected, write_memory._commentary_url())
+
+    def test_commentary_records_are_sent_to_the_commentary_endpoint(self):
+        commentary = {
+            "hook_event_name": "Commentary",
+            "session_id": SESSION_ID,
+            "turn_id": TURN_ID,
+            "item_id": "item-2",
+            "text": "Checking the log",
+        }
+        stop = self.event("Stop", last_assistant_message="Done")
+        with mock.patch.dict(
+            write_memory.os.environ,
+            {
+                "MCP_KNOWLEDGE_BASE_MEMORY_HOOK_URL": "http://knowledge-base/prompts",
+                "MCP_KNOWLEDGE_BASE_COMMENTARY_URL": "http://knowledge-base/commentary",
+            },
+            clear=True,
+        ), mock.patch.object(write_memory.urllib.request, "urlopen") as deliver:
+            client = write_memory.RoutedMemoryApiClient()
+            client.record(commentary)
+            client.record(stop)
+
+        self.assertEqual(
+            [
+                ("http://knowledge-base/commentary", commentary),
+                ("http://knowledge-base/prompts", stop),
+            ],
+            [
+                (call.args[0].full_url, json.loads(call.args[0].data))
+                for call in deliver.call_args_list
+            ],
+        )
+
     def test_user_prompt_is_queued_and_worker_is_started(self):
         with tempfile.TemporaryDirectory() as data:
             queue = write_memory.MemoryHookQueue(Path(data))

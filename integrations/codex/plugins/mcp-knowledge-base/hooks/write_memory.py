@@ -41,6 +41,8 @@ IMAGE_EXTENSIONS = {
 
 API_KEY_VARIABLE = "KB_API_KEY"
 SANDBOX_ID_VARIABLE = "KB_SANDBOX_ID"
+QUEUE_DIRECTORY_VARIABLE = "MCP_KNOWLEDGE_BASE_MEMORY_QUEUE"
+COMMENTARY_EVENT = "Commentary"
 
 
 def _add_api_key(request: urllib.request.Request) -> None:
@@ -116,15 +118,23 @@ class MemoryApiClient:
 
 
 class RoutedMemoryApiClient(MemoryApiClient):
-    """Select the destination for each record in the shared hook queue."""
+    """Select the destination for each record in the shared hook queue.
+
+    Commentary records come from the sandbox supervisor, not from a hook, and
+    go to their own endpoint so they never become hook records.
+    """
 
     def __init__(self) -> None:
         super().__init__(_memory_hook_url())
         self._tool_client = MemoryApiClient(_tool_use_hook_url())
+        self._commentary_client = MemoryApiClient(_commentary_url())
 
     def record(self, payload: dict[str, Any]) -> None:
-        if payload.get("hook_event_name") == "PostToolUse":
+        event_name = payload.get("hook_event_name")
+        if event_name == "PostToolUse":
             self._tool_client.record(payload)
+        elif event_name == COMMENTARY_EVENT:
+            self._commentary_client.record(payload)
         else:
             super().record(payload)
 
@@ -486,6 +496,13 @@ def _backlog_warning(previous_failure: str | None) -> dict[str, Any] | None:
 
 
 def _queue_directory() -> Path:
+    """The shared queue folder. The sandbox container sets
+    MCP_KNOWLEDGE_BASE_MEMORY_QUEUE so its supervisor and the hooks Codex
+    starts use the same folder; otherwise it lives in Codex's plugin data."""
+    queue = os.environ.get(QUEUE_DIRECTORY_VARIABLE)
+    if queue:
+        return Path(queue)
+
     configured = os.environ.get("PLUGIN_DATA")
     root = (
         Path(configured)
@@ -526,6 +543,19 @@ def _tool_use_hook_url() -> str:
     )
     return urllib.parse.urlunsplit(
         (parsed.scheme, parsed.netloc, "/api/memory/codex/tool-calls", "", "")
+    )
+
+
+def _commentary_url() -> str:
+    override = os.environ.get("MCP_KNOWLEDGE_BASE_COMMENTARY_URL")
+    if override:
+        return override
+
+    parsed = urllib.parse.urlsplit(
+        os.environ.get("MCP_KNOWLEDGE_BASE_URL") or "http://localhost:5231/mcp"
+    )
+    return urllib.parse.urlunsplit(
+        (parsed.scheme, parsed.netloc, "/api/memory/codex/commentary", "", "")
     )
 
 
