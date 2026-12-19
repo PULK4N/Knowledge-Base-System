@@ -38,6 +38,21 @@ public sealed class MemoryController(
         return Ok(await Execute(command));
     }
 
+    /// <summary>
+    /// Receives a Codex commentary message, the progress note a sandbox agent
+    /// writes during a turn, from the supervisor's memory queue.
+    /// </summary>
+    [HttpPost("codex/commentary")]
+    public async Task<ActionResult<MemoryCommandResult>> RecordCommentary(
+        [FromBody] JsonElement payload,
+        [FromServices] RecordCodexCommentaryCommand command
+    )
+    {
+        payload.MapTo(command);
+
+        return Ok(await Execute(command));
+    }
+
     [HttpPost("claude/prompt-hooks")]
     public async Task<ActionResult<MemoryCommandResult>> RecordClaudePromptHook(
         [FromBody] JsonElement payload,
