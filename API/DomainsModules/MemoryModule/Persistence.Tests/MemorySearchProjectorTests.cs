@@ -40,6 +40,29 @@ public sealed class MemorySearchProjectorTests
     }
 
     [Fact]
+    public async Task Update_leaves_commentary_out_of_search()
+    {
+        var state = CreateMemory();
+        state.ChatPrompts.Values.Single().Commentaries =
+            [new CommentaryRecord { ItemId = "item-2", Text = "progress note" }];
+        var repository = new FakeRepository();
+        var knowledgeRepository = new FakeKnowledgeRepository();
+        var projector = new MemorySearchProjector(
+            new FakeEmbeddingGenerator(),
+            new FakeProjectionWriter(repository, knowledgeRepository)
+        );
+
+        await projector.Update([CreateStateInfo(state)]);
+
+        var document = Assert.Single(repository.Documents);
+        Assert.DoesNotContain("progress note", document.Text);
+        Assert.DoesNotContain(
+            knowledgeRepository.Documents,
+            knowledge => knowledge.Text.Contains("progress note")
+        );
+    }
+
+    [Fact]
     public async Task Update_projects_summary_as_searchable_text_and_embedding()
     {
         var state = CreateMemory();

@@ -206,6 +206,81 @@ public sealed class MemoryConversationQueryTests
         Assert.Null(partial!.TotalTokens);
     }
 
+    [Fact]
+    public async Task Execute_returns_the_commentaries_apart_from_the_messages()
+    {
+        var promptId = new PromptId(Guid.Parse("cccccccc-cccc-cccc-cccc-000000000001"));
+        var query = new GetMemoryConversationQuery(
+            new FakeMemoryConversationRepository(
+                [CreateMessage(PromptHookMessageRoles.User, "Refactor the outbox")]
+            )
+            {
+                Commentaries = [CreateCommentary(promptId, "item-1", "Checking the outbox")]
+            },
+            new FakeMemoryToolCallRepository([]),
+            new FakeMemorySummaryRepository(CreateSummary())
+        )
+        {
+            MemoryId = MemoryId
+        };
+
+        var result = await query.Execute(Executor);
+
+        Assert.NotNull(result);
+        Assert.Equal("Refactor the outbox", Assert.Single(result.Messages).Message);
+        Assert.Equal(
+            new MemoryConversationCommentaryDto(promptId.Value, "item-1", DateTime.UnixEpoch, "Checking the outbox"),
+            Assert.Single(result.Commentaries)
+        );
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Text_query_returns_the_commentaries_of_the_page_prompts_only_when_asked(
+        bool includeProgressComments
+    )
+    {
+        var firstPrompt = new PromptId(Guid.Parse("cccccccc-cccc-cccc-cccc-000000000001"));
+        var laterPrompt = new PromptId(Guid.Parse("cccccccc-cccc-cccc-cccc-000000000002"));
+        var query = new GetMemoryConversationTextQuery(
+            new FakeMemoryConversationRepository(
+                [
+                    CreateMessage(PromptHookMessageRoles.User, "First"),
+                    CreateMessage(PromptHookMessageRoles.User, "Later") with { PromptId = laterPrompt }
+                ]
+            )
+            {
+                Commentaries =
+                [
+                    CreateCommentary(firstPrompt, "item-1", "Checking"),
+                    CreateCommentary(laterPrompt, "item-2", "Fixing")
+                ]
+            },
+            new FakeMemorySummaryRepository(null)
+        )
+        {
+            MemoryId = MemoryId,
+            Limit = 1,
+            IncludeProgressComments = includeProgressComments
+        };
+
+        var result = await query.Execute(Executor);
+
+        Assert.Equal("First", Assert.Single(result.Messages).Text);
+        Assert.Equal(
+            includeProgressComments ? ["Checking"] : [],
+            result.Commentaries.Select(commentary => commentary.Text).ToList()
+        );
+    }
+
+    private static MemoryConversationCommentary CreateCommentary(
+        PromptId promptId,
+        string itemId,
+        string text
+    ) =>
+        new(AggregateId.FromDatabaseGuid(MemoryId), promptId, itemId, DateTime.UnixEpoch, text);
+
     private static GetMemoryConversationQuery CreateQuery(
         List<MemoryConversationMessage> messages,
         MemorySummary? summary,

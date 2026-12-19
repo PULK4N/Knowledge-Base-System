@@ -202,6 +202,32 @@ public sealed class MemoryConversationProjectorTests
         Assert.Equal("Done", repository.Messages[3].Message);
     }
 
+    [Fact]
+    public async Task Update_writes_commentaries_apart_from_the_messages()
+    {
+        var repository = new FakeMemoryConversationRepository();
+        var memory = CreateMemory();
+        memory.ChatPrompts[FirstPromptId].Commentaries =
+        [
+            new CommentaryRecord { ItemId = "item-2", Text = "Checking the log", Timestamp = DateTime.UnixEpoch.AddSeconds(1) },
+            new CommentaryRecord { ItemId = "item-5", Text = "Fixing it", Timestamp = DateTime.UnixEpoch.AddSeconds(2) }
+        ];
+
+        await new MemoryConversationProjector(repository).Update([CreateStateInfo(memory)]);
+
+        Assert.Equal(
+            ["UserPromptSubmit", "Stop", "SessionStart"],
+            repository.Messages.Select(message => message.HookEventName).ToList()
+        );
+        Assert.Equal(
+            [
+                new MemoryConversationCommentary(MemoryId, FirstPromptId, "item-2", DateTime.UnixEpoch.AddSeconds(1), "Checking the log"),
+                new MemoryConversationCommentary(MemoryId, FirstPromptId, "item-5", DateTime.UnixEpoch.AddSeconds(2), "Fixing it")
+            ],
+            repository.Commentaries
+        );
+    }
+
     private static MemoryStateData CreateMemory()
     {
         var memory = new MemoryStateData(MemoryId)
