@@ -50,7 +50,8 @@ After the area, the action words stay joined with `_`:
 | `skill_reference_auto_load_update` | `scripts/skill/reference/auto_load_update.py` |
 
 Every MCP tool that writes has a script, including runtime tools such as `host_action_request`
-(`scripts/host/action/request.py`) and `memory_summary_add` (`scripts/memory/summary/add.py`).
+(`scripts/host/action/request.py`) and `memory_summary_add` (`scripts/memory/summary/add.py`). The read tool
+`memory_prompt_window_get` has `scripts/memory/prompt_window/get.py`.
 Agents outside a sandbox wait for a host action's result with `scripts/host/action/wait.py
 <requestId>`: it blocks for at most the Default Wait Time in Settings, then prints the result
 (exit 0) or "still running" (exit 2).
@@ -113,8 +114,8 @@ python -m unittest -f scripts/tests/test_sandbox_scripts_flow.py
 ```
 
 The sandbox flow test needs an administrator key, because it makes a project permission and an
-agent over REST. `host/action/request.py`, `host/action/wait.py` and `memory/summary/add.py` are
-tested without the Knowledge Base:
+agent over REST. `host/action/request.py`, `host/action/wait.py` and `memory/summary/add.py` and
+`memory/prompt_window/get.py` are tested without the Knowledge Base:
 
 ```bash
 python -m unittest scripts/tests/test_runtime_scripts.py

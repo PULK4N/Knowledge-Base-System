@@ -1,4 +1,5 @@
-"""Tests of what host/action/request.py, host/action/wait.py and memory/summary/add.py send and print.
+"""Tests of what host/action/request.py, host/action/wait.py, memory/summary/add.py and
+memory/prompt_window/get.py send and print.
 
 The tool call is replaced, so these run without the Knowledge Base:
     python -m unittest scripts/tests/test_runtime_scripts.py
@@ -32,6 +33,7 @@ def load(relative: str) -> ModuleType:
 REQUEST = load("host/action/request.py")
 WAIT = load("host/action/wait.py")
 SUMMARY = load("memory/summary/add.py")
+PROMPT_WINDOW = load("memory/prompt_window/get.py")
 ENTITY_ID = "01a24b64-5da6-718a-beea-539c044d741d"
 
 
@@ -119,6 +121,21 @@ class MemorySummaryScriptTests(unittest.TestCase):
         for value in (f"Thing:{ENTITY_ID}", "Feature:not-an-id"):
             with self.subTest(value=value), self.assertRaises(argparse.ArgumentTypeError):
                 SUMMARY.entity(value)
+
+
+class MemoryPromptWindowScriptTests(unittest.TestCase):
+    def test_sends_the_window_around_the_anchor(self) -> None:
+        cases = [
+            ([ENTITY_ID], {"promptId": None, "before": 1, "after": 1, "maxTokens": 2000, "includeProgressComments": False}),
+            ([ENTITY_ID, "--prompt-id", ENTITY_ID, "--before", "3", "--after", "0", "--max-tokens", "500",
+              "--include-progress-comments"],
+             {"promptId": ENTITY_ID, "before": 3, "after": 0, "maxTokens": 500, "includeProgressComments": True}),
+        ]
+        for argv, expected in cases:
+            with self.subTest(argv=argv), mock.patch.object(kb_mcp, "call_tool", return_value={}) as call:
+                PROMPT_WINDOW.get(PROMPT_WINDOW.parse_args(argv))
+
+                self.assertEqual(("memory_prompt_window_get", {"memoryId": ENTITY_ID, **expected}), call.call_args.args)
 
 
 if __name__ == "__main__":
