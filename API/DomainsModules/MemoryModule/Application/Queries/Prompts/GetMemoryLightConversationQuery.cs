@@ -8,8 +8,9 @@ namespace MemoryModule.Application.Queries.Prompts;
 
 /// <summary>
 /// Returns every prompt of a memory with the readable text of each hook
-/// record and its counts, but no tool calls or raw hook payloads. Hook records
-/// without conversation text come back with role hook and empty text.
+/// record, its commentary as a separate list, and its counts, but no tool
+/// calls or raw hook payloads. Hook records without conversation text come
+/// back with role hook and empty text.
 /// </summary>
 public sealed class GetMemoryLightConversationQuery(
     StateMachineHandler stateMachineHandler
@@ -72,6 +73,15 @@ public sealed class GetMemoryLightConversationQuery(
                         text.Hook.HookEventName,
                         text.Role,
                         text.Text
+                    )
+                )
+                .ToList(),
+            prompt.Commentaries
+                .Select(
+                    commentary => new MemoryCommentaryDto(
+                        commentary.ItemId,
+                        commentary.Timestamp,
+                        commentary.Text
                     )
                 )
                 .ToList(),
