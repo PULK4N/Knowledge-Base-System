@@ -94,6 +94,34 @@ public sealed class MemoryPromptStateQueryTests
     }
 
     [Fact]
+    public async Task Light_conversation_lists_commentary_apart_from_the_hook_messages()
+    {
+        var handler = await CreateHandler(
+            new CodexPromptHookRecordedV1(ThreadId, FirstPromptId, "UserPromptSubmit", Payload(new { prompt = "Build it" })),
+            new CodexCommentaryRecordedV1(ThreadId, FirstPromptId, "item-2", "Checking the log"),
+            new CodexToolCallRecordedV1(ThreadId, FirstPromptId, "Bash", "call-1", Payload(new { tool_input = "a" })),
+            new CodexCommentaryRecordedV1(ThreadId, FirstPromptId, "item-5", "Fixing the using"),
+            new CodexPromptHookRecordedV1(ThreadId, FirstPromptId, "Stop", Payload(new { last_assistant_message = "Done" }))
+        );
+
+        var result = await new GetMemoryLightConversationQuery(handler)
+        {
+            MemoryId = MemoryId.Value
+        }.Execute(Executor);
+
+        Assert.NotNull(result);
+        var prompt = Assert.Single(result.Prompts);
+        Assert.Equal(
+            [(0, "UserPromptSubmit", "Build it"), (1, "Stop", "Done")],
+            prompt.Messages.Select(message => (message.HookIndex, message.HookEventName, message.Text)).ToList()
+        );
+        Assert.Equal(
+            [("item-2", "Checking the log"), ("item-5", "Fixing the using")],
+            prompt.Commentaries.Select(commentary => (commentary.ItemId, commentary.Text)).ToList()
+        );
+    }
+
+    [Fact]
     public async Task Light_conversation_places_codex_attachments_in_their_user_message()
     {
         var handler = await CreateHandler(
