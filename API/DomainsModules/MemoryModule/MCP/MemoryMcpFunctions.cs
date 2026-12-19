@@ -63,10 +63,11 @@ public static class MemoryMcpFunctions
                     Guid,
                     int,
                     int,
+                    bool,
                     Task<MemoryConversationTextResult>
                 >)GetConversationText,
                 "memory_conversation_get",
-                "Gets the chat text of one memory in conversation order, without raw hook payloads. Returns at most 'limit' messages starting at 'offset', plus the total message count and whether more messages follow. Page through a long chat by increasing offset."
+                "Gets the chat text of one memory in conversation order, without raw hook payloads. Returns at most 'limit' messages starting at 'offset', plus the total message count and whether more messages follow. Page through a long chat by increasing offset. Set includeProgressComments to also get, in a separate commentaries list, the progress comments the agent wrote during the prompts of the returned messages."
             ),
             CreateFunction(
                 (Func<
@@ -254,7 +255,9 @@ public static class MemoryMcpFunctions
         [Description("Maximum number of messages to return, from 1 to 100.")]
         int limit = GetMemoryConversationTextQuery.DefaultLimit,
         [Description("Number of messages to skip from the start of the chat.")]
-        int offset = 0
+        int offset = 0,
+        [Description("Also return the agent's progress comments written during each turn. Offset and limit count them only when this is set.")]
+        bool includeProgressComments = false
     ) =>
         MemoryMcpActionExecutor.ExecuteQuery<
             GetMemoryConversationTextQuery,
@@ -266,6 +269,7 @@ public static class MemoryMcpFunctions
                 query.MemoryId = memoryId;
                 query.Limit = limit;
                 query.Offset = offset;
+                query.IncludeProgressComments = includeProgressComments;
             }
         );
 
