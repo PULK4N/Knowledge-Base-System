@@ -20,12 +20,26 @@
     @if (vm.state.editor.mode !== 'none') {
       <div class="editor">
         <h3>{{ vm.state.editor.mode === 'create' ? 'New agent' : 'Edit user' }}</h3>
-        <app-agent-form
-          [agent]="vm.state.editor.mode === 'edit' ? vm.state.editor.agent : null"
-          [saving]="vm.state.command.status === 'saving'"
-          (saved)="save(vm.state.editor.mode === 'edit' ? vm.state.editor.agent : null, $event)"
-          (cancelled)="closeEditor()"
-        />
+        <div [class.agent-editor]="vm.state.editor.mode === 'edit'">
+          @if (vm.state.editor.mode === 'edit') {
+            <nav aria-label="Agent settings">
+              <strong>{{ vm.state.editor.agent.userName }}</strong>
+              <button type="button" [attr.aria-pressed]="!showHierarchy" (click)="showHierarchy = false">General</button>
+              <button type="button" [attr.aria-pressed]="showHierarchy" (click)="showHierarchy = true">Agent Hierarchy</button>
+              @if (showHierarchy) { <button type="button" (click)="closeEditor()">Close editor</button> }
+            </nav>
+          }
+          <app-agent-form
+            [hidden]="vm.state.editor.mode === 'edit' && showHierarchy"
+            [agent]="vm.state.editor.mode === 'edit' ? vm.state.editor.agent : null"
+            [saving]="vm.state.command.status === 'saving'"
+            (saved)="save(vm.state.editor.mode === 'edit' ? vm.state.editor.agent : null, $event)"
+            (cancelled)="closeEditor()"
+          />
+          @if (vm.state.editor.mode === 'edit' && showHierarchy && vm.load.status === 'success') {
+            <app-agent-hierarchy [agentId]="vm.state.editor.agent.id" [accounts]="vm.load.data" />
+          }
+        </div>
         @if (vm.state.command.status === 'error') {
           <p class="panel-result error" role="alert">{{ vm.state.command.message }}</p>
         }

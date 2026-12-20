@@ -1,0 +1,9 @@
+.agent-editor { display: grid; gap: 20px; grid-template-columns: 170px minmax(0, 1fr); }
+.agent-editor nav { display: flex; flex-direction: column; gap: 6px; }
+nav button { text-align: left; border-color: transparent; }
+nav button[aria-pressed=true] { background: var(--backdrop); color: var(--accent); border-color: var(--divider); }
+app-agent-form[hidden] { display: none; }
+@media (max-width: 700px) {
+  .agent-editor { grid-template-columns: minmax(0, 1fr); }
+  .agent-editor nav { flex-direction: row; flex-wrap: wrap; }
+}
