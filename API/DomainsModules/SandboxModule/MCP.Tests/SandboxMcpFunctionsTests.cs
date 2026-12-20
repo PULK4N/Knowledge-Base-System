@@ -8,6 +8,10 @@ namespace SandboxModule.MCP.Tests;
 public sealed class SandboxMcpFunctionsTests
 {
     [Theory]
+    [InlineData("agent_spawn", new[] { "tasks" }, new[] { "tasks" })]
+    [InlineData("agent_send", new[] { "taskId", "message" }, new[] { "taskId", "message" })]
+    [InlineData("task_note_add", new[] { "content" }, new[] { "content" })]
+    [InlineData("task_notes_read", new[] { "taskId", "includeDescendants" }, new[] { "taskId" })]
     [InlineData("host_action_list", new string[0], new string[0])]
     [InlineData("host_action_get", new[] { "action" }, new[] { "action" })]
     [InlineData("host_action_request", new[] { "action", "args" }, new[] { "action" })]

@@ -17,6 +17,7 @@ public static class SandboxMcpFunctions
 
     public static List<AIFunction> Create() =>
     [
+        .. TaskMcpFunctions.Create(),
         AIFunctionFactory.Create(
             ListHostActions,
             new AIFunctionFactoryOptions
