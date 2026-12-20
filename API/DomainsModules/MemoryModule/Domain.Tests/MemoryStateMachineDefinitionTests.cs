@@ -5,10 +5,12 @@ using MemoryModule.Domain.Validators;
 
 namespace MemoryModule.Domain.Tests;
 
+[Collection("Memory definitions")]
 public sealed class MemoryStateMachineDefinitionTests
 {
-    [Fact]
-    public void Memory_events_trigger_search_and_summary_projections()
+    internal static readonly YamlStateMachineDefinitionProvider Definitions = LoadDefinitions();
+
+    private static YamlStateMachineDefinitionProvider LoadDefinitions()
     {
         StateDataTypeContainer.AddStateDataType(typeof(MemoryStateData));
         StateDataTypeContainer.AddStateDataType(
@@ -45,10 +47,15 @@ public sealed class MemoryStateMachineDefinitionTests
         EventValidatorContainer.AddEventValidator(
             typeof(CommentaryMustNotBeRecordedValidator)
         );
-        var provider = new YamlStateMachineDefinitionProvider(
+        return new YamlStateMachineDefinitionProvider(
             Path.Combine(AppContext.BaseDirectory, "StateMachines")
         );
+    }
 
+    [Fact]
+    public void Memory_events_trigger_search_and_summary_projections()
+    {
+        var provider = Definitions;
         var definition = provider.Get("memory-state-machine");
 
         Assert.Equal(nameof(MemoryStateData), definition.StateData);
