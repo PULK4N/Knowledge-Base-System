@@ -33,9 +33,10 @@ export interface Sandbox {
   readonly repositoryPath: string;
 }
 
-export type SandboxRequest = Omit<Sandbox, 'id'>;
+export type SandboxRequest = Omit<Sandbox, 'id' | 'agentId'>;
 
 export interface ProjectSandboxConfiguration {
+  readonly coordinatorAgentId: string | null;
   readonly projectId: string;
   readonly projectName: string;
   readonly autoCreateSandboxes: boolean;
