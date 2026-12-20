@@ -38,6 +38,18 @@ describe('AgentsService', () => {
 
   afterEach(() => http.verify());
 
+  it('loads the graph and sends only the edited agent’s choices at the loaded revision', async () => {
+    const read = firstValueFrom(service.hierarchy());
+    http.expectOne({ method: 'GET', url: '/api/agents/hierarchy' })
+      .flush({ revision: 3, allowedDelegations: {} });
+    const saved = firstValueFrom(service.setDelegations(codex.id, [claude.id], (await read).revision));
+    const request = http.expectOne({ method: 'PUT', url: `/api/agents/${codex.id}/delegations` });
+    expect(request.request.body).toEqual({ children: [claude.id], expectedRevision: 3 });
+    const updated = { revision: 4, allowedDelegations: { [codex.id]: [claude.id] } };
+    request.flush(updated);
+    await expect(saved).resolves.toEqual(updated);
+  });
+
   it('loads the agents and serves them from the cache next time', async () => {
     const agentsPromise = firstValueFrom(service.watchAll());
     const request = http.expectOne('/api/agents');
