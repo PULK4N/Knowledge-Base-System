@@ -1,3 +1,5 @@
+using ProjectModule.Domain;
+using ProjectModule.Domain.Models;
 using ProjectModule.Shared;
 
 namespace MemoryModule.Application.DTOs;
@@ -5,11 +7,11 @@ namespace MemoryModule.Application.DTOs;
 /// <summary>The sandbox a session ran in, with its project: the only place a reply to the session goes.</summary>
 public sealed record MemorySandboxTargetDto(Guid ProjectId, string ProjectName, MemorySandboxDto Sandbox)
 {
-    public static MemorySandboxTargetDto FromTarget(SandboxTarget target) =>
+    public static MemorySandboxTargetDto FromProject(ProjectStateData project, Sandbox sandbox) =>
         new(
-            target.ProjectId.Value,
-            target.ProjectName,
-            new MemorySandboxDto(target.SandboxId.Value, target.AgentId, target.AgentCli, target.RepositoryPath)
+            project.Id.Value,
+            project.ProjectName,
+            new MemorySandboxDto(sandbox.Id.Value, sandbox.AgentId.Value, sandbox.AgentCli, sandbox.RepositoryPath)
         );
 }
 

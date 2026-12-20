@@ -188,7 +188,7 @@ internal sealed class InMemoryEventStore : IEventStoreWithOutbox, IEventStore
                 ConcurrentAssignment = null;
                 var id = payload.EventExecutionInfo.AggregateId;
                 var winner = EventPayload.Create(SandboxTestWorld.Administrator.Id, id, StateMachineIds.Memory,
-                    new MemorySandboxAssignedV1(sandbox));
+                    new MemorySandboxAssignedV1(new ProjectId(Guid.NewGuid()), sandbox));
                 winner.EventExecutionInfo.OrderNumber = payload.EventExecutionInfo.OrderNumber;
                 _events[id].Add(winner);
                 throw new InvalidOperationException("Another assignment won the write.");

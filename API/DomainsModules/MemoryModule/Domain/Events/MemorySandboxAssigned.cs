@@ -6,11 +6,13 @@ namespace MemoryModule.Domain.Events;
 
 public interface IMemorySandboxAssigned : IEvent;
 
-public sealed record MemorySandboxAssignedV1(SandboxId SandboxId) : IMemorySandboxAssigned
+/// <summary>The project is stored with the sandbox so readers load that one project instead of searching.</summary>
+public sealed record MemorySandboxAssignedV1(ProjectId ProjectId, SandboxId SandboxId) : IMemorySandboxAssigned
 {
     public object Apply(object stateData, EventExecutionInfo eventExecutionInfo)
     {
         var memory = (MemoryStateData)stateData;
+        memory.ProjectId = ProjectId;
         memory.SandboxId = SandboxId;
         return memory;
     }

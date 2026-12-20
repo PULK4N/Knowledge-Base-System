@@ -12,7 +12,6 @@ public static class InjectionSetup
         services.AddSingleton<HostActionWaiters>();
         services.AddScoped<SandboxProjects>();
         services.AddScoped<ISandboxSessionValidator>(provider => provider.GetRequiredService<SandboxProjects>());
-        services.AddScoped<ISandboxTargets, SandboxTargets>();
         services.AddScoped<IEventHook, SandboxAgentQueueHook>();
         return services;
     }

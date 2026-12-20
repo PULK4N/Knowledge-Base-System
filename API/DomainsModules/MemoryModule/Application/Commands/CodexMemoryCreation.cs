@@ -13,7 +13,7 @@ internal static class CodexMemoryCreation
     {
         if (executor.SandboxSession is { } session)
             initialEvents.Add(EventPayload.Create(executor.Id, memoryId, StateMachineIds.Memory,
-                new MemorySandboxAssignedV1(session.SandboxId)));
+                new MemorySandboxAssignedV1(session.ProjectId, session.SandboxId)));
 
         return initialEvents;
     }

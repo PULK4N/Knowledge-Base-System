@@ -48,9 +48,7 @@ public sealed class SandboxMemoryTests
         Assert.Single(world.Store.EventsOf<MemorySandboxAssignedV1>());
         await Hook(world, thread, Guid.NewGuid().ToString()).Execute(agent);
 
-        var targets = new SandboxTargets(
-            new SandboxMessageAndQueueTests.StubProjectSummaries(Guid.NewGuid(), world.ProjectId), world.Projects);
-        var conversation = await new GetMemoryLightConversationQuery(world.Handler, targets)
+        var conversation = await new GetMemoryLightConversationQuery(world.Handler)
         {
             MemoryId = mapping.MemoryAggregateId.Value
         }.Execute(SandboxTestWorld.Administrator);
@@ -66,7 +64,7 @@ public sealed class SandboxMemoryTests
     {
         var world = await SandboxTestWorld.Create(false);
         var admin = SandboxTestWorld.Administrator;
-        var historicalId = Guid.NewGuid().ToString();
+        var historicalId = world.SandboxId.ToString();
         var thread = new ThreadId(Guid.NewGuid());
         await Hook(world, thread, historicalId).Execute(admin);
         await Hook(world, thread, historicalId).Execute(admin);
@@ -76,9 +74,10 @@ public sealed class SandboxMemoryTests
         await Hook(world, conflict, Guid.NewGuid().ToString()).Execute(admin);
         await Hook(world, new ThreadId(Guid.NewGuid()), "oneoff-123").Execute(admin);
         await Hook(world, new ThreadId(Guid.NewGuid()), null).Execute(admin);
+        await Hook(world, new ThreadId(Guid.NewGuid()), Guid.NewGuid().ToString()).Execute(admin);
         await Hook(world, new ThreadId(Guid.NewGuid()), historicalId).Execute(ManagedAgent(world));
 
-        var migrate = new MigrateMemorySandboxesCommand(world.Handler) { BatchSize = 2 };
+        var migrate = new MigrateMemorySandboxesCommand(world.Handler, Summaries(world)) { BatchSize = 2 };
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => migrate.Execute(ManagedAgent(world)));
         var previous = world.Store.Written.Count;
         var assigned = 0;
@@ -96,18 +95,19 @@ public sealed class SandboxMemoryTests
             migrate.Cursor = page.NextCursor;
         } while (migrate.Cursor is not null);
 
-        Assert.Equal(5, scanned);
+        Assert.Equal(6, scanned);
         Assert.Equal(1, assigned);
-        Assert.Equal(3, issues.Count);
+        Assert.Equal(4, issues.Count);
         Assert.Contains("Conflicting sandbox IDs.", issues.Values);
         Assert.Contains("Invalid sandbox ID.", issues.Values);
         Assert.Contains("No sandbox ID.", issues.Values);
+        Assert.Contains("No project holds the sandbox.", issues.Values);
         var assignment = Assert.IsType<MemorySandboxAssignedV1>(Assert.Single(world.Store.Written.Skip(previous)).EventData);
-        Assert.Equal(historicalId, assignment.SandboxId.Value.ToString());
+        Assert.Equal((world.ProjectId, historicalId), (assignment.ProjectId.Value, assignment.SandboxId.Value.ToString()));
 
         migrate.BatchSize = 10;
         var repeat = await migrate.Execute(admin);
-        Assert.Equal((2, 3, 0), (repeat.AlreadySet, repeat.Skipped, repeat.Assigned));
+        Assert.Equal((2, 4, 0), (repeat.AlreadySet, repeat.Skipped, repeat.Assigned));
         Assert.Equal(previous + 1, world.Store.Written.Count);
     }
 
@@ -120,7 +120,7 @@ public sealed class SandboxMemoryTests
         var winner = new SandboxId(Guid.NewGuid());
         world.Store.ConcurrentAssignment = winner;
 
-        var result = await new MigrateMemorySandboxesCommand(world.Handler) { BatchSize = 1 }
+        var result = await new MigrateMemorySandboxesCommand(world.Handler, Summaries(world)) { BatchSize = 1 }
             .Execute(SandboxTestWorld.Administrator);
 
         Assert.Equal((1, 0, 0), (result.AlreadySet, result.Assigned, result.Failed));
@@ -129,6 +129,9 @@ public sealed class SandboxMemoryTests
         var state = await world.Handler.GetByAggregateId(mapping.MemoryAggregateId);
         Assert.Equal(winner, Assert.IsType<MemoryModule.Domain.MemoryStateData>(state!.StateData).SandboxId);
     }
+
+    private static SandboxMessageAndQueueTests.StubProjectSummaries Summaries(SandboxTestWorld world) =>
+        new(Guid.NewGuid(), world.ProjectId);
 
     private static RecordCodexPromptHookCommand Hook(SandboxTestWorld world, ThreadId thread, string? id) =>
         new(world.Handler, null!)

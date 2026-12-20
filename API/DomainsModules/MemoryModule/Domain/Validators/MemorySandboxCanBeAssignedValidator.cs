@@ -15,6 +15,7 @@ public sealed class MemorySandboxCanBeAssignedValidator : IPreEventValidator
             { IsDeleted: true } => "The memory has been deleted.",
             { ThreadId.Value: var id } when id == Guid.Empty => "The memory has no thread.",
             { SandboxId: not null } => "The memory already has a sandbox.",
+            _ when assignment.ProjectId.Value == Guid.Empty => "A project ID is required.",
             _ when assignment.SandboxId.Value == Guid.Empty => "A sandbox ID is required.",
             _ => null
         };

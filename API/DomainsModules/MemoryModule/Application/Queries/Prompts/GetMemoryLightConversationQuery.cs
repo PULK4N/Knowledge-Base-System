@@ -2,8 +2,9 @@ using System.Text.Json;
 using ActionModule.Shared.Models;
 using EventSourcing.Core;
 using MemoryModule.Application.DTOs;
+using MemoryModule.Domain;
 using MemoryModule.Domain.Models;
-using ProjectModule.Shared;
+using ProjectModule.Domain;
 
 namespace MemoryModule.Application.Queries.Prompts;
 
@@ -12,11 +13,10 @@ namespace MemoryModule.Application.Queries.Prompts;
 /// record, its commentary as a separate list, and its counts, but no tool
 /// calls or raw hook payloads. Hook records without conversation text come
 /// back with role hook and empty text. The sandbox the session ran in comes
-/// back with its project, so the web app can reply without searching for it.
+/// back with its project, read from the project the memory names.
 /// </summary>
 public sealed class GetMemoryLightConversationQuery(
-    StateMachineHandler stateMachineHandler,
-    ISandboxTargets sandboxTargets
+    StateMachineHandler stateMachineHandler
 ) : MemoryStateQuery<MemoryLightConversationDto?>(stateMachineHandler)
 {
     /// <summary>Disable after all containers and historical memories have been migrated.</summary>
@@ -46,17 +46,25 @@ public sealed class GetMemoryLightConversationQuery(
             memory.SessionTitle,
             memory.ChatSummary.Summary,
             sandboxId,
-            await FindSandboxTarget(sandboxId),
+            await FindSandboxTarget(memory),
             prompts.Select(ToDto).ToList()
         );
     }
 
-    /// <summary>Null when the session names no sandbox, or one that no project holds any more.</summary>
-    private async Task<MemorySandboxTargetDto?> FindSandboxTarget(string? sandboxId) =>
-        Guid.TryParse(sandboxId, out var id)
-        && await sandboxTargets.Find(new SandboxId(id)) is { } target
-            ? MemorySandboxTargetDto.FromTarget(target)
-            : null;
+    /// <summary>
+    /// Null when the memory has no assigned sandbox, or its project no longer holds it.
+    /// A sandbox ID read only from legacy hook payloads has no project, so it has no target.
+    /// </summary>
+    private async Task<MemorySandboxTargetDto?> FindSandboxTarget(MemoryStateData memory)
+    {
+        if (memory is not { ProjectId: { } projectId, SandboxId: { } sandboxId })
+            return null;
+
+        return await GetStateData(projectId.Value) is ProjectStateData { IsDeleted: false } project
+            && project.Sandboxes.TryGetValue(sandboxId, out var sandbox)
+                ? MemorySandboxTargetDto.FromProject(project, sandbox)
+                : null;
+    }
 
     /// <summary>
     /// A session recorded inside a sandbox container has its sandbox ID in

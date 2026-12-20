@@ -22,16 +22,14 @@ public abstract class MemoryStateQuery<TResult>(
     public override Task<bool> CanExecute(Executor executor) =>
         Task.FromResult(MemoryId != Guid.Empty);
 
-    protected async Task<MemoryStateData?> GetMemory()
-    {
-        var stateInfo = await stateMachineHandler.GetByAggregateId(
-            AggregateId.FromDatabaseGuid(MemoryId)
-        );
-
-        return stateInfo?.StateData is MemoryStateData { IsDeleted: false } memory
+    protected async Task<MemoryStateData?> GetMemory() =>
+        await GetStateData(MemoryId) is MemoryStateData { IsDeleted: false } memory
             ? memory
             : null;
-    }
+
+    /// <summary>Any aggregate's cached state, such as the project a memory names.</summary>
+    protected async Task<object?> GetStateData(Guid aggregateId) =>
+        (await stateMachineHandler.GetByAggregateId(AggregateId.FromDatabaseGuid(aggregateId)))?.StateData;
 
     protected async Task<ChatPrompt?> GetPrompt(Guid promptId)
     {

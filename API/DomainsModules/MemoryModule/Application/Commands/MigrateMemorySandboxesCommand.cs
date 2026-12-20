@@ -6,13 +6,24 @@ using EventSourcing.Shared.Models;
 using MemoryModule.Application.Models;
 using MemoryModule.Domain;
 using MemoryModule.Domain.Events;
+using ProjectModule.Domain;
+using ProjectModule.Persistence.Interfaces;
 using ProjectModule.Shared;
 using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
 namespace MemoryModule.Application.Commands;
 
-public sealed class MigrateMemorySandboxesCommand(StateMachineHandler handler) : Command<SandboxMigrationResult>
+/// <summary>
+/// Assigns historical memories the sandbox named in their hook payloads, together with the project
+/// that holds it. Those payloads carry no project, so the projects are read once per request.
+/// </summary>
+public sealed class MigrateMemorySandboxesCommand(
+    StateMachineHandler handler,
+    IPolicyProjectSummaryRepository projectSummaries
+) : Command<SandboxMigrationResult>
 {
+    private Dictionary<SandboxId, ProjectId>? _projectsBySandbox;
+
     public int BatchSize { get; set; }
     public Guid? Cursor { get; set; }
 
@@ -75,10 +86,17 @@ public sealed class MigrateMemorySandboxesCommand(StateMachineHandler handler) :
             return;
         }
 
+        if (!(await ProjectsBySandbox()).TryGetValue(sandbox.Value, out var project))
+        {
+            result.Skipped++;
+            result.Issues[id.Value] = "No project holds the sandbox.";
+            return;
+        }
+
         try
         {
             await handler.ExecuteEvents(EventPayload.Create(executor.Id, id, StateMachineIds.Memory,
-                new MemorySandboxAssignedV1(sandbox.Value)));
+                new MemorySandboxAssignedV1(project, sandbox.Value)));
             result.Assigned++;
         }
         catch (Exception error) when (error is not OperationCanceledException)
@@ -88,6 +106,25 @@ public sealed class MigrateMemorySandboxesCommand(StateMachineHandler handler) :
                 throw;
             result.AlreadySet++;
         }
+    }
+
+    /// <summary>Read on the first memory that needs it, then reused for the rest of the run.</summary>
+    private async Task<Dictionary<SandboxId, ProjectId>> ProjectsBySandbox()
+    {
+        if (_projectsBySandbox is not null)
+            return _projectsBySandbox;
+
+        _projectsBySandbox = [];
+        foreach (var summary in await projectSummaries.List())
+        {
+            if ((await handler.GetByAggregateId(AggregateId.FromDatabaseGuid(summary.ProjectId)))?.StateData
+                is not ProjectStateData { IsDeleted: false } project)
+                continue;
+            foreach (var sandboxId in project.Sandboxes.Keys)
+                _projectsBySandbox[sandboxId] = new ProjectId(summary.ProjectId);
+        }
+
+        return _projectsBySandbox;
     }
 
     private static (SandboxId? Id, string? Issue) HistoricalSandbox(MemoryStateData memory)
