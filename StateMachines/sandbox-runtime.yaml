@@ -3,6 +3,12 @@ stateData: SandboxRuntimeStateData
 initializationEvents:
   - SandboxProvisionedV1
 events:
-  SandboxProvisionedV1: {}
-  SandboxAgentsReadyV1: {}
-  SandboxThreadAssignedV1: {}
+  SandboxProvisionedV1:
+    preEventValidators:
+      - SandboxRuntimeValidator
+  SandboxAgentsReadyV1:
+    preEventValidators:
+      - SandboxRuntimeValidator
+  SandboxThreadAssignedV1:
+    preEventValidators:
+      - SandboxRuntimeValidator
