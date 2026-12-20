@@ -45,6 +45,7 @@ const configuration: ProjectSandboxConfiguration = {
   projectId: 'p',
   projectName: 'Project',
   autoCreateSandboxes: false,
+  coordinatorAgentId: 'agent',
   repositoryPaths: ['/repo'],
   actions: [action('a1', 'build')],
   sandboxes: [sandbox('s1', 'AGENT'), sandbox('s2', 'gone')],
