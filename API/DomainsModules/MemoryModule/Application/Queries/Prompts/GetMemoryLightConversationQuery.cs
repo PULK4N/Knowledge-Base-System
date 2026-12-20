@@ -16,6 +16,9 @@ public sealed class GetMemoryLightConversationQuery(
     StateMachineHandler stateMachineHandler
 ) : MemoryStateQuery<MemoryLightConversationDto?>(stateMachineHandler)
 {
+    /// <summary>Disable after all containers and historical memories have been migrated.</summary>
+    public bool ReadLegacySandboxId { get; set; } = true;
+
     private const string SandboxIdPropertyName = "kb_sandbox_id";
 
     protected override async Task<MemoryLightConversationDto?> ExecuteInternal(
@@ -36,7 +39,7 @@ public sealed class GetMemoryLightConversationQuery(
             memory.ThreadId.Value,
             memory.SessionTitle,
             memory.ChatSummary.Summary,
-            FindSandboxId(prompts),
+            memory.SandboxId?.Value.ToString() ?? (ReadLegacySandboxId ? FindSandboxId(prompts) : null),
             prompts.Select(ToDto).ToList()
         );
     }

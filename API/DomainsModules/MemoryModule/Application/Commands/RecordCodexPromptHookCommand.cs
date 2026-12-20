@@ -87,7 +87,8 @@ public sealed class RecordCodexPromptHookCommand(
                 var state = (SessionAggregateMapStateData)stateInfos[0].StateData;
                 var memoryAggregateId = state.AggregateIdsBySession[ThreadId];
 
-                return CreateMemoryPayloads(executor, memoryAggregateId, Attachments);
+                return CodexMemoryCreation.WithSandbox(executor, memoryAggregateId,
+                    CreateMemoryPayloads(executor, memoryAggregateId, Attachments));
             }
         );
 

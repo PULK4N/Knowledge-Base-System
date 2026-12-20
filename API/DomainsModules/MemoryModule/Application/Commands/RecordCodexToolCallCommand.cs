@@ -78,7 +78,7 @@ public sealed class RecordCodexToolCallCommand(
                 var state = (SessionAggregateMapStateData)stateInfos[0].StateData;
                 var memoryAggregateId = state.AggregateIdsBySession[ThreadId];
 
-                return
+                return CodexMemoryCreation.WithSandbox(executor, memoryAggregateId,
                 [
                     EventPayload.Create(
                         executor.Id,
@@ -92,7 +92,7 @@ public sealed class RecordCodexToolCallCommand(
                             Payload
                         )
                     )
-                ];
+                ]);
             }
         );
 

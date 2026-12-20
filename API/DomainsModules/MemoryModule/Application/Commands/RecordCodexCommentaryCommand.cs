@@ -70,7 +70,8 @@ public sealed class RecordCodexCommentaryCommand(
             {
                 var state = (SessionAggregateMapStateData)stateInfos[0].StateData;
 
-                return [CreatePayload(executor, state.AggregateIdsBySession[ThreadId])];
+                var id = state.AggregateIdsBySession[ThreadId];
+                return CodexMemoryCreation.WithSandbox(executor, id, [CreatePayload(executor, id)]);
             }
         );
 
