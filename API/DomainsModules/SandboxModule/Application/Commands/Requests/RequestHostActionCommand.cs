@@ -14,7 +14,7 @@ namespace SandboxModule.Application.Commands;
 
 /// <summary>
 /// An agent asks the host to run one of its project's actions. The project comes from the
-/// repository path the hook sends; the agent needs the action's project permission; the action's
+/// repository path the hook sends, or from the sandbox a managed key names; the agent needs the action's project permission; the action's
 /// schema and Lua turn the arguments into the script the runner will run.
 /// </summary>
 public sealed class RequestHostActionCommand(
@@ -44,6 +44,7 @@ public sealed class RequestHostActionCommand(
 
     protected override async Task<HostActionRequestResult> ExecuteInternal(Executor executor)
     {
+        RepositoryPath = await projects.RepositoryPathOf(executor, RepositoryPath);
         var project = await projects.GetByRepositoryPath(RepositoryPath)
             ?? throw new InvalidOperationException($"No project is linked to repository path '{RepositoryPath}'.");
         var action = project.HostActions.Values.FirstOrDefault(value => value.Name == Action.Trim())

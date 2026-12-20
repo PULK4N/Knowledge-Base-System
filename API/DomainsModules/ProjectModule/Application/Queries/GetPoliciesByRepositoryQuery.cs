@@ -40,9 +40,8 @@ public sealed class GetPoliciesByRepositoryQuery(
         Executor executor
     )
     {
-        var project = executor.SandboxSession is { } session
-            ? AggregateId.FromDatabaseGuid(session.ProjectId.Value)
-            : await FindProjectByRepository();
+        RepositoryPath = await RepositoryPathOf(executor, RepositoryPath);
+        var project = await FindProjectByRepository();
 
         if (project is not { } projectAggregateId)
             return GetPoliciesByRepositoryResult.MappingRequired(

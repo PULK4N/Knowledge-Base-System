@@ -18,12 +18,13 @@ public sealed class GetPolicyProjectByRepositoryQuery(
     public required string RepositoryPath { get; set; }
 
     public override Task<bool> CanExecute(Executor executor) =>
-        Task.FromResult(!string.IsNullOrWhiteSpace(RepositoryPath));
+        Task.FromResult(executor.SandboxSession is not null || !string.IsNullOrWhiteSpace(RepositoryPath));
 
     protected override async Task<PolicyProjectDetailsDto?> ExecuteInternal(
         Executor executor
     )
     {
+        RepositoryPath = await RepositoryPathOf(executor, RepositoryPath);
         var mapId = AggregateId.FromDatabaseGuid(
             StateDataAggregateIds.RepositoryToProjectMap
         );

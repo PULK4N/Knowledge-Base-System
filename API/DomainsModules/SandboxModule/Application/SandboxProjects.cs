@@ -1,4 +1,5 @@
 using ProjectModule.Shared;
+using ActionModule.Shared.Models;
 using EventSourcing.Core;
 using EventSourcing.Shared.Models;
 using ProjectModule.Domain;
@@ -22,6 +23,21 @@ public sealed class SandboxProjects(StateMachineHandler stateMachineHandler) : I
             is ProjectStateData { IsDeleted: false } project
             ? project
             : null;
+
+    /// <summary>
+    /// The repository a request works in. A managed sandbox key names its sandbox, so the
+    /// sandbox's host folder replaces whatever path the container sent (its <c>/workspace</c>).
+    /// </summary>
+    public async Task<string> RepositoryPathOf(Executor executor, string requested)
+    {
+        if (executor.SandboxSession is not { } session)
+            return requested;
+
+        var project = await Get(session.ProjectId.Value);
+        return project is not null && project.Sandboxes.TryGetValue(session.SandboxId, out var sandbox)
+            ? sandbox.RepositoryPath
+            : throw new UnauthorizedAccessException("The key's sandbox no longer exists.");
+    }
 
     /// <summary>The project a repository path is linked to, by the exact path the hooks send.</summary>
     public async Task<ProjectStateData?> GetByRepositoryPath(string repositoryPath)

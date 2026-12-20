@@ -1,7 +1,9 @@
 using ActionModule.Shared;
+using ActionModule.Shared.Models;
 using EventSourcing.Core;
 using EventSourcing.Persistence.Interfaces;
 using EventSourcing.Shared.Models;
+using ProjectModule.Domain;
 
 namespace ProjectModule.Application.Queries;
 
@@ -40,5 +42,21 @@ public abstract class ProjectQuery<TResult>(
         );
 
         return (TStateData)stateInfo.StateData;
+    }
+
+    /// <summary>
+    /// The repository a request works in. A managed sandbox key names its sandbox, so the
+    /// sandbox's host folder replaces whatever path the container sent (its <c>/workspace</c>).
+    /// </summary>
+    protected async Task<string> RepositoryPathOf(Executor executor, string requested)
+    {
+        if (executor.SandboxSession is not { } session)
+            return requested;
+
+        var id = AggregateId.FromDatabaseGuid(session.ProjectId.Value);
+        var project = await Replay<ProjectStateData>(await GetEvents([id]), id);
+        return project is { IsDeleted: false } && project.Sandboxes.TryGetValue(session.SandboxId, out var sandbox)
+            ? sandbox.RepositoryPath
+            : throw new UnauthorizedAccessException("The key's sandbox no longer exists.");
     }
 }
