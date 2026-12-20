@@ -28,3 +28,22 @@ public readonly record struct SandboxAddedV1(
         return project;
     }
 }
+
+public readonly record struct SandboxAddedV2(
+    SandboxId SandboxId,
+    AgentCli AgentCli,
+    string RepositoryPath
+) : ISandboxAdded
+{
+    public object Apply(object stateData, EventExecutionInfo eventExecutionInfo)
+    {
+        var project = (ProjectStateData)stateData;
+        project.SandboxConfiguration!.Sandboxes[SandboxId] = new Sandbox
+        {
+            Id = SandboxId,
+            AgentCli = AgentCli,
+            RepositoryPath = RepositoryPath
+        };
+        return project;
+    }
+}

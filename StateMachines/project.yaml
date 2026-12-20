@@ -179,3 +179,8 @@ events:
     preEventValidators:
       - ProjectMustBeActiveValidator
       - SandboxMustExistValidator
+  SandboxConfigurationCreatedV1: {}
+  LegacySandboxesResetV1: {}
+  SandboxAddedV2: {}
+  SandboxUpdatedV2: {}
+  SandboxAutoCreateSetV2: {}

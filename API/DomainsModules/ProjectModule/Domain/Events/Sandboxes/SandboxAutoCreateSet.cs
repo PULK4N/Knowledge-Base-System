@@ -15,3 +15,13 @@ public readonly record struct SandboxAutoCreateSetV1(bool Enabled) : ISandboxAut
         return project;
     }
 }
+
+public readonly record struct SandboxAutoCreateSetV2(bool Enabled) : ISandboxAutoCreateSet
+{
+    public object Apply(object stateData, EventExecutionInfo eventExecutionInfo)
+    {
+        var project = (ProjectStateData)stateData;
+        project.SandboxConfiguration!.AutoCreateSandboxes = Enabled;
+        return project;
+    }
+}

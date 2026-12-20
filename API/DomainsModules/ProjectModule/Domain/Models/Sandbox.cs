@@ -8,7 +8,8 @@ public sealed class Sandbox
 {
     public SandboxId Id { get; init; }
 
-    public UserId AgentId { get; set; }
+    /// <summary>Only populated when replaying pre-configuration events.</summary>
+    public UserId AgentId { get; init; }
 
     public AgentCli AgentCli { get; set; }
 

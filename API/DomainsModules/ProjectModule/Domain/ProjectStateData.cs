@@ -34,13 +34,33 @@ public class ProjectStateData(AggregateId id) : ISharedStateData
     public Dictionary<AggregateId, HashSet<ProjectPermissionId>> UserPermissions { get; } = [];
 
     /// <summary>Host runners create, update and remove this project's sandbox containers.</summary>
-    public bool AutoCreateSandboxes { get; set; }
+    public SandboxConfiguration? SandboxConfiguration { get; set; }
+
+    // The legacy fields allow replay up to the reset event without inventing a coordinator.
+    private readonly Dictionary<SandboxId, Sandbox> _legacySandboxes = [];
+    private bool _legacyAutoCreate;
+    public bool AutoCreateSandboxes
+    {
+        get => SandboxConfiguration?.AutoCreateSandboxes ?? _legacyAutoCreate;
+        set
+        {
+            if (SandboxConfiguration is { } configuration)
+                configuration.AutoCreateSandboxes = value;
+            else
+                _legacyAutoCreate = value;
+        }
+    }
+
+    public void ResetLegacySandboxes()
+    {
+        _legacySandboxes.Clear();
+        _legacyAutoCreate = false;
+    }
 
     /// <summary>Commands sandboxed agents may ask the host to run.</summary>
     public Dictionary<HostActionId, HostAction> HostActions { get; } = [];
 
-    /// <summary>Agent containers: one agent account, one agent program, one repository each.</summary>
-    public Dictionary<SandboxId, Sandbox> Sandboxes { get; } = [];
+    public Dictionary<SandboxId, Sandbox> Sandboxes => SandboxConfiguration?.Sandboxes ?? _legacySandboxes;
 
     /// <remarks>The administrator is never stored; callers pass it through on the executor.</remarks>
     public bool HasPermission(AggregateId userId, ProjectPermissionId permissionId) =>
