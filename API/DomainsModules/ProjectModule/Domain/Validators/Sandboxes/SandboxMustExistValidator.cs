@@ -11,6 +11,7 @@ public sealed class SandboxMustExistValidator : IPreEventValidator
         var sandboxId = payload.EventData switch
         {
             SandboxUpdatedV1 data => data.SandboxId,
+            SandboxUpdatedV2 data => data.SandboxId,
             SandboxRemovedV1 data => data.SandboxId,
             _ => throw new InvalidCastException()
         };

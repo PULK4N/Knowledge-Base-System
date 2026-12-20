@@ -179,8 +179,27 @@ events:
     preEventValidators:
       - ProjectMustBeActiveValidator
       - SandboxMustExistValidator
-  SandboxConfigurationCreatedV1: {}
-  LegacySandboxesResetV1: {}
-  SandboxAddedV2: {}
-  SandboxUpdatedV2: {}
-  SandboxAutoCreateSetV2: {}
+  SandboxConfigurationCreatedV1:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - SandboxConfigurationValidator
+  LegacySandboxesResetV1:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - SandboxConfigurationValidator
+  SandboxAddedV2:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - SandboxConfigurationValidator
+      - SandboxMustNotExistValidator
+      - SandboxRepositoryMustBeInProjectValidator
+  SandboxUpdatedV2:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - SandboxConfigurationValidator
+      - SandboxMustExistValidator
+      - SandboxRepositoryMustBeInProjectValidator
+  SandboxAutoCreateSetV2:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - SandboxConfigurationValidator
