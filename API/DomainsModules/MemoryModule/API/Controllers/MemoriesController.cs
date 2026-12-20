@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using System.ComponentModel.DataAnnotations;
 using ActionModule.API;
 using ActionModule.Shared;
@@ -95,9 +96,11 @@ public sealed class MemoriesController(
     [HttpGet("{memoryId:guid}/prompts/light")]
     public async Task<ActionResult<MemoryLightConversationDto>> GetLightConversation(
         Guid memoryId,
+        [FromServices] IConfiguration configuration,
         [FromServices] GetMemoryLightConversationQuery query
     )
     {
+        query.ReadLegacySandboxId = configuration.GetValue("Memory:ReadLegacySandboxId", true);
         query.MemoryId = memoryId;
         var result = await Execute(query);
 

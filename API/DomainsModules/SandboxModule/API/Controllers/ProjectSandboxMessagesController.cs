@@ -9,6 +9,7 @@ namespace SandboxModule.API.Controllers;
 
 /// <summary>The administrator writes to a project's sandbox agent.</summary>
 [ApiController]
+[Route("api/projects/{projectId:guid}/sandboxes/{sandboxId:guid}/messages")]
 [Route("api/projects/{projectId:guid}/sandbox/sandboxes/{sandboxId:guid}/messages")]
 public sealed class ProjectSandboxMessagesController(
     IExecutorProvider executorProvider

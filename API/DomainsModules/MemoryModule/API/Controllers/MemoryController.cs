@@ -120,6 +120,17 @@ public sealed class MemoryController(
         return Ok(await Execute(command));
     }
 
+    [HttpPost("sandbox-migrations")]
+    public async Task<ActionResult<SandboxMigrationResult>> MigrateSandboxes(
+        [FromBody] SandboxMigrationRequest body,
+        [FromServices] MigrateMemorySandboxesCommand command
+    )
+    {
+        command.BatchSize = body.BatchSize;
+        command.Cursor = body.Cursor;
+        return Ok(await Execute(command));
+    }
+
     [HttpPost("codex/migrations")]
     public async Task<ActionResult<MemoryCommandResult>> Migrate(
         [FromBody] CodexMemoryMigrationRequest body,

@@ -15,12 +15,15 @@ public sealed class PoliciesController(
 {
     [HttpGet]
     public async Task<ActionResult<GetPoliciesByRepositoryResult>> GetByRepository(
-        [FromQuery, Required] string repositoryPath,
+        [FromQuery] string? repositoryPath,
         [FromQuery, Required] string agentFamily,
         [FromServices] GetPoliciesByRepositoryQuery query
     )
     {
-        query.RepositoryPath = repositoryPath;
+        if (string.IsNullOrWhiteSpace(repositoryPath) && (await GetExecutor()).SandboxSession is null)
+            return BadRequest("A repository path is required outside managed sandboxes.");
+
+        query.RepositoryPath = repositoryPath ?? string.Empty;
         query.AgentFamily = agentFamily;
 
         var result = await Execute(query);

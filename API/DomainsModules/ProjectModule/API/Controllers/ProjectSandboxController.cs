@@ -11,12 +11,15 @@ namespace ProjectModule.API.Controllers;
 
 /// <summary>A project's host actions, sandboxes and auto-create switch; administrator only.</summary>
 [ApiController]
-[Route("api/projects/{projectId:guid}/sandbox")]
+[Route("api/projects/{projectId:guid}/sandboxes")]
 public sealed class ProjectSandboxController(
     IExecutorProvider executorProvider
 ) : ActionController(executorProvider)
 {
+    private const string Legacy = "~/api/projects/{projectId:guid}/sandbox";
+
     [HttpGet]
+    [HttpGet(Legacy)]
     public async Task<ActionResult<ProjectSandboxConfigurationDto>> Get(
         Guid projectId,
         [FromServices] GetProjectSandboxConfigurationQuery query
@@ -29,6 +32,7 @@ public sealed class ProjectSandboxController(
     }
 
     [HttpPut("auto-create")]
+    [HttpPut(Legacy + "/auto-create")]
     public async Task<IActionResult> SetAutoCreate(
         Guid projectId,
         [FromBody] SetSandboxAutoCreateRequest request,
@@ -43,6 +47,7 @@ public sealed class ProjectSandboxController(
     }
 
     [HttpPost("actions")]
+    [HttpPost(Legacy + "/actions")]
     public async Task<ActionResult<HostActionAddedCommandResult>> AddAction(
         Guid projectId,
         [FromBody] HostActionRequest request,
@@ -55,6 +60,7 @@ public sealed class ProjectSandboxController(
     }
 
     [HttpPut("actions/{actionId:guid}")]
+    [HttpPut(Legacy + "/actions/{actionId:guid}")]
     public async Task<IActionResult> UpdateAction(
         Guid projectId,
         Guid actionId,
@@ -70,6 +76,7 @@ public sealed class ProjectSandboxController(
     }
 
     [HttpDelete("actions/{actionId:guid}")]
+    [HttpDelete(Legacy + "/actions/{actionId:guid}")]
     public async Task<IActionResult> RemoveAction(
         Guid projectId,
         Guid actionId,
@@ -83,7 +90,8 @@ public sealed class ProjectSandboxController(
         return NoContent();
     }
 
-    [HttpPost("sandboxes")]
+    [HttpPost]
+    [HttpPost(Legacy + "/sandboxes")]
     public async Task<ActionResult<SandboxAddedCommandResult>> AddSandbox(
         Guid projectId,
         [FromBody] SandboxRequest request,
@@ -95,7 +103,8 @@ public sealed class ProjectSandboxController(
         return Ok((SandboxAddedCommandResult)await Execute(command));
     }
 
-    [HttpPut("sandboxes/{sandboxId:guid}")]
+    [HttpPut("{sandboxId:guid}")]
+    [HttpPut(Legacy + "/sandboxes/{sandboxId:guid}")]
     public async Task<IActionResult> UpdateSandbox(
         Guid projectId,
         Guid sandboxId,
@@ -110,7 +119,8 @@ public sealed class ProjectSandboxController(
         return NoContent();
     }
 
-    [HttpDelete("sandboxes/{sandboxId:guid}")]
+    [HttpDelete("{sandboxId:guid}")]
+    [HttpDelete(Legacy + "/sandboxes/{sandboxId:guid}")]
     public async Task<IActionResult> RemoveSandbox(
         Guid projectId,
         Guid sandboxId,
