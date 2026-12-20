@@ -47,6 +47,11 @@ using ProjectModule.API.Controllers;
 using ProjectModule.Application.Commands;
 using ProjectModule.Domain;
 using ProjectModule.MCP;
+using AgentTaskModule.API.Controllers;
+using AgentTaskModule.Application;
+using AgentTaskModule.Application.Commands;
+using AgentTaskModule.Domain;
+using AgentTaskModule.MCP;
 using SandboxModule.API.Controllers;
 using SandboxModule.Application;
 using SandboxModule.Application.Commands;
@@ -107,7 +112,8 @@ builder.Services
     .AddApplicationPart(typeof(KnowledgeSearchController).Assembly)
     .AddApplicationPart(typeof(GeneralPoliciesController).Assembly)
     .AddApplicationPart(typeof(ProjectPoliciesController).Assembly)
-    .AddApplicationPart(typeof(SandboxRunnerController).Assembly);
+    .AddApplicationPart(typeof(SandboxRunnerController).Assembly)
+    .AddApplicationPart(typeof(AgentTasksController).Assembly);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -139,7 +145,8 @@ builder.Services.RegisterEventSourcingCore(
     typeof(ProjectStateData).Assembly,
     typeof(SettingsStateData).Assembly,
     typeof(AccountStateData).Assembly,
-    typeof(HostActionRequestStateData).Assembly
+    typeof(HostActionRequestStateData).Assembly,
+    typeof(AgentTaskStateData).Assembly
 );
 builder.Services.RegisterActions(
     typeof(QueueProjectionReplayCommand).Assembly,
@@ -152,10 +159,12 @@ builder.Services.RegisterActions(
     typeof(CreateProjectCommand).Assembly,
     typeof(UpdateCodeReviewSettingsCommand).Assembly,
     typeof(CreateAgentCommand).Assembly,
-    typeof(RequestHostActionCommand).Assembly
+    typeof(RequestHostActionCommand).Assembly,
+    typeof(SpawnAgentsCommand).Assembly
 );
 builder.Services.RegisterSettingsModuleApplication();
 builder.Services.RegisterSandboxModuleApplication();
+builder.Services.RegisterAgentTaskModuleApplication();
 builder.Services.RegisterMemoryModuleApi();
 builder.Services.AddSingleton<
     IPasswordHasher<AccountStateData>,
@@ -187,6 +196,7 @@ builder.Services
             .Concat(MemoryMcpFunctions.Create())
             .Concat(KnowledgeSearchMcpFunctions.Create())
             .Concat(SandboxMcpFunctions.Create())
+            .Concat(AgentTaskMcpFunctions.Create())
             .Select(
                 function =>
                     ModelContextProtocol.Server.McpServerTool.Create(

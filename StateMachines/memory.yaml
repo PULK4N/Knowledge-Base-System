@@ -35,6 +35,7 @@ events:
   CodexPromptHookRecordedV1:
     hooks:
       - MemoryUpdatedHook
+      - AgentTaskSessionHook
   CodexToolCallRecordedV1:
     hooks:
       - MemoryUpdatedHook

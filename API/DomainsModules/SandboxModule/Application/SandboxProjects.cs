@@ -1,7 +1,8 @@
 using ProjectModule.Shared;
 using IdentityModule.Application;
 using IdentityModule.Shared;
-using SandboxModule.Domain;
+using MemoryModule.Domain;
+using MemoryModule.Domain.Models;
 using ActionModule.Shared.Models;
 using EventSourcing.Core;
 using EventSourcing.Shared.Models;
@@ -20,15 +21,18 @@ public sealed class SandboxProjects(StateMachineHandler stateMachineHandler) : I
             return false;
         if (project.SandboxConfiguration is not { } config)
             return sandbox.AgentId.Value == accountId;
-        if (config.CoordinatorAgentId.Value == accountId)
-            return true;
-        var runtime = await Runtime(session.SandboxId);
-        return runtime?.ReadyAgents.Contains(new UserId(accountId)) == true;
+        return (await Members(session)).Contains(new UserId(accountId));
     }
 
-    public async Task<SandboxRuntimeStateData?> Runtime(SandboxId id) =>
-        (await stateMachineHandler.GetByAggregateId(AggregateId.FromDatabaseGuid(id.Value)))?.StateData
-            as SandboxRuntimeStateData;
+    /// <summary>The session recorded for a Codex thread, which names the sandbox agent that owns it.</summary>
+    public async Task<MemoryStateData?> Session(Guid threadId)
+    {
+        var map = (await stateMachineHandler.GetByAggregateId(MemoryModule.Domain.MemoryAggregateIds.SessionAggregateMap))?.StateData
+            as SessionAggregateMapStateData;
+        return map is not null && map.AggregateIdsBySession.TryGetValue(new ThreadId(threadId), out var memoryId)
+            ? (await stateMachineHandler.GetByAggregateId(memoryId))?.StateData as MemoryStateData
+            : null;
+    }
 
     public async Task<bool> HasSandbox(SandboxSession session) =>
         (await Get(session.ProjectId.Value))?.SandboxConfiguration?.Sandboxes.ContainsKey(session.SandboxId) == true;

@@ -121,7 +121,6 @@ public sealed class MemoryStateMachineDefinitionTests
             [
                 nameof(MemoryTaskAssignedV1),
                 nameof(MemoryRootTaskArchivedV1),
-                nameof(CodexPromptHookRecordedV1),
                 nameof(CodexToolCallRecordedV1),
                 nameof(CodexCommentaryRecordedV1),
                 nameof(ClaudePromptHookRecordedV1),
@@ -131,8 +130,10 @@ public sealed class MemoryStateMachineDefinitionTests
                 .Where(pair => pair.Value.Hooks.SetEquals(["MemoryUpdatedHook"]))
                 .Select(pair => pair.Key)
         );
+        Assert.True(definition.Events[nameof(CodexPromptHookRecordedV1)].Hooks
+            .SetEquals(["MemoryUpdatedHook", "AgentTaskSessionHook"]));
         Assert.All(
-            definition.Events.Values,
+            definition.Events.Where(pair => pair.Key != nameof(CodexPromptHookRecordedV1)).Select(pair => pair.Value),
             eventDefinition => Assert.True(
                 eventDefinition.Hooks.Count == 0
                     || eventDefinition.Hooks.SetEquals(["MemoryUpdatedHook"])

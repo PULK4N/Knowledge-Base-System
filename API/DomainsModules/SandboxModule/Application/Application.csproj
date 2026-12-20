@@ -14,6 +14,7 @@
     <ProjectReference Include="../../../EventSourcing/Shared/Shared.csproj" />
     <ProjectReference Include="../../IdentityModule/Application/Application.csproj" />
     <ProjectReference Include="../../IdentityModule/Shared/Shared.csproj" />
+    <ProjectReference Include="../../MemoryModule/Domain/Domain.csproj" />
     <ProjectReference Include="../../ProjectModule/Application/Application.csproj" />
     <ProjectReference Include="../../ProjectModule/Domain/Domain.csproj" />
     <ProjectReference Include="../../ProjectModule/Persistence.Interfaces/Persistence.Interfaces.csproj" />

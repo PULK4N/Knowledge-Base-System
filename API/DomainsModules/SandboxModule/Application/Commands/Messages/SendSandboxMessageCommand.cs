@@ -32,16 +32,12 @@ public sealed class SendSandboxMessageCommand(
         if (!project.Sandboxes.TryGetValue(new SandboxId(SandboxId), out var sandbox))
             throw new InvalidOperationException($"The project has no sandbox '{SandboxId}'.");
 
-        var owner = project.SandboxConfiguration?.CoordinatorAgentId
-            ?? throw new InvalidOperationException("Configure the project coordinator first.");
         var thread = ThreadId == Guid.Empty ? null : ThreadId;
-        if (thread is { } threadId)
-        {
-            var runtime = await projects.Runtime(sandbox.Id);
-            if (runtime is null || !runtime.ThreadOwners.TryGetValue(threadId, out owner)
-                || !runtime.ReadyAgents.Contains(owner))
-                throw new InvalidOperationException("The original agent is unavailable for this thread.");
-        }
+        var owner = thread is { } threadId
+            ? (await projects.Session(threadId))?.AgentId
+              ?? throw new InvalidOperationException("The session has no sandbox agent to reply to.")
+            : project.SandboxConfiguration?.CoordinatorAgentId
+              ?? throw new InvalidOperationException("Configure the project coordinator first.");
 
         var messageId = DatabaseFriendlyGuidGenerator.NewGuid();
         var message = new AgentQueueMessage(AgentQueueMessage.MessageKind, thread, Text, null)

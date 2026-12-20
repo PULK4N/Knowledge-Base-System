@@ -6,8 +6,6 @@ using IdentityModule.Application.SessionKeys;
 using IdentityModule.Domain;
 using ProjectModule.Shared;
 using SandboxModule.Application.DTOs;
-using SandboxModule.Domain.Events;
-using SharedModule.Constants;
 
 namespace SandboxModule.Application.Commands;
 
@@ -31,8 +29,6 @@ public sealed class ProvisionSandboxCommand(
             keys.Add(user.Value, protector.Protect(user.Value, session));
         }
 
-        await handler.ExecuteEvents(EventPayload.Create(executor.Id, AggregateId.FromDatabaseGuid(SandboxId),
-            StateMachineIds.SandboxRuntime, new SandboxProvisionedV1()));
         return new SandboxProvisioningDto(protector.ProtectSupervisor(session), keys);
     }
 }

@@ -32,6 +32,6 @@ public sealed class PullAgentMessagesQuery(IPullQueue queue) : Query<List<AgentM
         var message = JsonSerializer.Deserialize<AgentQueueMessage>(pulled.Body, AgentQueueJson.Options)
             ?? throw new InvalidOperationException("The agent queue holds an empty message.");
         return [new AgentMessageDto(pulled.DeliveryId, message.AgentId, message.MessageId, message.Kind, message.ThreadId, message.Text,
-            message.TaskId, message.Attempt, message.ResultId, message.RequestId)];
+            message.RootTaskId, message.TaskId, message.RequestId)];
     }
 }

@@ -2,6 +2,8 @@ using System.Text.Json;
 using ActionModule.Shared.Models;
 using IdentityModule.Application.SessionKeys;
 using IdentityModule.Shared;
+using MemoryModule.Application.Commands;
+using MemoryModule.Domain.Models;
 using Microsoft.AspNetCore.DataProtection;
 using ProjectModule.Shared;
 using EventSourcing.Shared.Models;
@@ -24,9 +26,15 @@ public sealed class SandboxMessageAndQueueTests
         var world = await SandboxTestWorld.Create(interrupt: false);
         var threadId = Guid.NewGuid();
         var owner = new UserId(world.OtherAgent.Id.Value);
-        await SandboxRuntimeTests.Save(world, new SandboxProvisionedV1());
-        await SandboxRuntimeTests.Save(world, new SandboxAgentsReadyV1([owner]));
-        await SandboxRuntimeTests.Save(world, new SandboxThreadAssignedV1(threadId, owner));
+        await new RecordCodexCommentaryCommand(world.Handler)
+        {
+            ThreadId = new ThreadId(threadId), PromptId = new PromptId(Guid.NewGuid()), ItemId = "1", Text = "Checking"
+        }.Execute(new Executor
+        {
+            Id = world.OtherAgent.Id,
+            Permissions = [Permissions.MemoryWrite],
+            SandboxSession = new SandboxSession(new ProjectId(world.ProjectId), new SandboxId(world.SandboxId))
+        });
 
         var publisher = new Publisher();
         await new SendSandboxMessageCommand(publisher, world.Projects)
@@ -190,17 +198,7 @@ public sealed class SandboxMessageAndQueueTests
             Id = EventExecutor.FromDatabaseGuid(world.SandboxId), SandboxSession = session, IsSandboxSupervisor = true
         };
         var agent = new Executor { Id = world.Agent.Id, SandboxSession = session };
-        var ready = new RegisterSandboxAgentsCommand(world.Handler, world.Projects) { AgentIds = [.. bundle.AgentKeys.Keys] };
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => ready.Execute(agent));
-        await ready.Execute(supervisor);
         var thread = Guid.NewGuid();
-        var bind = new AssignSandboxThreadCommand(world.Handler, world.Projects)
-        {
-            ThreadId = thread, AgentId = world.OtherAgent.Id.Value
-        };
-        await bind.Execute(supervisor);
-        await bind.Execute(supervisor);
-        Assert.Single(world.Store.EventsOf<SandboxThreadAssignedV1>());
         var queue = new FakePullQueue();
         queue.Bodies[AgentQueue.ForSandbox(world.SandboxId)] = JsonSerializer.Serialize(
             new AgentQueueMessage("message", thread, "Hi", null) { AgentId = world.OtherAgent.Id.Value }, AgentQueueJson.Options);

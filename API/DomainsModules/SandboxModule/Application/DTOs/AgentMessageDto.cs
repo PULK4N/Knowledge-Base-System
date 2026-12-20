@@ -8,8 +8,7 @@ public sealed record AgentMessageDto(
     string Kind,
     Guid? ThreadId,
     string? Text,
+    Guid? RootTaskId,
     Guid? TaskId,
-    int? Attempt,
-    Guid? ResultId,
     Guid? RequestId
 );
