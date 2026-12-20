@@ -1,0 +1,13 @@
+id: sandbox-task-state-machine
+stateData: TaskStateData
+initializationEvents:
+  - TaskCreatedV1
+events:
+  TaskCreatedV1: {}
+  TaskReopenedV1: {}
+  TaskDelegatedV1: {}
+  TaskClaimedV1: {}
+  TaskThreadBoundV1: {}
+  TaskChildFinishedV1: {}
+  TaskTurnEndedV1: {}
+  TaskNoteAddedV1: {}

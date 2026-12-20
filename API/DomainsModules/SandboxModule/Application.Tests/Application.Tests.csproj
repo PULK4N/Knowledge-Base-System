@@ -32,6 +32,7 @@
     <None Include="../../../../StateMachines/repository-to-project-map.yaml" Link="StateMachines/repository-to-project-map.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../StateMachines/agent-coordination.yaml" Link="StateMachines/agent-coordination.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../StateMachines/sandbox-runtime.yaml" Link="StateMachines/sandbox-runtime.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../StateMachines/sandbox-task.yaml" Link="StateMachines/sandbox-task.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../StateMachines/identity.yaml" Link="StateMachines/identity.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../StateMachines/memory.yaml" Link="StateMachines/memory.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../StateMachines/memory-session-aggregate-map.yaml" Link="StateMachines/memory-session-aggregate-map.yaml" CopyToOutputDirectory="PreserveNewest" />

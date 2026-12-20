@@ -1,6 +1,7 @@
 id: memory-state-machine
 stateData: MemoryStateData
 initializationEvents:
+  - MemoryTaskAssignedV1
   - CodexPromptHookRecordedV1
   - CodexToolCallRecordedV1
   - CodexCommentaryRecordedV1
@@ -15,6 +16,8 @@ projections:
   - MemoryToolCallProjector
   - MemoryEntityRelationProjector
 events:
+  MemoryTaskAssignedV1: {}
+  MemoryRootTaskArchivedV1: {}
   MemorySandboxAssignedV1:
     preEventValidators:
       - MemorySandboxCanBeAssignedValidator

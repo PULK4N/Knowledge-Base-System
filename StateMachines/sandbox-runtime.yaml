@@ -3,6 +3,7 @@ stateData: SandboxRuntimeStateData
 initializationEvents:
   - SandboxProvisionedV1
 events:
+  SandboxExecutionChangedV1: {}
   SandboxProvisionedV1:
     preEventValidators:
       - SandboxRuntimeValidator

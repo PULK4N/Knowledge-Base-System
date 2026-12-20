@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using EventSourcing.Shared.Models;
 using MemoryModule.Domain.Models;
 using ProjectModule.Shared;
+using SandboxModule.Shared;
 
 namespace MemoryModule.Domain;
 
@@ -12,6 +13,9 @@ public sealed class MemoryStateData(AggregateId id) : ISharedStateData
     public ThreadId ThreadId { get; set; }
     public ProjectId? ProjectId { get; set; }
     public SandboxId? SandboxId { get; set; }
+    public TaskId? TaskId { get; set; }
+    public TaskId? RootTaskId { get; set; }
+    public List<TaskId> ArchivedRootTaskIds { get; } = [];
     public string SessionTitle { get; set; } = string.Empty;
     public Dictionary<PromptId, ChatPrompt> ChatPrompts { get; set; } = [];
     public ChatSummary ChatSummary { get; set; } = new();
