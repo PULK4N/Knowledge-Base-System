@@ -308,6 +308,11 @@ describe('MemoryService', () => {
       sessionTitle: 'Title',
       summary: 'Summary',
       sandboxId: 'sandbox-1',
+      sandboxTarget: {
+        projectId: 'project-1',
+        projectName: 'KB',
+        sandbox: { id: 'sandbox-1', agentId: 'agent-1', agentCli: 'Codex', repositoryPath: '/repos/kb' },
+      },
       prompts: [
         {
           promptId: 'prompt-1',
@@ -331,6 +336,7 @@ describe('MemoryService', () => {
 
     const result = await resultPromise;
     expect(result.sandboxId).toBe('sandbox-1');
+    expect(result.sandboxTarget?.sandbox.repositoryPath).toBe('/repos/kb');
     expect(result.prompts[0].toolCallCount).toBe(3);
     expect(result.prompts[0].messages.map(message => [message.id, message.role])).toEqual([
       ['prompt-1:0', 'user'],

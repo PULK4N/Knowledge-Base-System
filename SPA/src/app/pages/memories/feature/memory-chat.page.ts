@@ -17,7 +17,6 @@ import {
 } from 'rxjs';
 import { LoadState, toUserMessage } from '../../../core/http/load-state';
 import { SandboxTarget } from '../../projects/data-access/project-sandbox.models';
-import { ProjectSandboxService } from '../../projects/data-access/project-sandbox.service';
 import { SandboxMessageFormComponent } from '../../projects/ui/sandbox-message-form.component';
 import { MarkdownContentComponent } from '../../skills/ui/markdown-content.component';
 import { MemoryLiveService } from '../data-access/memory-live.service';
@@ -31,8 +30,8 @@ interface SessionHeader {
   readonly title: string;
   readonly summary: string;
   readonly threadId: string;
-  /** The sandbox the session ran in; the reply box sends only there. */
-  readonly sandboxId: string | null;
+  /** The sandbox the session ran in, with its project; the reply box sends only there. */
+  readonly sandboxTarget: SandboxTarget | null;
   readonly messageCount: number;
   readonly firstPromptTimestamp: string | null;
   readonly lastPromptTimestamp: string | null;
@@ -53,11 +52,21 @@ function toHeader(conversation: MemoryLightConversation): SessionHeader {
     title: memoryTitle(conversation),
     summary: conversation.summary,
     threadId: conversation.threadId,
-    sandboxId: conversation.sandboxId,
+    sandboxTarget: conversation.sandboxTarget,
     messageCount: prompts.reduce((count, prompt) => count + prompt.messages.length, 0),
     firstPromptTimestamp: prompts[0]?.promptStartTimestamp ?? null,
     lastPromptTimestamp: prompts.at(-1)?.promptStartTimestamp ?? null,
   };
+}
+
+/** Every refetch returns a new target object; only a different sandbox should rebuild the reply box. */
+function sameTarget(previous: SandboxTarget | null, next: SandboxTarget | null): boolean {
+  return (
+    previous?.projectId === next?.projectId &&
+    previous?.projectName === next?.projectName &&
+    previous?.sandbox.id === next?.sandbox.id &&
+    previous?.sandbox.repositoryPath === next?.sandbox.repositoryPath
+  );
 }
 
 /** A failed refetch keeps the session on screen; only a failed first load shows the error. */
@@ -86,7 +95,6 @@ export class MemoryChatPage {
   private readonly route = inject(ActivatedRoute);
   private readonly memories = inject(MemoryService);
   private readonly live = inject(MemoryLiveService);
-  private readonly sandboxes = inject(ProjectSandboxService);
 
   protected readonly emptyBlocks = [];
 
@@ -133,25 +141,16 @@ export class MemoryChatPage {
       shareReplay({ bufferSize: 1, refCount: true }),
     );
 
-  /** Every sandbox; without access the list is empty. */
-  private readonly sandboxTargets$: Observable<readonly SandboxTarget[]> = this.sandboxes
-    .listTargets()
-    .pipe(catchError(() => of([])));
-
   /**
    * The sandbox the session ran in, as the only reply target: the reply can't go anywhere
-   * else. Empty when the session names no sandbox, or names one that no longer exists.
+   * else. The session brings it along, so live refetches emit only when it changes. Empty
+   * when the session names no sandbox, or names one that no longer exists.
    */
   protected readonly replyTargets$: Observable<readonly SandboxTarget[]> = this.state$.pipe(
-    map(state => (state.status === 'success' ? state.data.header.sandboxId : null)),
-    distinctUntilChanged(),
-    switchMap(sandboxId =>
-      sandboxId === null
-        ? of([])
-        : this.sandboxTargets$.pipe(
-            map(targets => targets.filter(target => target.sandbox.id === sandboxId)),
-          ),
-    ),
+    // An API older than the sandbox target sends no field at all.
+    map(state => (state.status === 'success' ? (state.data.header.sandboxTarget ?? null) : null)),
+    distinctUntilChanged(sameTarget),
+    map(target => (target ? [target] : [])),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 }

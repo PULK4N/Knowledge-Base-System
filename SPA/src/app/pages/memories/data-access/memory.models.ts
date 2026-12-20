@@ -1,5 +1,6 @@
 import { PagedResult } from '../../../core/store/entity-store.service';
 import { ListSortDirection } from '../../../shared/list-state/list-state';
+import { SandboxTarget } from '../../projects/data-access/project-sandbox.models';
 
 export interface MemorySummary {
   readonly id: string;
@@ -167,6 +168,8 @@ export interface MemoryLightConversation {
   readonly sessionTitle: string;
   readonly summary: string;
   readonly sandboxId: string | null;
+  /** The sandbox the session ran in, with its project; null when no project holds it. */
+  readonly sandboxTarget: SandboxTarget | null;
   readonly prompts: readonly MemoryLightPrompt[];
 }
 

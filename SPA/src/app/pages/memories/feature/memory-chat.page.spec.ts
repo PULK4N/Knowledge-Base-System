@@ -4,7 +4,6 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { provideKnowledgeMarkdown } from '../../../shared/markdown/markdown.providers';
 import { SandboxTarget } from '../../projects/data-access/project-sandbox.models';
-import { ProjectSandboxService } from '../../projects/data-access/project-sandbox.service';
 import { MemoryLiveService } from '../data-access/memory-live.service';
 import {
   MemoryLightConversation,
@@ -60,6 +59,7 @@ const assistantMessage = (promptId: string, text: string) => ({
 function session(
   prompts: readonly MemoryLightPrompt[],
   sandboxId: string | null = null,
+  sandboxTarget: SandboxTarget | null = null,
 ): MemoryLightConversation {
   return {
     memoryId: 'memory-1',
@@ -67,6 +67,7 @@ function session(
     sessionTitle: 'Outbox refactor',
     summary: 'The chat refactored the outbox.',
     sandboxId,
+    sandboxTarget,
     prompts,
   };
 }
@@ -126,7 +127,6 @@ describe('MemoryChatPage', () => {
         ...provideKnowledgeMarkdown(),
         { provide: MemoryService, useValue: memories },
         { provide: MemoryLiveService, useValue: { updates$: () => updates } },
-        { provide: ProjectSandboxService, useValue: { listTargets: () => of([]) } },
       ],
     }).compileComponents();
 
@@ -255,27 +255,34 @@ describe('MemoryChatPage reply box', () => {
     sandbox: { id, agentId: `agent-${id}`, agentCli: 'Codex', repositoryPath },
   });
 
-  async function render(sandboxId: string | null): Promise<HTMLElement> {
+  let updates: Subject<void>;
+  let harness: RouterTestingHarness;
+
+  async function render(sandboxId: string | null, sandboxTarget: SandboxTarget | null): Promise<HTMLElement> {
+    updates = new Subject<void>();
     await TestBed.configureTestingModule({
       imports: [MemoryChatPage],
       providers: [
         provideRouter([{ path: 'sessions/:memoryId', component: MemoryChatPage }]),
         ...provideKnowledgeMarkdown(),
-        { provide: MemoryService, useValue: { getLight: () => of(session([firstPrompt], sandboxId)) } },
-        { provide: MemoryLiveService, useValue: { updates$: () => new Subject<void>() } },
         {
-          provide: ProjectSandboxService,
-          useValue: { listTargets: () => of([target('s1', '/repos/api'), target('s2', '/repos/spa')]) },
+          provide: MemoryService,
+          // A new target object on every fetch, as the API returns it.
+          useValue: {
+            getLight: () =>
+              of(session([firstPrompt], sandboxId, sandboxTarget === null ? null : { ...sandboxTarget })),
+          },
         },
+        { provide: MemoryLiveService, useValue: { updates$: () => updates } },
       ],
     }).compileComponents();
 
-    const harness = await RouterTestingHarness.create('/sessions/memory-1');
+    harness = await RouterTestingHarness.create('/sessions/memory-1');
     return harness.routeNativeElement as HTMLElement;
   }
 
   it('sends replies only to the sandbox the session ran in', async () => {
-    const element = await render('s2');
+    const element = await render('s2', target('s2', '/repos/spa'));
 
     const reply = element.querySelector('.chat-reply');
     expect(reply?.querySelector('.reply-sandbox')?.textContent).toContain('KB: /repos/spa');
@@ -287,8 +294,23 @@ describe('MemoryChatPage reply box', () => {
     ['names no sandbox', null],
     ['names a sandbox that no longer exists', 'gone'],
   ])('has no reply box when the session %s', async (_case, sandboxId) => {
-    const element = await render(sandboxId);
+    const element = await render(sandboxId, null);
 
     expect(element.querySelector('.chat-reply')).toBeNull();
+  });
+
+  it('keeps the reply box, and the text typed in it, when a live refetch returns the same sandbox', async () => {
+    const element = await render('s2', target('s2', '/repos/spa'));
+    const textarea = element.querySelector<HTMLTextAreaElement>('.chat-reply textarea')!;
+    textarea.value = 'Half-written reply';
+    textarea.dispatchEvent(new Event('input'));
+
+    updates.next();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+
+    const after = element.querySelector<HTMLTextAreaElement>('.chat-reply textarea');
+    expect(after).toBe(textarea);
+    expect(after?.value).toBe('Half-written reply');
   });
 });
