@@ -17,20 +17,41 @@
           <div>
             <h2 id="project-sandboxes-title">Sandboxes</h2>
             <p class="section-hint">
-              Each sandbox is a container where one agent works on one repository. The container cannot see
-              <code>.git</code>; the agent asks for host actions instead.
+              All sandboxes in this project share one coordinator. Each container works in a single repository.
+              Agents request host actions for Git operations.
             </p>
           </div>
-          <button class="primary-button" type="button" [disabled]="busy" (click)="addSandbox(view)">
+          <button class="primary-button" type="button" [disabled]="busy || !view.coordinatorName" (click)="addSandbox(view)">
             Add sandbox
           </button>
         </div>
+
+        @if (view.coordinatorName) {
+          <p>Coordinator · <strong>{{ view.coordinatorName }}</strong></p>
+        } @else {
+          <form class="stacked-form sandbox-editor" (submit)="$event.preventDefault(); configure(coordinator.value)">
+            <label>
+              <span>Project coordinator</span>
+              <select #coordinator required name="coordinator" ngModel [disabled]="busy">
+                <option value="">Choose an agent</option>
+                @for (agent of view.agents; track agent.id) {
+                  <option [value]="agent.id">{{ agent.displayName }} ({{ agent.userName }})</option>
+                }
+              </select>
+            </label>
+            <div class="item-actions">
+              <button class="primary-button" type="submit" [disabled]="busy || !coordinator.value">
+                Create sandbox configuration
+              </button>
+            </div>
+          </form>
+        }
 
         <label class="checkbox-field">
           <input
             type="checkbox"
             [checked]="view.configuration.autoCreateSandboxes"
-            [disabled]="busy"
+            [disabled]="busy || !view.coordinatorName"
             (change)="setAutoCreate($any($event.target).checked)"
           />
           <span>Auto-create sandboxes: the host runner creates, updates and removes their containers.</span>
@@ -177,17 +198,8 @@
 
       <ng-template #sandboxEditor>
         @let draft = sandboxDraft();
-        <form class="stacked-form sandbox-editor" (submit)="$event.preventDefault(); saveSandbox(view)">
+        <form class="stacked-form sandbox-editor" (submit)="$event.preventDefault(); saveSandbox()">
           <div class="action-editor-row">
-            <label>
-              <span>Agent</span>
-              <select name="agent" required [(ngModel)]="draft.agentId">
-                <option value="">Choose an agent</option>
-                @for (agent of view.agents; track agent.id) {
-                  <option [value]="agent.id">{{ agent.displayName }} ({{ agent.userName }})</option>
-                }
-              </select>
-            </label>
             <label>
               <span>Repository</span>
               <select name="repository" required [(ngModel)]="draft.repositoryPath">

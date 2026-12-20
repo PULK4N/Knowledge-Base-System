@@ -111,11 +111,9 @@ describe('toActionRequest', () => {
 });
 
 describe('sandboxDraftError', () => {
-  it('refuses an agent that already has a sandbox, except the one being edited', () => {
-    const draft = { agentId: 'agent', agentCli: 'Codex' as const, repositoryPath: '/repo' };
-
-    expect(sandboxDraftError(draft, configuration.sandboxes, null)).toContain('already has');
-    expect(sandboxDraftError(draft, configuration.sandboxes, 's1')).toBeNull();
-    expect(sandboxDraftError({ ...draft, agentId: '' }, [], null)).toContain('Choose the agent');
+  it('allows multiple repositories for one coordinator and requires a path', () => {
+    const draft = { agentCli: 'Codex' as const, repositoryPath: '/repo' };
+    expect(sandboxDraftError(draft)).toBeNull();
+    expect(sandboxDraftError({ ...draft, repositoryPath: '' })).toContain('Choose the repository');
   });
 });
