@@ -1,5 +1,6 @@
 using SandboxModule.Persistence;
 using AdministrationModule.Application.Persistence;
+using AdministrationModule.Application.Persistence.ToolCalls;
 using AdministrationModule.Persistence;
 using AttachmentsModule.Application;
 using AttachmentsModule.Persistence;
@@ -172,6 +173,10 @@ public static class InjectionSetup
         services.AddScoped<
             IEmbeddingCacheAdministrationRepository,
             EmbeddingCacheAdministrationRepository
+        >();
+        services.AddScoped<
+            IToolCallCleanupRepository,
+            PostgreSqlToolCallCleanupRepository
         >();
         services.AddScoped<
             IKnowledgeSearchRepository,
