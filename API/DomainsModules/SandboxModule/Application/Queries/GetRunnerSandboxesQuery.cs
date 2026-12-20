@@ -1,4 +1,5 @@
 using ActionModule.Shared;
+using ProjectModule.Shared;
 using ActionModule.Shared.Models;
 using ProjectModule.Persistence.Interfaces;
 using SandboxModule.Application.DTOs;
@@ -20,14 +21,16 @@ public sealed class GetRunnerSandboxesQuery(
         foreach (var summary in await projectSummaries.List())
         {
             var project = await projects.Get(summary.ProjectId);
-            if (project is not { AutoCreateSandboxes: true })
+            if (project?.SandboxConfiguration is not { AutoCreateSandboxes: true } config)
                 continue;
 
-            sandboxes.AddRange(project.Sandboxes.Values
-                .OrderBy(sandbox => sandbox.RepositoryPath, StringComparer.Ordinal)
-                .Select(sandbox => new RunnerSandboxDto(
-                    summary.ProjectId, project.ProjectName, sandbox.Id.Value, (project.SandboxConfiguration?.CoordinatorAgentId ?? sandbox.AgentId).Value,
-                    sandbox.AgentCli, sandbox.RepositoryPath)));
+            foreach (var sandbox in config.Sandboxes.Values.OrderBy(item => item.RepositoryPath, StringComparer.Ordinal))
+            {
+                var members = await projects.Members(new SandboxSession(new ProjectId(summary.ProjectId), sandbox.Id));
+                sandboxes.Add(new RunnerSandboxDto(summary.ProjectId, project.ProjectName, sandbox.Id.Value,
+                    config.CoordinatorAgentId.Value, sandbox.AgentCli, members.Select(id => id.Value).Order().ToList(),
+                    sandbox.RepositoryPath));
+            }
         }
 
         return sandboxes;

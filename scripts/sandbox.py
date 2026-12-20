@@ -195,6 +195,9 @@ class KbClient:
         path = f"/api/projects/{project_id}/sandboxes/{sandbox_id}/session-key"
         return str(self._request("POST", path, {})["sessionKey"])
 
+    def provision(self, project_id: str, sandbox_id: str) -> Dict[str, Any]:
+        return self._request("POST", f"/api/projects/{project_id}/sandboxes/{sandbox_id}/provision", {})
+
     def open_requests(self, repository_paths: List[str]) -> List[Dict[str, Any]]:
         if not repository_paths:
             return []
@@ -576,15 +579,29 @@ class ContainerSync:
 
         logs = (self.home / "logs" / name).resolve()
         logs.mkdir(parents=True, exist_ok=True)
-        # The Codex login is copied, not mounted, so the agent cannot change the host's login.
-        # Codex refreshes its tokens in this copy, which survives container restarts.
-        codex = (self.home / "codex" / name).resolve()
-        codex.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(auth, codex / "auth.json")
-        key = (
-            self.client.sandbox_session_key(str(sandbox["projectId"]), sandbox_id)
-            if managed else self.client.session_key(str(sandbox["agentId"]))
-        )
+        if managed:
+            bundle = self.client.provision(str(sandbox["projectId"]), sandbox_id)
+            if not bundle.get("supervisorKey") or not bundle.get("agentKeys", {}).get(str(sandbox["agentId"])):
+                raise KbError("Missing supervisor or coordinator key.")
+            private = (self.home / "private" / name).resolve()
+            repository = Path(str(sandbox["repositoryPath"])).resolve()
+            if repository == private or repository in private.parents:
+                raise KbError("The provisioning directory must be outside the shared repository.")
+            private.mkdir(mode=0o700, parents=True, exist_ok=True)
+            temporary = private / ("provision-" + uuid.uuid4().hex)
+            temporary.write_text(json.dumps(bundle), encoding="utf-8")
+            temporary.replace(private / "provision.json")
+            shutil.copy2(auth, private / "auth.json")
+            runtime = ["-v", f"{private}:/root/provision:ro", "-v", f"{name}-homes:/home/agents",
+                       "-e", "KB_MANAGED=1", "--security-opt", "no-new-privileges"]
+            if os.name != "nt":
+                runtime += ["-e", f"KB_HOST_UID={os.getuid()}"]
+        else:
+            codex = (self.home / "codex" / name).resolve()
+            codex.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(auth, codex / "auth.json")
+            runtime = ["-v", f"{codex}:{CONTAINER_HOME}/.codex",
+                       "-e", f"KB_API_KEY={self.client.session_key(str(sandbox['agentId']))}"]
         arguments = [
             "create", "--name", name, "--restart", "unless-stopped",
             "--label", f"{LABEL_ID}={sandbox_id}",
@@ -593,9 +610,8 @@ class ContainerSync:
             "-v", f"{sandbox['repositoryPath']}:/workspace",
             "-v", "/workspace/.git",
             "-v", f"{logs}:/logs",
-            "-v", f"{codex}:{CONTAINER_HOME}/.codex",
+            *runtime,
             "-e", f"KB_URL={self.config.container_kb_url}",
-            "-e", f"KB_API_KEY={key}",
             "-e", f"CODEX_MODEL={self.config.model}",
         ]
         if not managed:
@@ -609,7 +625,9 @@ class ContainerSync:
         if os.name != "nt":
             # Files the agent writes in the repository belong to the host user, and the container
             # reaches the host's KB the way Docker Desktop does on other systems.
-            arguments += ["--user", f"{os.getuid()}:{os.getgid()}", "--add-host", "host.docker.internal:host-gateway"]
+            if not managed:
+                arguments += ["--user", f"{os.getuid()}:{os.getgid()}"]
+            arguments += ["--add-host", "host.docker.internal:host-gateway"]
         self.run_docker(arguments + [self.config.image])
         self.run_docker(["start", name])
         LOGGER.info("Started container %s for %s.", name, sandbox["repositoryPath"])
@@ -631,7 +649,8 @@ class ContainerSync:
 def definition_hash(sandbox: Dict[str, Any], image_id: str, model: str) -> str:
     """Changes when anything the container is created from changes, including the image."""
     definition = json.dumps({
-        "sessionKeyVersion": 2,
+        "sessionKeyVersion": 3,
+        "agentIds": sorted(sandbox.get("agentIds", [])),
         "projectId": str(sandbox.get("projectId", "")),
         "sandboxId": str(sandbox["sandboxId"]),
         "agentId": str(sandbox["agentId"]),

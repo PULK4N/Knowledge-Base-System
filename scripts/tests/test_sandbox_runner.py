@@ -383,6 +383,12 @@ class FakeSandboxKb:
         return f"key-{project_id}-{sandbox_id}"
 
 
+    def provision(self, project_id: str, sandbox_id: str) -> Dict[str, Any]:
+        self.keys.append(f"{project_id}/{sandbox_id}")
+        agent = next(entry["agentId"] for entry in self.sandboxes if entry["sandboxId"] == sandbox_id)
+        return {"supervisorKey": "supervisor-secret", "agentKeys": {agent: "agent-secret"}}
+
+
 class ContainerSyncTests(unittest.TestCase):
     def setUp(self) -> None:
         self._temp = tempfile.TemporaryDirectory()
@@ -416,13 +422,17 @@ class ContainerSyncTests(unittest.TestCase):
         create = self.docker.commands[2]
         self.assertIn(f"{self.repo}:/workspace", create)
         self.assertIn("/workspace/.git", create)
-        self.assertIn("KB_API_KEY=key-p1-s1", create)
+        self.assertNotIn("KB_API_KEY", " ".join(create))
+        self.assertNotIn("secret", " ".join(create))
+        self.assertIn("KB_MANAGED=1", create)
         self.assertFalse(any(arg.startswith(("KB_REPOSITORY_PATH=", "KB_PROJECT_ID=", "KB_SANDBOX_ID=")) for arg in create))
         self.assertIn("KB_URL=http://host.docker.internal:5231", create)
         self.assertIn("CODEX_MODEL=gpt-6.1-sol", create)
-        codex = Path(self._temp.name) / "home" / "codex" / "kb-sandbox-s1"
-        self.assertIn(f"{codex.resolve()}:/home/sandbox/.codex", create)
-        self.assertEqual("{}", (codex / "auth.json").read_text())
+        private = Path(self._temp.name) / "home" / "private" / "kb-sandbox-s1"
+        self.assertIn(f"{private.resolve()}:/root/provision:ro", create)
+        self.assertIn("kb-sandbox-s1-homes:/home/agents", create)
+        self.assertEqual("{}", (private / "auth.json").read_text())
+        self.assertEqual("agent-secret", json.loads((private / "provision.json").read_text())["agentKeys"]["a1"])
 
     def test_an_unchanged_container_is_left_running(self) -> None:
         self.add_sandbox()
