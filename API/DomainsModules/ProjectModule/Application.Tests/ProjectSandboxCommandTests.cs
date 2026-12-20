@@ -23,6 +23,10 @@ public sealed partial class ProjectCommandTests
         var handler = CreateHandler(eventStore);
         var projectId = await CreateSandboxProject(handler, "Sandbox project", "/repo/one");
         var agentId = await CreateAgent(handler, "codex");
+        await ExecuteAsAdministrator(new CreateSandboxConfigurationCommand(handler)
+        {
+            ProjectId = projectId.Value, CoordinatorAgentId = agentId.Value
+        });
         var permission = await AddPermission(handler, projectId, "sandbox.build");
 
         await ExecuteAsAdministrator(new SetSandboxAutoCreateCommand(handler) { ProjectId = projectId.Value, Enabled = true });
@@ -44,6 +48,7 @@ public sealed partial class ProjectCommandTests
         }.Execute(Administrator);
 
         Assert.NotNull(configuration);
+        Assert.Equal(agentId.Value, configuration.CoordinatorAgentId);
         Assert.True(configuration.AutoCreateSandboxes);
         var action = Assert.Single(configuration.Actions);
         Assert.Equal((actionId, "build", ActionWeight.Heavy, 2, 30, true), (action.Id, action.Name, action.Weight,
@@ -128,9 +133,9 @@ public sealed partial class ProjectCommandTests
         var handler = CreateHandler(eventStore);
         var projectId = await CreateSandboxProject(handler, "No agent", "/repo/one");
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => ExecuteAsAdministrator(new AddSandboxCommand(handler)
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ExecuteAsAdministrator(new CreateSandboxConfigurationCommand(handler)
         {
-            ProjectId = projectId.Value, AgentId = Guid.NewGuid(), RepositoryPath = "/repo/one"
+            ProjectId = projectId.Value, CoordinatorAgentId = Guid.NewGuid()
         }));
     }
 
@@ -141,6 +146,10 @@ public sealed partial class ProjectCommandTests
         var handler = CreateHandler(eventStore);
         var projectId = await CreateSandboxProject(handler, "Sandbox edits", "/repo/one", "/repo/two");
         var agentId = await CreateAgent(handler, "codex");
+        await ExecuteAsAdministrator(new CreateSandboxConfigurationCommand(handler)
+        {
+            ProjectId = projectId.Value, CoordinatorAgentId = agentId.Value
+        });
         var sandboxId = Assert.IsType<SandboxAddedCommandResult>(await ExecuteAsAdministrator(new AddSandboxCommand(handler)
         {
             ProjectId = projectId.Value, AgentId = agentId.Value, RepositoryPath = "/repo/one"
@@ -217,6 +226,37 @@ public sealed partial class ProjectCommandTests
         Assert.Equal(
             [(build, "build.run"), (commit, "commit.run")],
             configuration!.Permissions.Select(permission => (permission.Id, permission.Key)));
+    }
+
+    [Fact]
+    public async Task ResetSkipsNewConfigurationsAndRunsOnlyOnce()
+    {
+        var store = new CapturingEventStoreWithOutbox();
+        var handler = CreateHandler(store);
+        var id = await CreateSandboxProject(handler, "Legacy", "/repo");
+        var agent = await CreateAgent(handler, "coordinator");
+        await handler.ExecuteEvents(EventPayload.Create(Administrator.Id, id,
+            SharedModule.Constants.StateMachineIds.Project,
+            new Domain.Events.SandboxAutoCreateSetV1(true)));
+        var projects = new StubPolicyProjectSummaryRepository();
+        projects.Projects.Add(new(id.Value, "Legacy", ["/repo"]));
+        var reset = new ResetLegacySandboxesCommand(projects, handler);
+        Assert.False(await reset.IsAuthorized(new Executor { Id = Administrator.Id }));
+        Assert.Equal(1, await reset.Execute(Administrator));
+        Assert.Equal(0, await reset.Execute(Administrator));
+        await ExecuteAsAdministrator(new CreateSandboxConfigurationCommand(handler)
+        {
+            ProjectId = id.Value, CoordinatorAgentId = agent.Value
+        });
+        for (var sandboxIndex = 0; sandboxIndex < 2; sandboxIndex++)
+            await ExecuteAsAdministrator(new AddSandboxCommand(handler)
+            {
+                ProjectId = id.Value, RepositoryPath = "/repo"
+            });
+        Assert.Equal(0, await reset.Execute(Administrator));
+        var state = ProjectState(store, id);
+        Assert.Equal(2, state.Sandboxes.Count);
+        Assert.Equal(agent.Value, state.SandboxConfiguration!.CoordinatorAgentId.Value);
     }
 
     private static Task<object> ExecuteAsAdministrator(ProjectCommand command)

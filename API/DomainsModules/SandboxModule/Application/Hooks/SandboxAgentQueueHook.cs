@@ -74,8 +74,12 @@ public sealed class SandboxAgentQueueHook(
             });
 
     /// <summary>Agents on the host have no supervisor reading their queue, so they get no queue messages.</summary>
-    private async Task<bool> IsSandboxAgent(ProjectId projectId, UserId agentId) =>
-        (await projects.Get(projectId.Value))?.Sandboxes.Values.Any(sandbox => sandbox.AgentId == agentId) == true;
+    private async Task<bool> IsSandboxAgent(ProjectId projectId, UserId agentId)
+    {
+        var project = await projects.Get(projectId.Value);
+        return project?.SandboxConfiguration?.CoordinatorAgentId == agentId ||
+            project?.Sandboxes.Values.Any(sandbox => sandbox.AgentId == agentId) == true;
+    }
 
     private void Send(Guid agentId, AgentQueueMessage message) =>
         outbox.Send(AgentQueue.NameFor(agentId), JsonSerializer.Serialize(message, AgentQueueJson.Options));

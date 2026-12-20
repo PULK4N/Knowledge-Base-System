@@ -26,7 +26,7 @@ public sealed class GetRunnerSandboxesQuery(
             sandboxes.AddRange(project.Sandboxes.Values
                 .OrderBy(sandbox => sandbox.RepositoryPath, StringComparer.Ordinal)
                 .Select(sandbox => new RunnerSandboxDto(
-                    summary.ProjectId, project.ProjectName, sandbox.Id.Value, sandbox.AgentId.Value,
+                    summary.ProjectId, project.ProjectName, sandbox.Id.Value, (project.SandboxConfiguration?.CoordinatorAgentId ?? sandbox.AgentId).Value,
                     sandbox.AgentCli, sandbox.RepositoryPath)));
         }
 

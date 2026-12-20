@@ -38,7 +38,7 @@ public sealed class SendSandboxMessageCommand(
             AggregateId.FromDatabaseGuid(messageId),
             StateMachineIds.SandboxMessage,
             new SandboxMessageSentV1(
-                new ProjectId(ProjectId), sandbox.Id, sandbox.AgentId,
+                new ProjectId(ProjectId), sandbox.Id, project.SandboxConfiguration?.CoordinatorAgentId ?? sandbox.AgentId,
                 ThreadId == Guid.Empty ? null : ThreadId, Text)
         ));
 

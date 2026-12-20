@@ -15,7 +15,7 @@ public sealed class SandboxProjects(StateMachineHandler stateMachineHandler) : I
         var project = await Get(session.ProjectId.Value);
         return project is not null
             && project.Sandboxes.TryGetValue(session.SandboxId, out var sandbox)
-            && sandbox.AgentId.Value == accountId;
+            && (project.SandboxConfiguration?.CoordinatorAgentId ?? sandbox.AgentId).Value == accountId;
     }
 
     public async Task<ProjectStateData?> Get(Guid projectId) =>

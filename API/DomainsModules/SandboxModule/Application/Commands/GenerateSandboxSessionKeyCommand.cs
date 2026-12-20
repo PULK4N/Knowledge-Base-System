@@ -31,7 +31,7 @@ public sealed class GenerateSandboxSessionKeyCommand(
         if (project is null || !project.Sandboxes.TryGetValue(session.SandboxId, out var sandbox))
             throw new InvalidOperationException("The project has no such sandbox.");
 
-        var agentId = sandbox.AgentId.Value;
+        var agentId = (project.SandboxConfiguration?.CoordinatorAgentId ?? sandbox.AgentId).Value;
         var state = await handler.GetByAggregateId(AggregateId.FromDatabaseGuid(agentId));
         if (state?.StateData is not AccountStateData { IsCreated: true, IsDeleted: false, IsAgent: true })
             throw new InvalidOperationException("The sandbox requires an active agent.");

@@ -39,14 +39,18 @@ public sealed class SandboxSessionKeyTests
     }
 
     [Fact]
-    public async Task Reassignment_invalidates_an_issued_key()
+    public async Task Per_sandbox_reassignment_is_rejected_and_removal_invalidates_the_key()
     {
         var world = await SandboxTestWorld.Create(false);
         var key = await Issue(world).Execute(SandboxTestWorld.Administrator);
-        await new UpdateSandboxCommand(world.Handler)
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new UpdateSandboxCommand(world.Handler)
         {
             ProjectId = world.ProjectId, SandboxId = world.SandboxId, AgentId = world.OtherAgent.Id.Value,
             RepositoryPath = SandboxTestWorld.RepositoryPath
+        }.WithUserOrigin().Execute(SandboxTestWorld.Administrator));
+        await new RemoveSandboxCommand(world.Handler)
+        {
+            ProjectId = world.ProjectId, SandboxId = world.SandboxId
         }.WithUserOrigin().Execute(SandboxTestWorld.Administrator);
 
         using var services = Services(world);

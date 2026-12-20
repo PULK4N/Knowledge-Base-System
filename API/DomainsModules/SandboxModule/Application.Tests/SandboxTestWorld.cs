@@ -95,6 +95,10 @@ internal sealed class SandboxTestWorld
             Weight = ActionWeight.Heavy, TimeoutMinutes = 5, AutoCompact = autoCompact,
             Interrupt = interrupt, ToolResponse = toolResponse, ResultMessage = resultMessage
         }.WithUserOrigin().Execute(Administrator);
+        await new CreateSandboxConfigurationCommand(world.Handler)
+        {
+            ProjectId = world.ProjectId, CoordinatorAgentId = world.Agent.Id.Value
+        }.WithUserOrigin().Execute(Administrator);
         world.SandboxId = ((SandboxAddedCommandResult)await new AddSandboxCommand(world.Handler)
         {
             ProjectId = world.ProjectId, AgentId = world.Agent.Id.Value, RepositoryPath = RepositoryPath
