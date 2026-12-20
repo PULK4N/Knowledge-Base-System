@@ -9,12 +9,12 @@ import sys
 import urllib.request
 
 
-def migrate(url: str, key: str, batch_size: int) -> int:
+def migrate(url: str, key: str, batch_size: int, endpoint: str = "/api/memory/sandbox-migrations") -> int:
     cursor = None
     totals = dict.fromkeys(("scanned", "assigned", "alreadySet", "skipped", "failed"), 0)
     while True:
         request = urllib.request.Request(
-            url.rstrip("/") + "/api/memory/sandbox-migrations",
+            url.rstrip("/") + endpoint,
             data=json.dumps({"batchSize": batch_size, "cursor": cursor}).encode("utf-8"),
             headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
             method="POST",

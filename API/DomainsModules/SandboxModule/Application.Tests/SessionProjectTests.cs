@@ -6,6 +6,8 @@ using MemoryModule.Application.Commands;
 using MemoryModule.Domain;
 using MemoryModule.Domain.Events;
 using MemoryModule.Domain.Models;
+using ProjectModule.Application.Commands;
+using ProjectModule.Application.Models;
 using ProjectModule.Shared;
 
 namespace SandboxModule.Application.Tests;
@@ -64,6 +66,55 @@ public sealed class SessionProjectTests
         Assert.Empty(world.Store.EventsOf<MemoryProjectAssignedV1>());
         Assert.Single(world.Store.EventsOf<MemorySandboxAssignedV1>());
         Assert.Equal(new ProjectId(world.ProjectId), (await Memory(world)).ProjectId);
+    }
+
+    [Fact]
+    public async Task Migration_assigns_old_sessions_the_project_of_their_first_mapped_folder_and_can_be_repeated()
+    {
+        var world = await SandboxTestWorld.Create(false);
+        var admin = SandboxTestWorld.Administrator;
+        var single = new ThreadId(Guid.NewGuid());
+        await Hook(world, "codex-prompt", single, "/repo/two").Execute(admin);
+        await Hook(world, "claude-tool", single, "/repo/two/src").Execute(admin);
+        var mixed = new ThreadId(Guid.NewGuid());
+        await Hook(world, "codex-prompt", mixed, "/nowhere").Execute(admin);
+        await Hook(world, "codex-prompt", mixed, "/repo/three/src").Execute(admin);
+        await Hook(world, "codex-tool", mixed, "/repo/two").Execute(admin);
+        await Hook(world, "claude-prompt", new ThreadId(Guid.NewGuid()), "/nowhere").Execute(admin);
+        await Hook(world, "codex-prompt", new ThreadId(Guid.NewGuid()), SandboxTestWorld.RepositoryPath).Execute(admin);
+        Assert.Single(world.Store.EventsOf<MemoryProjectAssignedV1>());
+
+        await new AddRepositoryToProjectCommand(world.Handler) { ProjectId = world.ProjectId, RepositoryPath = "/repo/two" }
+            .WithUserOrigin().Execute(admin);
+        var other = (ProjectCreatedCommandResult)await new CreateProjectCommand(world.Handler)
+        {
+            ProjectName = "Other project", ProjectDescription = "Other.", RepositoryPaths = ["/repo/three"]
+        }.WithUserOrigin().Execute(admin);
+        Assert.NotEqual(world.ProjectId, other.ProjectId);
+
+        var migrate = new MigrateMemoryProjectsCommand(world.Handler) { BatchSize = 3 };
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => migrate.Execute(world.Agent));
+        var (scanned, assigned, alreadySet) = (0, 0, 0);
+        var issues = new List<string>();
+        do
+        {
+            var page = await migrate.Execute(admin);
+            Assert.Equal(0, page.Failed);
+            (scanned, assigned, alreadySet) = (scanned + page.Scanned, assigned + page.Assigned, alreadySet + page.AlreadySet);
+            issues.AddRange(page.Issues.Values);
+            migrate.Cursor = page.NextCursor;
+        } while (migrate.Cursor is not null);
+
+        Assert.Equal((4, 2, 1), (scanned, assigned, alreadySet));
+        Assert.Equal(["No mapped path."], issues);
+        Assert.Equal(new List<Guid> { world.ProjectId, world.ProjectId, other.ProjectId }.Order(),
+            world.Store.EventsOf<MemoryProjectAssignedV1>()
+                .Select(assignment => ((MemoryProjectAssignedV1)assignment).ProjectId.Value).Order());
+
+        migrate.BatchSize = 10;
+        var repeat = await migrate.Execute(admin);
+        Assert.Equal((3, 1, 0), (repeat.AlreadySet, repeat.Skipped, repeat.Assigned));
+        Assert.Equal(3, world.Store.EventsOf<MemoryProjectAssignedV1>().Count);
     }
 
     private static async Task<MemoryStateData> Memory(SandboxTestWorld world)

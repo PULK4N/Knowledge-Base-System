@@ -20,53 +20,13 @@ namespace MemoryModule.Application.Commands;
 public sealed class MigrateMemorySandboxesCommand(
     StateMachineHandler handler,
     IPolicyProjectSummaryRepository projectSummaries
-) : Command<SandboxMigrationResult>
+) : MemoryMigrationCommand(handler)
 {
     private Dictionary<SandboxId, ProjectId>? _projectsBySandbox;
 
-    public int BatchSize { get; set; }
-    public Guid? Cursor { get; set; }
-
-    public override Task<bool> IsAuthorized(Executor executor) => Task.FromResult(executor.IsAdministrator);
-
-    public override Task<bool> CanExecute(Executor executor) => Task.FromResult(BatchSize is > 0 and <= 500);
-
-    protected override async Task<SandboxMigrationResult> ExecuteInternal(Executor executor)
+    protected override async Task Migrate(AggregateId id, Executor executor, SandboxMigrationResult result)
     {
-        var result = new SandboxMigrationResult();
-        if ((await handler.GetByAggregateId(MemoryAggregateIds.SessionAggregateMap))?.StateData
-            is not SessionAggregateMapStateData map)
-            return result;
-
-        var batch = map.AggregateIdsBySession.Values
-            .Where(id => Cursor is null || id.Value.CompareTo(Cursor.Value) > 0)
-            .Distinct()
-            .OrderBy(id => id.Value)
-            .Take(BatchSize + 1)
-            .ToList();
-        if (batch.Count > BatchSize)
-            result.NextCursor = batch[BatchSize - 1].Value;
-
-        foreach (var id in batch.Take(BatchSize))
-        {
-            result.Scanned++;
-            try
-            {
-                await Migrate(id, executor, result);
-            }
-            catch (Exception error) when (error is not OperationCanceledException)
-            {
-                result.Failed++;
-                result.Issues[id.Value] = $"Migration failed ({error.GetType().Name}).";
-            }
-        }
-
-        return result;
-    }
-
-    private async Task Migrate(AggregateId id, Executor executor, SandboxMigrationResult result)
-    {
-        if ((await handler.GetByAggregateId(id))?.StateData is not MemoryStateData { IsDeleted: false } memory)
+        if ((await Handler.GetByAggregateId(id))?.StateData is not MemoryStateData { IsDeleted: false } memory)
         {
             result.Skipped++;
             result.Issues[id.Value] = "Memory missing or deleted.";
@@ -95,14 +55,14 @@ public sealed class MigrateMemorySandboxesCommand(
 
         try
         {
-            await handler.ExecuteEvents(EventPayload.Create(executor.Id, id, StateMachineIds.Memory,
+            await Handler.ExecuteEvents(EventPayload.Create(executor.Id, id, StateMachineIds.Memory,
                 new MemorySandboxAssignedV1(project, sandbox.Value)));
             result.Assigned++;
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {
             // A competing batch may have assigned this memory between the read and the write.
-            if ((await handler.GetByAggregateId(id))?.StateData is not MemoryStateData { SandboxId: not null })
+            if ((await Handler.GetByAggregateId(id))?.StateData is not MemoryStateData { SandboxId: not null })
                 throw;
             result.AlreadySet++;
         }
@@ -117,7 +77,7 @@ public sealed class MigrateMemorySandboxesCommand(
         _projectsBySandbox = [];
         foreach (var summary in await projectSummaries.List())
         {
-            if ((await handler.GetByAggregateId(AggregateId.FromDatabaseGuid(summary.ProjectId)))?.StateData
+            if ((await Handler.GetByAggregateId(AggregateId.FromDatabaseGuid(summary.ProjectId)))?.StateData
                 is not ProjectStateData { IsDeleted: false } project)
                 continue;
             foreach (var sandboxId in project.Sandboxes.Keys)
