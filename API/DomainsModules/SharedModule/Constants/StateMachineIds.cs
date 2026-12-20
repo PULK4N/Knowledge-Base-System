@@ -6,6 +6,7 @@ namespace SharedModule.Constants;
 /// </summary>
 public static class StateMachineIds
 {
+    public const string AgentCoordination = "agent-coordination-state-machine";
     public const string Features = "features-state-machine";
     public const string GeneralPolicies = "general-policies-state-machine";
     public const string Identity = "identity-state-machine";

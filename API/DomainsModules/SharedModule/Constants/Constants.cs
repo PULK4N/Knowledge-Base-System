@@ -2,6 +2,9 @@
 
 public static class StateDataAggregateIds
 {
+    public static Guid AgentCoordination =>
+        Guid.Parse("00000000-0000-0000-0000-000000000006");
+
     public static Guid Settings =>
         Guid.Parse("00000000-0000-0000-0000-000000000004");
 
