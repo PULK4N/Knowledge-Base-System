@@ -1,3 +1,8 @@
+export interface AgentHierarchy {
+  readonly revision: number;
+  readonly allowedDelegations: Readonly<Record<string, readonly string[]>>;
+}
+
 export interface Agent {
   readonly id: string;
   readonly userName: string;
