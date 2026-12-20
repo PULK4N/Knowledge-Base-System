@@ -82,6 +82,8 @@ internal sealed class IdentityTestContext : IEventStoreWithOutbox
     private sealed class StateProvider : IStateDataProvider
     {
         public object GetStateDataByStateMachine(string stateMachineId, AggregateId aggregateId) =>
-            new AccountStateData(aggregateId);
+            stateMachineId == StateMachineIds.AgentCoordination
+                ? new AgentCoordinationStateData(aggregateId)
+                : new AccountStateData(aggregateId);
     }
 }

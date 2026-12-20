@@ -185,7 +185,7 @@ public sealed partial class ProjectCommandTests
     }
 
     [Fact]
-    public async Task DeletingAnAgentWithoutProjects_OnlyDeletesTheAgent()
+    public async Task DeletingAnAgentWithoutProjects_DeletesTheAgentAndInvalidatesStaleDelegations()
     {
         var eventStore = new CapturingEventStoreWithOutbox();
         var handler = CreateHandler(eventStore);
@@ -194,7 +194,10 @@ public sealed partial class ProjectCommandTests
         await DeleteAgent(handler, agentId);
 
         Assert.True(AccountState(eventStore, agentId).IsDeleted);
-        Assert.IsType<AgentDeletedV1>(Assert.Single(eventStore.LastWritten).Value.LastExecutedPayloads.Single().EventData);
+        Assert.Equal(2, eventStore.LastWritten.Count);
+        Assert.IsType<AgentDeletedV1>(eventStore.LastWritten[agentId].LastExecutedPayloads.Single().EventData);
+        Assert.IsType<AgentRemovedFromCoordinationV1>(eventStore.LastWritten[IdentityModule.Application.AgentCoordination.Id]
+            .LastExecutedPayloads.Single().EventData);
     }
 
     [Fact]
