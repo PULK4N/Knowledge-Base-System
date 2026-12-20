@@ -73,6 +73,18 @@
   >
     Queues
   </a>
+  <a
+    role="tab"
+    id="cleanup-tab"
+    aria-controls="administration-panel"
+    routerLink="cleanup"
+    routerLinkActive="active"
+    #cleanupLink="routerLinkActive"
+    [routerLinkActiveOptions]="tabMatch"
+    [attr.aria-selected]="cleanupLink.isActive"
+  >
+    Tool call cleanup
+  </a>
 </nav>
 
 <section id="administration-panel" role="tabpanel">

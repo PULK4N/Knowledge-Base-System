@@ -1,0 +1,102 @@
+@if (vm$ | async; as vm) {
+  <section class="cleanup-panel surface-card">
+    <div class="panel-heading">
+      <div>
+        <h2>Tool call cleanup</h2>
+        <p>
+          Export the tool call events recorded before the chosen day, then
+          delete them together with their tool call rows and every sent outbox
+          message. The chosen day and everything after it is kept.
+        </p>
+      </div>
+    </div>
+
+    <div class="rebuild-form cleanup-form">
+      <label class="form-field">
+        <span>Delete everything before</span>
+        <input type="date" [formControl]="date" />
+      </label>
+
+      <button
+        type="button"
+        class="export-button"
+        (click)="exportEvents()"
+        [disabled]="!vm.cutoff || vm.export.status === 'exporting'"
+      >
+        @if (vm.export.status === 'exporting') {
+          Exporting…
+        } @else {
+          Export
+        }
+      </button>
+
+      <button
+        type="button"
+        class="delete-button"
+        (click)="askToDelete()"
+        [disabled]="!vm.canDelete"
+      >
+        @if (vm.delete.status === 'deleting') {
+          Deleting…
+        } @else {
+          Delete
+        }
+      </button>
+    </div>
+
+    @if (vm.cutoff) {
+      <p class="panel-message cutoff">
+        Cutoff: 00:00 on {{ vm.cutoff.label }}, your local time.
+      </p>
+    }
+
+    @if (vm.export.status === 'exported' && vm.cutoff) {
+      <p class="panel-message" role="status">
+        Exported tool-calls-before-{{ vm.cutoff.label }}.zip. Delete is now
+        enabled for {{ vm.cutoff.label }}.
+      </p>
+    }
+
+    @if (vm.export.status === 'error') {
+      <section class="rebuild-result error" role="alert">
+        <strong>The export failed</strong>
+        <span>{{ vm.export.message }}</span>
+      </section>
+    }
+
+    @if (vm.delete.status === 'confirming' && vm.canDelete) {
+      <section class="rebuild-result error confirm-delete" role="alertdialog">
+        <strong>
+          Delete tool call events before {{ vm.delete.cutoff.label }}? This
+          can't be undone.
+        </strong>
+        <div class="form-actions">
+          <button type="button" class="confirm-button" (click)="confirmDelete()">
+            Confirm delete
+          </button>
+          <button type="button" (click)="cancelDelete()">Cancel</button>
+        </div>
+      </section>
+    }
+
+    @if (vm.delete.status === 'done') {
+      @let result = vm.delete.result;
+      <section class="rebuild-result success" role="status">
+        <strong>Deleted tool calls before {{ vm.delete.cutoff.label }}</strong>
+        <span>
+          {{ result.deletedEvents }} tool call events,
+          {{ result.deletedToolCallEntries }} tool call rows and
+          {{ result.deletedOutboxRows }} sent outbox messages deleted;
+          {{ formatBytes(result.freedBytes) }} freed.
+        </span>
+      </section>
+    }
+
+    @if (vm.delete.status === 'error') {
+      <section class="rebuild-result error" role="alert">
+        <strong>The delete failed</strong>
+        <span>{{ vm.delete.message }}</span>
+      </section>
+    }
+  </section>
+}

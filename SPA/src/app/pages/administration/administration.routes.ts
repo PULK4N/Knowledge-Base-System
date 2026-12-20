@@ -52,6 +52,14 @@ export const ADMINISTRATION_ROUTES: Routes = [
           ),
       },
       {
+        path: 'cleanup',
+        data: { directory: true },
+        loadComponent: () =>
+          import('./feature/tool-call-cleanup.page').then(
+            module => module.ToolCallCleanupPage,
+          ),
+      },
+      {
         path: 'queues',
         data: { directory: true },
         loadComponent: () =>

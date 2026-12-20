@@ -1,0 +1,54 @@
+.cleanup-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cleanup-form {
+  align-items: end;
+  max-width: 640px;
+}
+
+.cleanup-form .form-field {
+  flex: 1 1 220px;
+}
+
+.cleanup-form button {
+  min-width: 120px;
+  min-height: 42px;
+}
+
+.cleanup-form .delete-button,
+.confirm-button {
+  border-color: var(--danger);
+  color: var(--backdrop);
+  background: var(--danger);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.panel-message.error {
+  color: var(--danger);
+}
+
+.rebuild-result {
+  max-width: 640px;
+  padding: 14px 16px;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+}
+
+.rebuild-result.success {
+  color: var(--success);
+  border-color: var(--success);
+  background: var(--success-surface);
+}
+
+.rebuild-result.error {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: var(--danger-surface);
+}
