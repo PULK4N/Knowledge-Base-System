@@ -59,6 +59,21 @@ def knowledge_base_tools():
 
 
 class WriteToolUseTests(unittest.TestCase):
+    def test_delegations_inject_context_and_use_one_interrupt_hook(self):
+        hooks = json.loads((HOOKS_DIRECTORY / "hooks.json").read_text())["hooks"]["PostToolUse"]
+        for tool in ("agent_spawn", "agent_send", "task_note_add", "task_notes_read"):
+            with self.subTest(tool=tool):
+                name = TOOL_PREFIX + tool
+                event = self.event(hook_event_name="PreToolUse", tool_name=name, tool_input={})
+                updated = write_tool_use.process_hook(event)["hookSpecificOutput"]["updatedInput"]
+                expected = {"sessionId": SESSION_ID}
+                if tool == "agent_spawn":
+                    expected["turnId"] = TURN_ID
+                self.assertEqual(expected, updated)
+                stops = [entry for entry in hooks if re.search(entry.get("matcher", ""), name)
+                         and "interrupt_host_action.py" in entry["hooks"][0]["command"]]
+                self.assertEqual(1 if tool.startswith("agent_") else 0, len(stops))
+
     def test_host_action_reads_get_only_the_repository_path(self):
         with tempfile.TemporaryDirectory() as folder:
             for tool in write_tool_use.HOST_ACTION_READ_TOOLS:
@@ -273,10 +288,12 @@ class WriteToolUseTests(unittest.TestCase):
                 )))
 
     def test_other_events_and_host_action_results_are_ignored(self):
-        # interrupt_host_action.py records host_action_request itself.
+        # The dedicated hook records each interruptible exchange.
         events = [
             self.event(hook_event_name="Stop", last_assistant_message="Done"),
             self.event(tool_name=f"{TOOL_PREFIX}host_action_request", tool_input={}, tool_response={}),
+            self.event(tool_name=f"{TOOL_PREFIX}agent_spawn", tool_input={}, tool_response={}),
+            self.event(tool_name=f"{TOOL_PREFIX}agent_send", tool_input={}, tool_response={}),
         ]
         for event in events:
             with self.subTest(event=event), tempfile.TemporaryDirectory() as data:

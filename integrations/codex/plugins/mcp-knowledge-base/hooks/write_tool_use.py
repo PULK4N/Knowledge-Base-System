@@ -39,6 +39,9 @@ HOST_ACTION_TOOL = "host_action_request"
 """Runs a host action; the KB needs the repository path the session works in."""
 
 
+INTERRUPTING_TOOLS = (HOST_ACTION_TOOL, "agent_spawn", "agent_send")
+
+
 HOST_ACTION_READ_TOOLS = ("host_action_list", "host_action_get")
 """Read the host actions of the session's project; they get the repository path but no session."""
 
@@ -66,7 +69,7 @@ def process_hook(
         return _inject_mutation_session(event)
     if event_name != "PostToolUse":
         return None
-    if _tool_name(str(event.get("tool_name", ""))) == HOST_ACTION_TOOL:
+    if _tool_name(str(event.get("tool_name", ""))) in INTERRUPTING_TOOLS:
         # interrupt_host_action.py records it before it can stop the turn.
         return None
     return record_tool_use(event, queue=queue, worker_starter=worker_starter)
@@ -104,6 +107,8 @@ def _inject_mutation_session(event: dict[str, Any]) -> dict[str, Any] | None:
 
     updated_input = dict(tool_input)
     updated_input["sessionId"] = session_id
+    if _tool_name(str(event.get("tool_name", ""))) == "agent_spawn":
+        updated_input["turnId"] = _required_guid(event, "turn_id")
     if _tool_name(str(event.get("tool_name", ""))) == HOST_ACTION_TOOL:
         updated_input["repositoryPath"] = kb_repository_path(str(event.get("cwd", "")))
 
