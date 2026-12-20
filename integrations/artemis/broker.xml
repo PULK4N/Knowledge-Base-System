@@ -363,6 +363,19 @@ under the License.
             <auto-delete-addresses>false</auto-delete-addresses>
             <auto-delete-queues>false</auto-delete-queues>
          </address-setting>
+         <address-setting match="knowledge-base.sandbox.runtime.#">
+            <dead-letter-address>knowledge-base.sandbox-agents.dlq</dead-letter-address>
+            <max-delivery-attempts>5</max-delivery-attempts>
+            <redelivery-delay>5000</redelivery-delay>
+            <redelivery-delay-multiplier>2.0</redelivery-delay-multiplier>
+            <max-redelivery-delay>60000</max-redelivery-delay>
+            <default-address-routing-type>ANYCAST</default-address-routing-type>
+            <default-queue-routing-type>ANYCAST</default-queue-routing-type>
+            <auto-create-addresses>true</auto-create-addresses>
+            <auto-create-queues>true</auto-create-queues>
+            <auto-delete-addresses>false</auto-delete-addresses>
+            <auto-delete-queues>false</auto-delete-queues>
+         </address-setting>
       </address-settings>
 
       <addresses>

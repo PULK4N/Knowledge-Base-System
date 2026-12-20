@@ -16,6 +16,31 @@ public sealed class SessionKeyProtector(IDataProtectionProvider provider)
     /// </summary>
     public const string Purpose = "KnowledgeBase.SessionKey.v1";
 
+    private readonly IDataProtector _supervisors = provider.CreateProtector("KnowledgeBase.Supervisor.v1");
+
+    public string ProtectSupervisor(SandboxSession session) =>
+        "supervisor." + _supervisors.Protect($"{session.ProjectId.Value:D}:{session.SandboxId.Value:D}");
+
+    public bool TryReadSupervisor(string key, out SandboxSession? session)
+    {
+        session = null;
+        if (!key.StartsWith("supervisor.", StringComparison.Ordinal))
+            return false;
+        try
+        {
+            var parts = _supervisors.Unprotect(key["supervisor.".Length..]).Split(':');
+            if (parts.Length != 2 || !Guid.TryParse(parts[0], out var project) ||
+                !Guid.TryParse(parts[1], out var sandbox) || project == Guid.Empty || sandbox == Guid.Empty)
+                return false;
+            session = new SandboxSession(new ProjectId(project), new SandboxId(sandbox));
+            return true;
+        }
+        catch (CryptographicException)
+        {
+            return false;
+        }
+    }
+
     private readonly IDataProtector _protector = provider.CreateProtector(Purpose);
 
     /// <summary>

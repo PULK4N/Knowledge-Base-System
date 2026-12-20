@@ -11,6 +11,9 @@ public sealed record AgentQueueMessage(
     Guid? RequestId
 )
 {
+    public Guid? AgentId { get; init; }
+    public Guid? MessageId { get; init; }
+
     public const string MessageKind = "message";
     public const string ResultKind = "result";
     public const string CompactKind = "compact";

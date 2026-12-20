@@ -1,4 +1,7 @@
 using ProjectModule.Shared;
+using IdentityModule.Application;
+using IdentityModule.Shared;
+using SandboxModule.Domain;
 using ActionModule.Shared.Models;
 using EventSourcing.Core;
 using EventSourcing.Shared.Models;
@@ -13,9 +16,30 @@ public sealed class SandboxProjects(StateMachineHandler stateMachineHandler) : I
     public async Task<bool> IsCurrent(SandboxSession session, Guid accountId)
     {
         var project = await Get(session.ProjectId.Value);
-        return project is not null
-            && project.Sandboxes.TryGetValue(session.SandboxId, out var sandbox)
-            && (project.SandboxConfiguration?.CoordinatorAgentId ?? sandbox.AgentId).Value == accountId;
+        if (project is null || !project.Sandboxes.TryGetValue(session.SandboxId, out var sandbox))
+            return false;
+        if (project.SandboxConfiguration is not { } config)
+            return sandbox.AgentId.Value == accountId;
+        if (config.CoordinatorAgentId.Value == accountId)
+            return true;
+        var runtime = await Runtime(session.SandboxId);
+        return runtime?.ReadyAgents.Contains(new UserId(accountId)) == true;
+    }
+
+    public async Task<SandboxRuntimeStateData?> Runtime(SandboxId id) =>
+        (await stateMachineHandler.GetByAggregateId(AggregateId.FromDatabaseGuid(id.Value)))?.StateData
+            as SandboxRuntimeStateData;
+
+    public async Task<bool> HasSandbox(SandboxSession session) =>
+        (await Get(session.ProjectId.Value))?.SandboxConfiguration?.Sandboxes.ContainsKey(session.SandboxId) == true;
+
+    public async Task<HashSet<UserId>> Members(SandboxSession session)
+    {
+        var project = await Get(session.ProjectId.Value);
+        if (project?.SandboxConfiguration is not { } config || !config.Sandboxes.ContainsKey(session.SandboxId))
+            throw new InvalidOperationException("Configure this sandbox before provisioning it.");
+        var graph = await AgentCoordination.Read(stateMachineHandler);
+        return graph.ReachableFrom(config.CoordinatorAgentId);
     }
 
     public async Task<ProjectStateData?> Get(Guid projectId) =>

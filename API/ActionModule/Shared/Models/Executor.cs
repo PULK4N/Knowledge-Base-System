@@ -6,6 +6,7 @@ namespace ActionModule.Shared.Models;
 public sealed class Executor
 {
     public required EventExecutor Id { get; set; }
+    public bool IsSandboxSupervisor { get; init; }
     public SandboxSession? SandboxSession { get; init; }
 
     /// <summary>The administrator may do everything, so <see cref="Permissions"/> stays empty for it.</summary>

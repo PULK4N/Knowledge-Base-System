@@ -33,6 +33,11 @@ public sealed class SandboxAgentQueueHook(
     {
         switch (payload.EventData)
         {
+            case HostActionRequestedV2 { Request.AutoCompact: true } managed:
+                SendManaged(managed.SandboxId, managed.Request.AgentId,
+                    new AgentQueueMessage(AgentQueueMessage.CompactKind, managed.Request.SessionId,
+                        null, payload.EventExecutionInfo.AggregateId.Value));
+                break;
             case HostActionRequestedV1 { AutoCompact: true } requested:
                 if (await IsSandboxAgent(requested.ProjectId, requested.AgentId))
                     Send(requested.AgentId.Value,
@@ -47,7 +52,10 @@ public sealed class SandboxAgentQueueHook(
                         $"Host action request '{payload.EventExecutionInfo.AggregateId}' does not exist.");
                 var result = RenderResult(request);
                 waiters.Complete(request.Id.Value, result);
-                if (await IsSandboxAgent(request.ProjectId, request.AgentId))
+                if (request.SandboxId is { } sandbox)
+                    SendManaged(sandbox, request.AgentId,
+                        new AgentQueueMessage(AgentQueueMessage.ResultKind, request.SessionId, result, request.Id.Value));
+                else if (await IsSandboxAgent(request.ProjectId, request.AgentId))
                     Send(request.AgentId.Value,
                         new AgentQueueMessage(AgentQueueMessage.ResultKind, request.SessionId, result,
                             request.Id.Value));
@@ -80,6 +88,10 @@ public sealed class SandboxAgentQueueHook(
         return project?.SandboxConfiguration?.CoordinatorAgentId == agentId ||
             project?.Sandboxes.Values.Any(sandbox => sandbox.AgentId == agentId) == true;
     }
+
+    private void SendManaged(SandboxId sandbox, UserId agent, AgentQueueMessage message) =>
+        outbox.Send(AgentQueue.ForSandbox(sandbox.Value),
+            JsonSerializer.Serialize(message with { AgentId = agent.Value }, AgentQueueJson.Options));
 
     private void Send(Guid agentId, AgentQueueMessage message) =>
         outbox.Send(AgentQueue.NameFor(agentId), JsonSerializer.Serialize(message, AgentQueueJson.Options));

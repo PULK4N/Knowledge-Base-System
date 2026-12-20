@@ -1,4 +1,9 @@
 using System.Text.Json;
+using ActionModule.Shared.Models;
+using IdentityModule.Application.SessionKeys;
+using IdentityModule.Shared;
+using Microsoft.AspNetCore.DataProtection;
+using ProjectModule.Shared;
 using EventSourcing.Shared.Models;
 using ProjectModule.Persistence.Interfaces;
 using SandboxModule.Application.Commands;
@@ -18,14 +23,22 @@ public sealed class SandboxMessageAndQueueTests
     {
         var world = await SandboxTestWorld.Create(interrupt: false);
         var threadId = Guid.NewGuid();
+        var owner = new UserId(world.OtherAgent.Id.Value);
+        await SandboxRuntimeTests.Save(world, new SandboxProvisionedV1());
+        await SandboxRuntimeTests.Save(world, new SandboxAgentsReadyV1([owner]));
+        await SandboxRuntimeTests.Save(world, new SandboxThreadAssignedV1(threadId, owner));
 
-        await new SendSandboxMessageCommand(world.Handler, world.Projects)
+        var publisher = new Publisher();
+        await new SendSandboxMessageCommand(publisher, world.Projects)
         {
             ProjectId = world.ProjectId, SandboxId = world.SandboxId, ThreadId = threadId, Text = "Build it"
         }.Execute(SandboxTestWorld.Administrator);
 
-        var sent = Assert.IsType<SandboxMessageSentV1>(Assert.Single(world.Store.EventsOf<SandboxMessageSentV1>()));
-        Assert.Equal((world.Agent.Id.Value, threadId, "Build it"), (sent.AgentId.Value, sent.ThreadId!.Value, sent.Text));
+        Assert.Empty(world.Store.EventsOf<SandboxMessageSentV1>());
+        var (queue, sent) = Assert.Single(publisher.Sent);
+        Assert.Equal(AgentQueue.ForSandbox(world.SandboxId), queue);
+        Assert.Equal((owner.Value, threadId, "Build it"), (sent.AgentId!.Value, sent.ThreadId!.Value, sent.Text));
+        Assert.NotNull(sent.MessageId);
     }
 
     [Fact]
@@ -33,8 +46,9 @@ public sealed class SandboxMessageAndQueueTests
     {
         var world = await SandboxTestWorld.Create(interrupt: false);
 
+        var publisher = new Publisher();
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new SendSandboxMessageCommand(world.Handler, world.Projects)
+            new SendSandboxMessageCommand(publisher, world.Projects)
             {
                 ProjectId = world.ProjectId, SandboxId = Guid.NewGuid(), Text = "Build it"
             }.Execute(SandboxTestWorld.Administrator));
@@ -84,14 +98,16 @@ public sealed class SandboxMessageAndQueueTests
     public async Task ASentMessageIsQueuedForTheAgent()
     {
         var world = await SandboxTestWorld.Create(interrupt: false);
-        await new SendSandboxMessageCommand(world.Handler, world.Projects)
+        var publisher = new Publisher();
+        await new SendSandboxMessageCommand(publisher, world.Projects)
         {
             ProjectId = world.ProjectId, SandboxId = world.SandboxId, Text = "Start"
         }.Execute(SandboxTestWorld.Administrator);
 
-        var (queue, message) = Assert.Single(await RunHook(world, world.Store.Written.Single(p => p.EventData is SandboxMessageSentV1)));
-
-        Assert.Equal(AgentQueue.NameFor(world.Agent.Id.Value), queue);
+        var (queue, message) = Assert.Single(publisher.Sent);
+        Assert.Empty(world.Store.EventsOf<SandboxMessageSentV1>());
+        Assert.Equal(world.Agent.Id.Value, message.AgentId);
+        Assert.Equal(AgentQueue.ForSandbox(world.SandboxId), queue);
         Assert.Equal((AgentQueueMessage.MessageKind, (Guid?)null, "Start"), (message.Kind, message.ThreadId, message.Text));
     }
 
@@ -137,6 +153,75 @@ public sealed class SandboxMessageAndQueueTests
             .Select(message => (message.QueueName,
                 JsonSerializer.Deserialize<AgentQueueMessage>(message.Body, AgentQueueJson.Options)!))
             .ToList();
+    }
+
+    [Fact]
+    public async Task DoesNotRedirectUnknownThreads()
+    {
+        var world = await SandboxTestWorld.Create(false);
+        var publisher = new Publisher();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new SendSandboxMessageCommand(publisher, world.Projects)
+        {
+            ProjectId = world.ProjectId, SandboxId = world.SandboxId, ThreadId = Guid.NewGuid(), Text = "Reply"
+        }.Execute(SandboxTestWorld.Administrator));
+        Assert.Empty(publisher.Sent);
+    }
+
+    [Fact]
+    public async Task OnlyTheProvisionedSupervisorCanPullAndRegisterThreadsForItsSandbox()
+    {
+        var world = await SandboxTestWorld.Create(false);
+        var keys = new SessionKeyProtector(new EphemeralDataProtectionProvider());
+        await new IdentityModule.Application.Commands.SetAgentDelegationsCommand(world.Handler)
+        {
+            AgentId = world.Agent.Id.Value, Children = [world.OtherAgent.Id.Value]
+        }.Execute(SandboxTestWorld.Administrator);
+        var provision = new ProvisionSandboxCommand(world.Handler, world.Projects, keys)
+        {
+            ProjectId = world.ProjectId, SandboxId = world.SandboxId
+        };
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => provision.Execute(world.Agent));
+        var bundle = await provision.Execute(SandboxTestWorld.Administrator);
+        Assert.Equal(2, bundle.AgentKeys.Count);
+        Assert.True(keys.TryReadSupervisor(bundle.SupervisorKey, out var session));
+        Assert.False(keys.TryUnprotect(bundle.SupervisorKey, out _));
+        var supervisor = new Executor
+        {
+            Id = EventExecutor.FromDatabaseGuid(world.SandboxId), SandboxSession = session, IsSandboxSupervisor = true
+        };
+        var agent = new Executor { Id = world.Agent.Id, SandboxSession = session };
+        var ready = new RegisterSandboxAgentsCommand(world.Handler, world.Projects) { AgentIds = [.. bundle.AgentKeys.Keys] };
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => ready.Execute(agent));
+        await ready.Execute(supervisor);
+        var thread = Guid.NewGuid();
+        var bind = new AssignSandboxThreadCommand(world.Handler, world.Projects)
+        {
+            ThreadId = thread, AgentId = world.OtherAgent.Id.Value
+        };
+        await bind.Execute(supervisor);
+        await bind.Execute(supervisor);
+        Assert.Single(world.Store.EventsOf<SandboxThreadAssignedV1>());
+        var queue = new FakePullQueue();
+        queue.Bodies[AgentQueue.ForSandbox(world.SandboxId)] = JsonSerializer.Serialize(
+            new AgentQueueMessage("message", thread, "Hi", null) { AgentId = world.OtherAgent.Id.Value }, AgentQueueJson.Options);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => new PullAgentMessagesQuery(queue).Execute(agent));
+        var item = Assert.Single(await new PullAgentMessagesQuery(queue).Execute(supervisor));
+        Assert.Equal(world.OtherAgent.Id.Value, item.AgentId);
+        var ack = new AcknowledgeAgentMessageCommand(queue) { DeliveryId = item.DeliveryId };
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => ack.Execute(agent));
+        Assert.True(await ack.Execute(supervisor));
+        await provision.Execute(SandboxTestWorld.Administrator);
+        Assert.True(await world.Projects.HasSandbox(session!));
+    }
+
+    private sealed class Publisher : IQueuePublisher
+    {
+        public List<(string, AgentQueueMessage)> Sent { get; } = [];
+        public Task Send(string queueName, string body, CancellationToken cancellationToken)
+        {
+            Sent.Add((queueName, JsonSerializer.Deserialize<AgentQueueMessage>(body, AgentQueueJson.Options)!));
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class FakePullQueue : IPullQueue

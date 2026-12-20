@@ -1,16 +1,16 @@
 using ActionModule.Shared;
 using ActionModule.Shared.Models;
-using EventSourcing.Core;
+using System.Text.Json;
 using EventSourcing.Shared.Models;
 using ProjectModule.Shared;
-using SandboxModule.Domain.Events;
-using SharedModule.Constants;
+using SandboxModule.Shared;
+using SharedModule.DistributedMessaging.Publishing;
 
 namespace SandboxModule.Application.Commands;
 
 /// <summary>The administrator writes to a sandbox agent: a new thread, or a reply in an existing one.</summary>
 public sealed class SendSandboxMessageCommand(
-    StateMachineHandler stateMachineHandler,
+    IQueuePublisher publisher,
     SandboxProjects projects
 ) : Command<SandboxMessageSentResult>
 {
@@ -23,7 +23,7 @@ public sealed class SendSandboxMessageCommand(
         Task.FromResult(executor.IsAdministrator);
 
     public override Task<bool> CanExecute(Executor executor) =>
-        Task.FromResult(ProjectId != Guid.Empty && SandboxId != Guid.Empty);
+        Task.FromResult(ProjectId != Guid.Empty && SandboxId != Guid.Empty && !string.IsNullOrWhiteSpace(Text));
 
     protected override async Task<SandboxMessageSentResult> ExecuteInternal(Executor executor)
     {
@@ -32,15 +32,25 @@ public sealed class SendSandboxMessageCommand(
         if (!project.Sandboxes.TryGetValue(new SandboxId(SandboxId), out var sandbox))
             throw new InvalidOperationException($"The project has no sandbox '{SandboxId}'.");
 
+        var owner = project.SandboxConfiguration?.CoordinatorAgentId
+            ?? throw new InvalidOperationException("Configure the project coordinator first.");
+        var thread = ThreadId == Guid.Empty ? null : ThreadId;
+        if (thread is { } threadId)
+        {
+            var runtime = await projects.Runtime(sandbox.Id);
+            if (runtime is null || !runtime.ThreadOwners.TryGetValue(threadId, out owner)
+                || !runtime.ReadyAgents.Contains(owner))
+                throw new InvalidOperationException("The original agent is unavailable for this thread.");
+        }
+
         var messageId = DatabaseFriendlyGuidGenerator.NewGuid();
-        await stateMachineHandler.ExecuteEvents(EventPayload.Create(
-            executor.Id,
-            AggregateId.FromDatabaseGuid(messageId),
-            StateMachineIds.SandboxMessage,
-            new SandboxMessageSentV1(
-                new ProjectId(ProjectId), sandbox.Id, project.SandboxConfiguration?.CoordinatorAgentId ?? sandbox.AgentId,
-                ThreadId == Guid.Empty ? null : ThreadId, Text)
-        ));
+        var message = new AgentQueueMessage(AgentQueueMessage.MessageKind, thread, Text, null)
+        {
+            AgentId = owner.Value,
+            MessageId = messageId
+        };
+        await publisher.Send(AgentQueue.ForSandbox(SandboxId),
+            JsonSerializer.Serialize(message, AgentQueueJson.Options), CancellationToken.None);
 
         return new SandboxMessageSentResult(messageId);
     }

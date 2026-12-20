@@ -153,6 +153,6 @@ public sealed class HostActionRequestCommandTests
             .IsAuthorized(world.Agent));
         Assert.False(await new Queries.GetOpenHostActionRequestsQuery(null!).IsAuthorized(world.Agent));
         Assert.False(await new Queries.GetRunnerSandboxesQuery(null!, null!).IsAuthorized(world.Agent));
-        Assert.False(await new SendSandboxMessageCommand(world.Handler, world.Projects).IsAuthorized(world.Agent));
+        Assert.False(await new SendSandboxMessageCommand(null!, world.Projects).IsAuthorized(world.Agent));
     }
 }

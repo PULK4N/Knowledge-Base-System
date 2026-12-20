@@ -16,6 +16,8 @@ public sealed class PullAgentMessagesQuery(IPullQueue queue) : Query<List<AgentM
 {
     public const int MaxWaitSeconds = 25;
 
+    public override Task<bool> IsAuthorized(Executor executor) => Task.FromResult(AgentQueueAction.CanConsume(executor));
+
     public int WaitSeconds { get; set; }
 
     protected override async Task<List<AgentMessageDto>> ExecuteInternal(Executor executor)
@@ -29,6 +31,6 @@ public sealed class PullAgentMessagesQuery(IPullQueue queue) : Query<List<AgentM
 
         var message = JsonSerializer.Deserialize<AgentQueueMessage>(pulled.Body, AgentQueueJson.Options)
             ?? throw new InvalidOperationException("The agent queue holds an empty message.");
-        return [new AgentMessageDto(pulled.DeliveryId, message.Kind, message.ThreadId, message.Text, message.RequestId)];
+        return [new AgentMessageDto(pulled.DeliveryId, message.AgentId, message.MessageId, message.Kind, message.ThreadId, message.Text, message.RequestId)];
     }
 }
