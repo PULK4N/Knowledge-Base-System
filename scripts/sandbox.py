@@ -3,10 +3,12 @@
     python scripts/sandbox.py runner [--once]
     python scripts/sandbox.py create --agent-id <id> --repository <path>
 
-The runner runs the host actions sandbox agents request through the Knowledge Base. It polls the
-KB for open requests in the project repositories that exist on this machine, claims them, runs
-each request's script in its repository folder, and reports how it ended. One action runs at a
-time per repository folder, and one Heavy action at a time on the whole host.
+The runner runs the host actions sandbox agents request through the Knowledge Base. It takes queued
+runs from the KB for the project repositories that exist on this machine, runs each run's script in
+its repository folder, and reports how it ended. One action runs at a time per repository folder,
+and one Heavy action at a time on the whole host. A run is taken from the KB only once, so the
+runner keeps the runs it holds in ~/.kb-sandbox/runs.json; after a restart it reports the runs that
+were running as failed and starts the ones that were waiting.
 
 On start the runner rebuilds the sandbox image from this repository; Docker's cache keeps the
 image, and so the containers, unchanged when nothing changed. The runner also keeps one container per sandbox of every project with auto-create on, for
@@ -56,8 +58,6 @@ LABEL_MANAGED = "kb-sandbox.managed"
 CONTAINER_HOME = "/home/sandbox"
 PROJECT_REFRESH_SECONDS = 60.0
 HEAVY = "Heavy"
-REQUESTED = "Requested"
-CLAIMED = "Claimed"
 OUTPUT_LOG = "output.log"
 EXCLUDE_LINE = "/.sandbox/"
 
@@ -198,41 +198,19 @@ class KbClient:
     def provision(self, project_id: str, sandbox_id: str) -> Dict[str, Any]:
         return self._request("POST", f"/api/projects/{project_id}/sandboxes/{sandbox_id}/provision", {})
 
-    def open_requests(self, repository_paths: List[str]) -> List[Dict[str, Any]]:
+    def take_runs(self, repository_paths: List[str]) -> List[Dict[str, Any]]:
+        """At most one queued run per folder; the KB hands each run out once."""
         if not repository_paths:
             return []
         query = urllib.parse.urlencode([("repositoryPath", path) for path in repository_paths])
-        return self._request("GET", f"/api/sandbox/runner/requests?{query}")
+        return self._request("GET", f"/api/sandbox/runner/requests?{query}") or []
 
-    def claim(self, request_id: str) -> Optional[Dict[str, Any]]:
-        """The request, or None when someone else already took it."""
-        try:
-            return self._request("POST", f"/api/sandbox/runner/requests/{request_id}/claim", {})
-        except _HttpConflict:
-            return None
-
-    def complete(
-        self,
-        request_id: str,
-        outcome: str,
-        exit_code: Optional[int],
-        duration_seconds: float,
-        files: List[str],
-    ) -> None:
-        try:
-            self._request(
-                "POST",
-                f"/api/sandbox/runner/requests/{request_id}/complete",
-                {
-                    "outcome": outcome,
-                    "exitCode": exit_code,
-                    "durationSeconds": round(duration_seconds, 3),
-                    "files": files,
-                },
-            )
-        except _HttpConflict:
-            # Already completed, for example by an earlier attempt whose answer was lost.
-            LOGGER.warning("Request %s was already completed.", request_id)
+    def complete(self, request: Dict[str, Any], outcome: str, exit_code: Optional[int], files: List[str]) -> None:
+        self._request(
+            "POST",
+            f"/api/sandbox/runner/requests/{request['id']}/complete",
+            {"request": request, "outcome": outcome, "exitCode": exit_code, "files": files},
+        )
 
     def _request(self, method: str, path: str, body: Optional[Dict[str, Any]] = None) -> Any:
         data = None if body is None else json.dumps(body).encode("utf-8")
@@ -246,16 +224,10 @@ class KbClient:
                 text = response.read().decode("utf-8")
         except urllib.error.HTTPError as error:
             detail = error.read().decode("utf-8", "replace")
-            if error.code == 409:
-                raise _HttpConflict(detail)
             raise KbError(f"{method} {path} failed with HTTP {error.code}: {detail}", error.code)
         except urllib.error.URLError as error:
             raise KbError(f"{method} {path} failed: {error.reason}")
         return json.loads(text) if text.strip() else None
-
-
-class _HttpConflict(Exception):
-    pass
 
 
 def resolve_shell(shell: str, script: str) -> Optional[List[str]]:
@@ -346,39 +318,40 @@ class Run:
 
 @dataclass
 class Completion:
-    request_id: str
+    request: Dict[str, Any]
     outcome: str
     exit_code: Optional[int]
-    duration_seconds: float
     files: List[str]
 
 
 @dataclass
 class Runner:
     client: Any
+    journal: Optional[Path] = None
     clock: Callable[[], float] = time.monotonic
     path_exists: Callable[[str], bool] = os.path.isdir
     shell_resolver: Callable[[str, str], Optional[List[str]]] = resolve_shell
     running: Dict[str, Run] = field(default_factory=dict)
+    waiting: List[Dict[str, Any]] = field(default_factory=list)
     unreported: List[Completion] = field(default_factory=list)
     _paths: List[str] = field(default_factory=list)
     _paths_loaded_at: Optional[float] = None
 
     def recover(self) -> None:
-        """Completes, as failed, requests this host claimed but never finished before a restart."""
-        for request in self.client.open_requests(self.local_paths()):
-            if request.get("status") != CLAIMED or str(request["id"]) in self.running:
-                continue
+        """Reads the runs held before a restart: running ones are reported failed, waiting ones wait again."""
+        if self.journal is None or not self.journal.is_file():
+            return
+        held = json.loads(self.journal.read_text(encoding="utf-8"))
+        self.waiting = held.get("waiting", [])
+        self.unreported = [Completion(**completion) for completion in held.get("unreported", [])]
+        for request in held.get("running", []):
             run = Run(request, self._output_dir(request))
-            try:
-                run.output_dir.mkdir(parents=True, exist_ok=True)
-                with open(run.output_dir / OUTPUT_LOG, "a", encoding="utf-8") as log:
-                    log.write("\nThe runner restarted while this action was running; it did not finish.\n")
-            except OSError as error:
-                LOGGER.warning("Could not write to %s: %s", run.output_dir, error)
-            LOGGER.info("Request %s (%s) was claimed before a restart; reporting it failed.",
+            LOGGER.info("Request %s (%s) was running before a restart; reporting it failed.",
                         run.request_id, request.get("actionName"))
-            self._report(Completion(run.request_id, "Failed", None, 0.0, list_files(run.output_dir)))
+            self._write_note(run, "The runner restarted while this action was running; it did not finish.")
+            self.unreported.append(Completion(request, "Failed", None, list_files(run.output_dir)))
+        self._save()
+        self._retry_unreported()
 
     def tick(self) -> None:
         self._retry_unreported()
@@ -395,22 +368,20 @@ class Runner:
     def _start_runs(self) -> None:
         busy_paths = {run.repository_path for run in self.running.values()}
         heavy_running = any(run.is_heavy for run in self.running.values())
-        for request in self.client.open_requests(self.local_paths()):
-            if request.get("status") != REQUESTED:
+        held_paths = busy_paths | {str(request["repositoryPath"]) for request in self.waiting}
+        idle_paths = [path for path in self.local_paths() if path not in held_paths]
+        candidates, self.waiting = self.waiting + self.client.take_runs(idle_paths), []
+        for request in candidates:
+            heavy = request.get("weight") == HEAVY
+            if request["repositoryPath"] in busy_paths or (heavy and heavy_running):
+                self.waiting.append(request)
                 continue
-            if request["repositoryPath"] in busy_paths:
-                continue
-            if request.get("weight") == HEAVY and heavy_running:
-                continue
-
-            claimed = self.client.claim(str(request["id"]))
-            if claimed is None:
-                continue
-            run = self._start(claimed)
+            run = self._start(request)
             if run is None:
                 continue
             busy_paths.add(run.repository_path)
             heavy_running = heavy_running or run.is_heavy
+        self._save()
 
     def _start(self, request: Dict[str, Any]) -> Optional[Run]:
         run = Run(request, self._output_dir(request))
@@ -443,7 +414,7 @@ class Runner:
         if reason is not None:
             LOGGER.warning("Request %s could not start: %s", run.request_id, reason)
             self._write_note(run, reason)
-            self._report(Completion(run.request_id, "CouldNotStart", None, 0.0, list_files(run.output_dir)))
+            self._report(Completion(request, "CouldNotStart", None, list_files(run.output_dir)))
             return None
 
         self.running[run.request_id] = run
@@ -467,34 +438,43 @@ class Runner:
             del self.running[run.request_id]
             outcome = "TimedOut" if run.timed_out else "Succeeded" if exit_code == 0 else "Failed"
             LOGGER.info("Request %s finished: %s, exit code %s.", run.request_id, outcome, exit_code)
-            self._report(Completion(
-                run.request_id, outcome, exit_code, self.clock() - run.started, list_files(run.output_dir)))
+            self._report(Completion(run.request, outcome, exit_code, list_files(run.output_dir)))
 
     def stop(self) -> None:
-        """Stops every running action and reports it failed, so nothing is left claimed."""
+        """Stops every running action and reports it failed, so no run is left without a result."""
         for run in list(self.running.values()):
             assert run.process is not None
             kill_process_tree(run.process)
             run.log.close()
             self._write_note(run, "The runner was stopped while this action was running.")
             del self.running[run.request_id]
-            self._report(Completion(
-                run.request_id, "Failed", run.process.returncode, self.clock() - run.started,
-                list_files(run.output_dir)))
+            self._report(Completion(run.request, "Failed", run.process.returncode, list_files(run.output_dir)))
 
     def _report(self, completion: Completion) -> None:
         try:
-            self.client.complete(
-                completion.request_id, completion.outcome, completion.exit_code,
-                completion.duration_seconds, completion.files)
+            self.client.complete(completion.request, completion.outcome, completion.exit_code, completion.files)
         except KbError as error:
-            LOGGER.warning("Could not report request %s, retrying later: %s", completion.request_id, error)
+            LOGGER.warning("Could not report request %s, retrying later: %s", completion.request["id"], error)
             self.unreported.append(completion)
+        self._save()
 
     def _retry_unreported(self) -> None:
         pending, self.unreported = self.unreported, []
         for completion in pending:
             self._report(completion)
+
+    def _save(self) -> None:
+        if self.journal is None:
+            return
+        held = {
+            "running": [run.request for run in self.running.values()],
+            "waiting": self.waiting,
+            "unreported": [completion.__dict__ for completion in self.unreported],
+        }
+        self.journal.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self.journal.with_suffix(".tmp")
+        temporary.write_text(json.dumps(held), encoding="utf-8")
+        os.replace(temporary, self.journal)
 
     def _write_note(self, run: Run, text: str) -> None:
         try:
@@ -677,7 +657,7 @@ def configure_logging(home: Path) -> None:
 
 def run_runner(config: Config, home: Path, once: bool) -> int:
     client = KbClient(config.kb_url, config.runner_api_key)
-    runner = Runner(client)
+    runner = Runner(client, home / "runs.json")
     containers = ContainerSync(client, config, home)
     build_image(config.image)
     LOGGER.info("Runner started against %s.", config.kb_url)
