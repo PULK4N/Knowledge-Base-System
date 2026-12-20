@@ -162,7 +162,7 @@ public sealed class SandboxMessageAndQueueTests
             Acknowledge(queueName, deliveryId, cancellationToken);
     }
 
-    private sealed class StubProjectSummaries(params Guid[] projectIds) : IPolicyProjectSummaryRepository
+    internal sealed class StubProjectSummaries(params Guid[] projectIds) : IPolicyProjectSummaryRepository
     {
         public Task<List<PolicyProjectSummary>> List() =>
             Task.FromResult(projectIds.Select(id => new PolicyProjectSummary(id, "Project", [])).ToList());

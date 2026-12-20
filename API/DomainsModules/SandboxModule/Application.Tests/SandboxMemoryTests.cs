@@ -48,11 +48,16 @@ public sealed class SandboxMemoryTests
         Assert.Single(world.Store.EventsOf<MemorySandboxAssignedV1>());
         await Hook(world, thread, Guid.NewGuid().ToString()).Execute(agent);
 
-        var conversation = await new GetMemoryLightConversationQuery(world.Handler)
+        var targets = new SandboxTargets(
+            new SandboxMessageAndQueueTests.StubProjectSummaries(Guid.NewGuid(), world.ProjectId), world.Projects);
+        var conversation = await new GetMemoryLightConversationQuery(world.Handler, targets)
         {
             MemoryId = mapping.MemoryAggregateId.Value
         }.Execute(SandboxTestWorld.Administrator);
         Assert.Equal(world.SandboxId.ToString(), conversation!.SandboxId);
+        Assert.Equal((world.ProjectId, world.SandboxId, SandboxTestWorld.RepositoryPath),
+            (conversation.SandboxTarget!.ProjectId, conversation.SandboxTarget.Sandbox.Id,
+                conversation.SandboxTarget.Sandbox.RepositoryPath));
         Assert.Single(world.Store.EventsOf<MemorySandboxAssignedV1>());
     }
 

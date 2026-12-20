@@ -3,6 +3,7 @@ using ActionModule.Shared.Models;
 using EventSourcing.Core;
 using MemoryModule.Application.DTOs;
 using MemoryModule.Domain.Models;
+using ProjectModule.Shared;
 
 namespace MemoryModule.Application.Queries.Prompts;
 
@@ -10,10 +11,12 @@ namespace MemoryModule.Application.Queries.Prompts;
 /// Returns every prompt of a memory with the readable text of each hook
 /// record, its commentary as a separate list, and its counts, but no tool
 /// calls or raw hook payloads. Hook records without conversation text come
-/// back with role hook and empty text.
+/// back with role hook and empty text. The sandbox the session ran in comes
+/// back with its project, so the web app can reply without searching for it.
 /// </summary>
 public sealed class GetMemoryLightConversationQuery(
-    StateMachineHandler stateMachineHandler
+    StateMachineHandler stateMachineHandler,
+    ISandboxTargets sandboxTargets
 ) : MemoryStateQuery<MemoryLightConversationDto?>(stateMachineHandler)
 {
     /// <summary>Disable after all containers and historical memories have been migrated.</summary>
@@ -34,15 +37,26 @@ public sealed class GetMemoryLightConversationQuery(
             .ThenBy(prompt => prompt.PromptId.Value)
             .ToList();
 
+        var sandboxId = memory.SandboxId?.Value.ToString()
+            ?? (ReadLegacySandboxId ? FindSandboxId(prompts) : null);
+
         return new MemoryLightConversationDto(
             MemoryId,
             memory.ThreadId.Value,
             memory.SessionTitle,
             memory.ChatSummary.Summary,
-            memory.SandboxId?.Value.ToString() ?? (ReadLegacySandboxId ? FindSandboxId(prompts) : null),
+            sandboxId,
+            await FindSandboxTarget(sandboxId),
             prompts.Select(ToDto).ToList()
         );
     }
+
+    /// <summary>Null when the session names no sandbox, or one that no project holds any more.</summary>
+    private async Task<MemorySandboxTargetDto?> FindSandboxTarget(string? sandboxId) =>
+        Guid.TryParse(sandboxId, out var id)
+        && await sandboxTargets.Find(new SandboxId(id)) is { } target
+            ? MemorySandboxTargetDto.FromTarget(target)
+            : null;
 
     /// <summary>
     /// A session recorded inside a sandbox container has its sandbox ID in

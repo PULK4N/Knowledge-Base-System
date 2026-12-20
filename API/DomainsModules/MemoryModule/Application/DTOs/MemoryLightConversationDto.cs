@@ -10,5 +10,6 @@ public sealed record MemoryLightConversationDto(
     string SessionTitle,
     string Summary,
     string? SandboxId,
+    MemorySandboxTargetDto? SandboxTarget,
     List<MemoryLightPromptDto> Prompts
 );

@@ -10,6 +10,7 @@ using MemoryModule.Application.Queries.Prompts;
 using MemoryModule.Domain;
 using MemoryModule.Domain.Events;
 using MemoryModule.Domain.Models;
+using ProjectModule.Shared;
 using Shared.Interfaces;
 using SharedModule.Constants;
 using StateMachineIds = SharedModule.Constants.StateMachineIds;
@@ -34,6 +35,16 @@ public sealed class MemoryPromptStateQueryTests
         new(Guid.Parse("44444444-4444-4444-4444-000000000001"));
     private static readonly PromptId SecondPromptId =
         new(Guid.Parse("44444444-4444-4444-4444-000000000002"));
+    private static readonly SandboxTarget Sandbox =
+        new(
+            new ProjectId(Guid.Parse("44444444-4444-4444-4444-444444444444")),
+            "KB",
+            new SandboxId(Guid.Parse("55555555-5555-5555-5555-555555555555")),
+            Guid.Parse("66666666-6666-6666-6666-666666666666"),
+            AgentCli.Codex,
+            "/repos/kb"
+        );
+    private static readonly ISandboxTargets SandboxTargets = new StubSandboxTargets(Sandbox);
     private static readonly Guid ImageId =
         Guid.Parse("55555555-5555-5555-5555-555555555555");
 
@@ -64,7 +75,7 @@ public sealed class MemoryPromptStateQueryTests
             )
         );
 
-        var result = await new GetMemoryLightConversationQuery(handler)
+        var result = await new GetMemoryLightConversationQuery(handler, SandboxTargets)
         {
             MemoryId = MemoryId.Value
         }.Execute(Executor);
@@ -104,7 +115,7 @@ public sealed class MemoryPromptStateQueryTests
             new CodexPromptHookRecordedV1(ThreadId, FirstPromptId, "Stop", Payload(new { last_assistant_message = "Done" }))
         );
 
-        var result = await new GetMemoryLightConversationQuery(handler)
+        var result = await new GetMemoryLightConversationQuery(handler, SandboxTargets)
         {
             MemoryId = MemoryId.Value
         }.Execute(Executor);
@@ -130,7 +141,7 @@ public sealed class MemoryPromptStateQueryTests
             new CodexPromptHookRecordedV1(ThreadId, FirstPromptId, "UserPromptSubmit", Payload(new { prompt = "Second" }))
         );
 
-        var result = await new GetMemoryLightConversationQuery(handler)
+        var result = await new GetMemoryLightConversationQuery(handler, SandboxTargets)
         {
             MemoryId = MemoryId.Value
         }.Execute(Executor);
@@ -143,7 +154,7 @@ public sealed class MemoryPromptStateQueryTests
     }
 
     [Fact]
-    public async Task Light_conversation_returns_the_summary_and_sandbox_of_the_session()
+    public async Task Light_conversation_returns_the_summary_and_sandbox_target_of_the_session()
     {
         var handler = await CreateHandler(
             new ClaudePromptHookRecordedV1(ThreadId, FirstPromptId, "SessionStart", Payload(new { cwd = "/workspace" })),
@@ -151,19 +162,24 @@ public sealed class MemoryPromptStateQueryTests
                 ThreadId,
                 FirstPromptId,
                 "UserPromptSubmit",
-                Payload(new { prompt = "Go", kb_sandbox_id = "sandbox-1" })
+                Payload(new { prompt = "Go", kb_sandbox_id = Sandbox.SandboxId.Value.ToString() })
             ),
             new ChatSummaryAddedV1("Session summary")
         );
 
-        var result = await new GetMemoryLightConversationQuery(handler)
+        var result = await new GetMemoryLightConversationQuery(handler, SandboxTargets)
         {
             MemoryId = MemoryId.Value
         }.Execute(Executor);
 
         Assert.NotNull(result);
         Assert.Equal("Session summary", result.Summary);
-        Assert.Equal("sandbox-1", result.SandboxId);
+        Assert.Equal(Sandbox.SandboxId.Value.ToString(), result.SandboxId);
+        Assert.Equal(
+            (Sandbox.ProjectId.Value, "KB", Sandbox.SandboxId.Value, Sandbox.AgentId, "/repos/kb"),
+            (result.SandboxTarget!.ProjectId, result.SandboxTarget.ProjectName, result.SandboxTarget.Sandbox.Id,
+                result.SandboxTarget.Sandbox.AgentId, result.SandboxTarget.Sandbox.RepositoryPath)
+        );
     }
 
     [Fact]
@@ -238,7 +254,7 @@ public sealed class MemoryPromptStateQueryTests
 
         object? result = query switch
         {
-            "light" => await new GetMemoryLightConversationQuery(handler) { MemoryId = MemoryId.Value }
+            "light" => await new GetMemoryLightConversationQuery(handler, SandboxTargets) { MemoryId = MemoryId.Value }
                 .Execute(Executor),
             "tools" => await new GetMemoryPromptToolCallsQuery(handler)
                 {
@@ -320,6 +336,12 @@ public sealed class MemoryPromptStateQueryTests
                         : []
                 )
             );
+    }
+
+    private sealed class StubSandboxTargets(SandboxTarget target) : ISandboxTargets
+    {
+        public Task<SandboxTarget?> Find(SandboxId sandboxId) =>
+            Task.FromResult(sandboxId == target.SandboxId ? target : null);
     }
 
     private sealed class MemoryStateDataProvider : IStateDataProvider
