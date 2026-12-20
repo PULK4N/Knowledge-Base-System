@@ -1,35 +1,4 @@
 id: sandbox-task-state-machine
-stateData: TaskStateData
-initializationEvents:
-  - TaskCreatedV1
-events:
-  TaskCreatedV1:
-    hooks:
-      - SandboxTaskQueueHook
-    preEventValidators:
-      - TaskTransitionValidator
-  TaskReopenedV1:
-    hooks:
-      - SandboxTaskQueueHook
-    preEventValidators:
-      - TaskTransitionValidator
-  TaskDelegatedV1:
-    preEventValidators:
-      - TaskTransitionValidator
-  TaskClaimedV1:
-    preEventValidators:
-      - TaskTransitionValidator
-  TaskThreadBoundV1:
-    preEventValidators:
-      - TaskTransitionValidator
-  TaskChildFinishedV1:
-    hooks:
-      - SandboxTaskQueueHook
-    preEventValidators:
-      - TaskTransitionValidator
-  TaskTurnEndedV1:
-    preEventValidators:
-      - TaskTransitionValidator
-  TaskNoteAddedV1:
-    preEventValidators:
-      - TaskTransitionValidator
+stateData: AgentTaskStateData
+initializationEvents: []
+events: {}
