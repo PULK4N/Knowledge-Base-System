@@ -363,8 +363,6 @@ def _write_project_policy_files(
         not isinstance(path, str) for path in mapped_paths
     ):
         raise PolicyBootstrapError("Project API returned invalid repositoryPaths.")
-    if repository_path not in mapped_paths:
-        raise PolicyBootstrapError("Project API did not include the requested repository.")
 
     seen: set[str] = set()
     failures: list[str] = []

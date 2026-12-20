@@ -7,7 +7,7 @@
   },
   "metadata": {
     "description": "Claude Code plugins for the MCP Knowledge Base.",
-    "version": "0.3.27+42859a8b17b3"
+    "version": "0.3.28+51488d9f73b5"
   },
   "plugins": [
     {

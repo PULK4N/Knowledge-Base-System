@@ -109,13 +109,25 @@ class LoadPoliciesTests(unittest.TestCase):
             self.assertIn("New", self.context(output))
 
     def test_invalid_project_does_not_write_policies(self):
-        for paths in (None, "wrong", [1], ["/another/repository"]):
+        for paths in (None, "wrong", [1]):
             with self.subTest(paths=paths), tempfile.TemporaryDirectory() as root:
                 client = FakeClient({"status": "OK", "policies": "Policy"})
                 with mock.patch.object(client, "get_project", return_value={"repositoryPaths": paths}):
                     with self.assertRaises(load_policies.PolicyBootstrapError):
                         load_policies.process_hook(self.event(root), client_factory=lambda: client, data_directory=Path(root) / "cache")
                 self.assertFalse((Path(root) / "AGENTS.md").exists())
+
+    def test_a_folder_the_project_does_not_list_still_gets_its_policies(self):
+        # A managed container sends /workspace while the project lists the host folder, which the
+        # container can't see: the policies go into the container's folder only.
+        with tempfile.TemporaryDirectory() as root:
+            host = Path(root) / "host"
+            client = FakeClient({"status": "OK", "policies": "Policy"}, repository_paths=[str(host)])
+            with mock.patch.object(load_policies.sys, "stderr", new_callable=io.StringIO) as stderr:
+                load_policies.process_hook(self.event(root), client_factory=lambda: client, data_directory=Path(root) / "cache")
+            self.assertTrue((Path(root) / "AGENTS.md").exists())
+            self.assertFalse(host.exists())
+            self.assertIn(str(host), stderr.getvalue())
 
     def test_mapping_required_does_not_fetch_project(self):
         with tempfile.TemporaryDirectory() as root:
