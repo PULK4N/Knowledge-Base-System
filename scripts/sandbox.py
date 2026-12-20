@@ -596,11 +596,13 @@ class ContainerSync:
             "-v", f"{codex}:{CONTAINER_HOME}/.codex",
             "-e", f"KB_URL={self.config.container_kb_url}",
             "-e", f"KB_API_KEY={key}",
-            "-e", f"KB_REPOSITORY_PATH={sandbox['repositoryPath']}",
             "-e", f"CODEX_MODEL={self.config.model}",
         ]
         if not managed:
+            # A managed key names its sandbox, so the KB takes the host folder from it; a one-off
+            # container's account key doesn't, so it sends the host path itself.
             arguments += [
+                "-e", f"KB_REPOSITORY_PATH={sandbox['repositoryPath']}",
                 "-e", f"KB_PROJECT_ID={sandbox.get('projectId', '')}",
                 "-e", f"KB_SANDBOX_ID={sandbox_id}",
             ]

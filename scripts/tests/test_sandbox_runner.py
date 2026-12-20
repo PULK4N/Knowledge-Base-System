@@ -417,8 +417,7 @@ class ContainerSyncTests(unittest.TestCase):
         self.assertIn(f"{self.repo}:/workspace", create)
         self.assertIn("/workspace/.git", create)
         self.assertIn("KB_API_KEY=key-p1-s1", create)
-        self.assertIn(f"KB_REPOSITORY_PATH={self.repo}", create)
-        self.assertFalse(any(arg.startswith(("KB_PROJECT_ID=", "KB_SANDBOX_ID=")) for arg in create))
+        self.assertFalse(any(arg.startswith(("KB_REPOSITORY_PATH=", "KB_PROJECT_ID=", "KB_SANDBOX_ID=")) for arg in create))
         self.assertIn("KB_URL=http://host.docker.internal:5231", create)
         self.assertIn("CODEX_MODEL=gpt-6.1-sol", create)
         codex = Path(self._temp.name) / "home" / "codex" / "kb-sandbox-s1"
