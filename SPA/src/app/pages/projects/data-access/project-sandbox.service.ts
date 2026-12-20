@@ -43,25 +43,25 @@ export class ProjectSandboxService {
 
   addSandbox(projectId: string, sandbox: SandboxRequest): Observable<string> {
     return this.http
-      .post<{ sandboxId: string }>(`${this.path(projectId)}/sandboxes`, sandbox)
+      .post<{ sandboxId: string }>(this.path(projectId), sandbox)
       .pipe(map(result => result.sandboxId));
   }
 
   updateSandbox(projectId: string, sandboxId: string, sandbox: SandboxRequest): Observable<void> {
     return this.http.put<void>(
-      `${this.path(projectId)}/sandboxes/${encodeURIComponent(sandboxId)}`,
+      `${this.path(projectId)}/${encodeURIComponent(sandboxId)}`,
       sandbox,
     );
   }
 
   removeSandbox(projectId: string, sandboxId: string): Observable<void> {
-    return this.http.delete<void>(`${this.path(projectId)}/sandboxes/${encodeURIComponent(sandboxId)}`);
+    return this.http.delete<void>(`${this.path(projectId)}/${encodeURIComponent(sandboxId)}`);
   }
 
   /** Without a thread the sandbox starts a new one; with one, the text continues that thread. */
   sendMessage(projectId: string, sandboxId: string, text: string, threadId: string | null): Observable<void> {
     return this.http
-      .post<unknown>(`${this.path(projectId)}/sandboxes/${encodeURIComponent(sandboxId)}/messages`, {
+      .post<unknown>(`${this.path(projectId)}/${encodeURIComponent(sandboxId)}/messages`, {
         threadId,
         text: text.trim(),
       })
@@ -90,6 +90,6 @@ export class ProjectSandboxService {
   }
 
   private path(projectId: string): string {
-    return `/api/projects/${encodeURIComponent(projectId)}/sandbox`;
+    return `/api/projects/${encodeURIComponent(projectId)}/sandboxes`;
   }
 }
