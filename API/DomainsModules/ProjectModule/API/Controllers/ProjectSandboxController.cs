@@ -31,6 +31,23 @@ public sealed class ProjectSandboxController(
         return configuration is null ? NotFound() : Ok(configuration);
     }
 
+    [HttpPost("configuration")]
+    public async Task<IActionResult> CreateConfiguration(
+        Guid projectId,
+        [FromBody] CreateSandboxConfigurationRequest request,
+        [FromServices] CreateSandboxConfigurationCommand command)
+    {
+        command.ProjectId = projectId;
+        command.CoordinatorAgentId = request.CoordinatorAgentId;
+        command.UseUserOrigin();
+        await Execute(command);
+        return NoContent();
+    }
+
+    [HttpPost("~/api/sandboxes/migrations/reset-legacy")]
+    public async Task<IActionResult> ResetLegacy([FromServices] ResetLegacySandboxesCommand command) =>
+        Ok(new { resetProjects = await Execute(command) });
+
     [HttpPut("auto-create")]
     [HttpPut(Legacy + "/auto-create")]
     public async Task<IActionResult> SetAutoCreate(
