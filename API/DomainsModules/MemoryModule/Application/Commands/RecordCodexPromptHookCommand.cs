@@ -34,6 +34,7 @@ public sealed class RecordCodexPromptHookCommand(
         Executor executor
     )
     {
+        var project = await MemoryProjectAssignment.FromFolder(stateMachineHandler, executor, Payload);
         var sessionMap = await stateMachineHandler.GetByAggregateId(
             AggregateId.FromDatabaseGuid(
                 SharedModule.Constants.StateDataAggregateIds.SessionAggregateMap
@@ -57,12 +58,10 @@ public sealed class RecordCodexPromptHookCommand(
                 || !existingPlaceholders.Contains((upload.Attachment.UserMessageIndex, upload.Attachment.Placeholder))).ToList();
             await SaveAttachments(uploads);
 
+            var payloads = CreateMemoryPayloads(executor, memoryId, uploads);
             await stateMachineHandler.ExecuteEvents(
-                CreateMemoryPayloads(
-                    executor,
-                    memoryId,
-                    uploads
-                )
+                payloads[0],
+                stateInfos => MemoryProjectAssignment.IfMissing(executor, stateInfos[0], project, payloads[1..])
             );
 
             return MemoryCommandResult.Ok;
@@ -87,8 +86,9 @@ public sealed class RecordCodexPromptHookCommand(
                 var state = (SessionAggregateMapStateData)stateInfos[0].StateData;
                 var memoryAggregateId = state.AggregateIdsBySession[ThreadId];
 
-                return CodexMemoryCreation.WithSandbox(executor, memoryAggregateId,
-                    CreateMemoryPayloads(executor, memoryAggregateId, Attachments));
+                return MemoryProjectAssignment.OnCreation(executor, memoryAggregateId, project,
+                    CodexMemoryCreation.WithSandbox(executor, memoryAggregateId,
+                        CreateMemoryPayloads(executor, memoryAggregateId, Attachments)));
             }
         );
 

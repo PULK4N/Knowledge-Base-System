@@ -18,6 +18,7 @@ public sealed class MemoryStateMachineDefinitionTests
         );
         EventTypeContainer.AddEventType(typeof(CodexPromptHookRecordedV1));
         EventTypeContainer.AddEventType(typeof(MemorySandboxAssignedV1));
+        EventTypeContainer.AddEventType(typeof(MemoryProjectAssignedV1));
         EventTypeContainer.AddEventType(typeof(CodexToolCallRecordedV1));
         EventTypeContainer.AddEventType(typeof(CodexCommentaryRecordedV1));
         EventTypeContainer.AddEventType(typeof(ClaudePromptHookRecordedV1));
@@ -34,6 +35,7 @@ public sealed class MemoryStateMachineDefinitionTests
         EventTypeContainer.AddEventType(typeof(CodexPromptUsageSetV2));
         EventValidatorContainer.AddEventValidator(typeof(PromptUsageMustBeValidValidator));
         EventValidatorContainer.AddEventValidator(typeof(MemorySandboxCanBeAssignedValidator));
+        EventValidatorContainer.AddEventValidator(typeof(MemoryProjectCanBeAssignedValidator));
         EventValidatorContainer.AddEventValidator(typeof(PromptUsageMustNotBeSetValidator));
         EventTypeContainer.AddEventType(typeof(SessionAggregateMapAddedV1));
         EventValidatorContainer.AddEventValidator(

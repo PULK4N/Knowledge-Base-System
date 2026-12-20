@@ -46,6 +46,7 @@ public sealed class RecordClaudePromptHookCommand(
             );
         }
 
+        var project = await MemoryProjectAssignment.FromFolder(stateMachineHandler, executor, Payload);
         var sessionMap = await stateMachineHandler.GetByAggregateId(
             AggregateId.FromDatabaseGuid(
                 SharedModule.Constants.StateDataAggregateIds.SessionAggregateMap
@@ -57,11 +58,10 @@ public sealed class RecordClaudePromptHookCommand(
         {
             var aggregateId = sessionAggregateMapStateData.AggregateIdsBySession[ThreadId].Value;
 
+            var payloads = CreateMemoryPayloads(executor, AggregateId.FromDatabaseGuid(aggregateId));
             await stateMachineHandler.ExecuteEvents(
-                CreateMemoryPayloads(
-                    executor,
-                    AggregateId.FromDatabaseGuid(aggregateId)
-                )
+                payloads[0],
+                stateInfos => MemoryProjectAssignment.IfMissing(executor, stateInfos[0], project, payloads[1..])
             );
 
             return MemoryCommandResult.Ok;
@@ -85,7 +85,8 @@ public sealed class RecordClaudePromptHookCommand(
                 var state = (SessionAggregateMapStateData)stateInfos[0].StateData;
                 var memoryAggregateId = state.AggregateIdsBySession[ThreadId];
 
-                return CreateMemoryPayloads(executor, memoryAggregateId);
+                return MemoryProjectAssignment.OnCreation(executor, memoryAggregateId, project,
+                    CreateMemoryPayloads(executor, memoryAggregateId));
             }
         );
 

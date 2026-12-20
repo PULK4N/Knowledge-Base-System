@@ -25,6 +25,7 @@ public sealed class RecordCodexToolCallCommand(
         Executor executor
     )
     {
+        var project = await MemoryProjectAssignment.FromFolder(stateMachineHandler, executor, Payload);
         var sessionMap = await stateMachineHandler.GetByAggregateId(
             AggregateId.FromDatabaseGuid(
                 SharedModule.Constants.StateDataAggregateIds.SessionAggregateMap
@@ -56,7 +57,10 @@ public sealed class RecordCodexToolCallCommand(
                 )
             );
 
-            await stateMachineHandler.ExecuteEvents(payload);
+            await stateMachineHandler.ExecuteEvents(
+                payload,
+                stateInfos => MemoryProjectAssignment.IfMissing(executor, stateInfos[0], project, [])
+            );
 
             return MemoryCommandResult.Ok;
         }
@@ -78,7 +82,8 @@ public sealed class RecordCodexToolCallCommand(
                 var state = (SessionAggregateMapStateData)stateInfos[0].StateData;
                 var memoryAggregateId = state.AggregateIdsBySession[ThreadId];
 
-                return CodexMemoryCreation.WithSandbox(executor, memoryAggregateId,
+                return MemoryProjectAssignment.OnCreation(executor, memoryAggregateId, project,
+                    CodexMemoryCreation.WithSandbox(executor, memoryAggregateId,
                 [
                     EventPayload.Create(
                         executor.Id,
@@ -92,7 +97,7 @@ public sealed class RecordCodexToolCallCommand(
                             Payload
                         )
                     )
-                ]);
+                ]));
             }
         );
 

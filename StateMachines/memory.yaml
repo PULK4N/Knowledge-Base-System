@@ -18,6 +18,9 @@ events:
   MemorySandboxAssignedV1:
     preEventValidators:
       - MemorySandboxCanBeAssignedValidator
+  MemoryProjectAssignedV1:
+    preEventValidators:
+      - MemoryProjectCanBeAssignedValidator
   CodexPromptHookRecordedV1:
     hooks:
       - MemoryUpdatedHook
