@@ -16,6 +16,22 @@ public sealed class AgentsController(IExecutorProvider executorProvider) : Actio
     public async Task<ActionResult<List<AgentDto>>> List([FromServices] ListAgentsQuery query) =>
         Ok(await Execute(query));
 
+    [HttpGet("hierarchy")]
+    public async Task<ActionResult<AgentHierarchyDto>> Hierarchy([FromServices] GetAgentHierarchyQuery query) =>
+        Ok(await Execute(query));
+
+    [HttpPut("{agentId:guid}/delegations")]
+    public async Task<ActionResult<AgentHierarchyDto>> SetDelegations(
+        Guid agentId,
+        [FromBody] SetAgentDelegationsRequest request,
+        [FromServices] SetAgentDelegationsCommand command)
+    {
+        command.AgentId = agentId;
+        command.Children = request.Children;
+        command.ExpectedRevision = request.ExpectedRevision;
+        return Ok(await Execute(command));
+    }
+
     [HttpPost]
     public async Task<ActionResult<AgentDto>> Create(
         [FromBody] CreateAgentRequest request,
