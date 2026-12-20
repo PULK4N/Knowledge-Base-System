@@ -33,6 +33,7 @@ public sealed class MemoryStateMachineDefinitionTests
         EventTypeContainer.AddEventType(typeof(CodexPromptUsageSetV1));
         EventTypeContainer.AddEventType(typeof(CodexPromptUsageSetV2));
         EventValidatorContainer.AddEventValidator(typeof(PromptUsageMustBeValidValidator));
+        EventValidatorContainer.AddEventValidator(typeof(MemorySandboxCanBeAssignedValidator));
         EventValidatorContainer.AddEventValidator(typeof(PromptUsageMustNotBeSetValidator));
         EventTypeContainer.AddEventType(typeof(SessionAggregateMapAddedV1));
         EventValidatorContainer.AddEventValidator(
