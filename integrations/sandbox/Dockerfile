@@ -20,7 +20,7 @@ ENV MCP_KNOWLEDGE_BASE_MEMORY_QUEUE=/home/sandbox/.codex/kb-memory-queue
 
 COPY integrations/sandbox/marketplace.json /opt/kb-marketplace/.agents/plugins/marketplace.json
 COPY integrations/codex/plugins/mcp-knowledge-base /opt/kb-marketplace/plugins/mcp-knowledge-base
-COPY integrations/sandbox/supervisor.py integrations/sandbox/managed.py integrations/sandbox/task_protocol.py integrations/sandbox/entrypoint.sh /opt/kb-sandbox/
+COPY integrations/sandbox/supervisor.py integrations/sandbox/managed.py integrations/sandbox/entrypoint.sh /opt/kb-sandbox/
 RUN groupadd -g 39117 kb-workspace && chmod 700 /root
 
 WORKDIR /workspace

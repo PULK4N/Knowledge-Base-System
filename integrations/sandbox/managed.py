@@ -1,4 +1,4 @@
-"""Managed container supervisor. A durable inbox feeds one Codex process per agent."""
+"""Managed container supervisor. One Codex process per agent; a SQLite inbox holds work for busy threads."""
 from __future__ import annotations
 
 import json
@@ -11,28 +11,29 @@ import uuid
 from pathlib import Path
 from typing import Dict
 
-from task_protocol import claim, delivery_key, dispatch_for, execution_id, prompt, record_item, turn_report
 from supervisor import (AppServer, AppServerError, COMPACT, DEFAULT_DRAIN_SCRIPT, KbMessages,
                         LOGGER, MemoryQueue, Supervisor, configure_logging)
 
 
+def delivery_key(message: dict) -> str:
+    return message.get("messageId") or message["kind"] + "/" + str(message.get("requestId") or message["deliveryId"])
+
+
 class Inbox:
-    """Remember accepted message IDs across redelivery and container restarts."""
+    """Work pulled from the KB that waits until its thread is free, kept across container restarts."""
 
     def __init__(self, path: Path):
         self.db = sqlite3.connect(path)
         self.db.execute("CREATE TABLE IF NOT EXISTS inbox (id TEXT PRIMARY KEY, body TEXT, accepted INTEGER)")
 
     def accept(self, message: dict) -> None:
-        key = delivery_key(message)
-        message["executionId"] = execution_id(key)
         with self.db:
-            self.db.execute("INSERT OR IGNORE INTO inbox VALUES (?,?,?)", (key, json.dumps(message), int(time.time())))
+            self.db.execute("INSERT OR IGNORE INTO inbox VALUES (?,?,?)",
+                            (delivery_key(message), json.dumps(message), int(time.time())))
 
     def pending(self):
         rows = self.db.execute("SELECT id, body FROM inbox WHERE body IS NOT NULL ORDER BY rowid").fetchall()
-        entries = [(key, json.loads(body)) for key, body in rows]
-        return sorted(entries, key=lambda entry: not (entry[1].get("report") or entry[1]["kind"] == COMPACT))
+        return [(key, json.loads(body)) for key, body in rows]
 
     def update(self, key: str, message: dict) -> None:
         with self.db:
@@ -67,72 +68,32 @@ class Agent:
         thread = message.get("threadId")
         if thread in self.running:
             return
-        if message.get("report"):
-            self._report(key, message, inbox)
-            return
-        if message["kind"] != COMPACT and (message.get("taskId") or (thread and not message.get("register"))):
-            if not claim(self.kb, message):
-                inbox.finish(key)
-                return
-            thread = message.get("threadId")
         if not thread:
-            thread = self.codex._start_thread()
-            message["threadId"] = thread
-            message["register"] = True
+            thread = message["threadId"] = self.codex.start_thread()
+            message["bind"] = bool(message.get("taskId"))
             inbox.update(key, message)
-        if message.get("register"):
-            if message.get("taskId"):
-                if not self.kb.supervisor("tasks/bind", **dispatch_for(message)):
-                    raise AppServerError("KB refused a conflicting task assignment")
-            else:
-                self.kb.supervisor("threads", agentId=self.id, threadId=thread)
-        self.codex._resume(thread)
+        if message.get("bind"):
+            # The KB links the new thread to its task before the first prompt reaches the hooks.
+            self.kb.supervisor("tasks/threads", rootTaskId=message["rootTaskId"],
+                               taskId=message["taskId"], threadId=thread)
+            message["bind"] = False
+            inbox.update(key, message)
+        self.codex.resume(thread)
         if message["kind"] == COMPACT:
             self.server.request("thread/compact/start", {"threadId": thread})
         else:
-            result = self.server.request("turn/start", {
-                "threadId": thread, "input": [{"type": "text", "text": prompt(message)}],
-            }) or {}
-            message["turnId"] = (result.get("turn") or {}).get("id")
+            self.server.request("turn/start", {
+                "threadId": thread, "input": [{"type": "text", "text": message.get("text") or ""}],
+            })
         self.running[thread] = message
         inbox.finish(key)
 
-    def _report(self, key, message, inbox):
-        if self.kb.supervisor("tasks/complete", **message["report"]) is True:
-            message["kind"] = COMPACT
-            message.pop("report")
-            inbox.update(key, message)
-            self.dispatch(key, message, inbox)
-        else:
-            inbox.finish(key)
-
-    def failure(self, key, message, inbox, error):
-        if message.get("taskId") and message["kind"] != COMPACT:
-            message["report"] = turn_report(message, {"status": "failed", "error": {"message": str(error)}}, False)
-            inbox.update(key, message)
-        else:
-            inbox.finish(key)
-
-    def event(self, event, inbox):
+    def event(self, event):
         params = event.get("params") or {}
         method = event.get("method")
-        thread = params.get("threadId")
-        work = self.running.get(thread)
-        if method == "turn/completed" and work and work["kind"] != COMPACT:
-            turn = params.get("turn") or {}
-            if work.get("turnId") and work["turnId"] != turn.get("id"):
-                return
-            pending = any(item.get("threadId") == thread and item["kind"] == "message"
-                          for _, item in inbox.pending())
-            inbox.accept({"kind": "outcome", "messageId": "outcome/" + work["executionId"],
-                          "agentId": self.id, "threadId": thread,
-                          "report": turn_report(work, turn, pending)})
-            self.running.pop(thread)
-        elif method == "thread/compacted" and work and work["kind"] == COMPACT:
-            self.running.pop(thread)
+        if method in ("turn/completed", "thread/compacted"):
+            self.running.pop(params.get("threadId"), None)
         elif method != "supervisor/appServerExited":
-            if method == "item/completed" and work:
-                record_item(work, params)
             self.codex.handle_event(event)
 
 
@@ -192,11 +153,6 @@ def main():
     login = (private / "auth.json").read_bytes()
     inbox = Inbox(state / "inbox.sqlite3")
     workers = {aid: launch(aid, key, kb, workspace, login, True) for aid, key in keys.items()}
-    kb.supervisor("ready", agentIds=list(workers))
-    for key, message in inbox.pending():
-        if message.get("report"):
-            workers[message["agentId"]].dispatch(key, message, inbox)
-    kb.supervisor("tasks/recover", agentId=None)
     while True:
         try:
             for aid, worker in workers.items():
@@ -204,13 +160,9 @@ def main():
                     event = worker.server.next_event(0)
                     if event is None:
                         break
-                    worker.event(event, inbox)
+                    worker.event(event)
                 if not worker.server.alive:
                     LOGGER.warning("Restarting app-server for %s", aid)
-                    for key, message in inbox.pending():
-                        if message.get("report") and message["agentId"] == aid:
-                            worker.dispatch(key, message, inbox)
-                    kb.supervisor("tasks/recover", agentId=aid)
                     workers[aid] = launch(aid, keys[aid], kb, workspace, login, False)
             for key, message in inbox.pending():
                 worker = workers.get(message["agentId"])
@@ -220,15 +172,13 @@ def main():
                 try:
                     worker.dispatch(key, message, inbox)
                 except AppServerError as error:
-                    LOGGER.error("Dispatch failed: %s", error)
-                    if worker.server.alive:
-                        worker.failure(key, message, inbox, error)
+                    if not worker.server.alive:
+                        raise
+                    # A thread that no longer exists, for example: drop the work rather than retry forever.
+                    LOGGER.error("Dropping %s for thread %s: %s", message["kind"], message.get("threadId"), error)
+                    inbox.finish(key)
             for message in kb.pull(1 if any(agent.running for agent in workers.values()) else 10):
                 inbox.accept(message)
-                if message["kind"] == "task":
-                    # Persist the attempt before acknowledging this delivery. Repeated claims are idempotent.
-                    if not claim(kb, message):
-                        inbox.finish(delivery_key(message))
                 kb.ack(message["deliveryId"])
         except (OSError, AppServerError, subprocess.SubprocessError) as error:
             LOGGER.warning("Supervisor operation failed: %s", error)

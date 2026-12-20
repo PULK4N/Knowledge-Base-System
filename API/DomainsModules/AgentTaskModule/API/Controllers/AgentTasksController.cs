@@ -19,7 +19,8 @@ public sealed class AgentTasksController(IExecutorProvider executorProvider) : A
         return Ok(await Execute(query));
     }
 
-    [HttpPost("threads")]
+    /// <summary>Under the supervisor route because the supervisor key is accepted only there.</summary>
+    [HttpPost("~/api/sandboxes/supervisor/tasks/threads")]
     public async Task<ActionResult<bool>> BindThread([FromBody] BindAgentTaskThreadRequest body,
         [FromServices] BindAgentTaskThreadCommand command)
     {

@@ -341,20 +341,20 @@ class Supervisor:
                     other.thread_id == work.thread_id for other in self.waiting.items[1:]):
                 LOGGER.info("Skipping compact of %s: more work for it waits.", work.thread_id)
                 return
-            self._resume(work.thread_id)
+            self.resume(work.thread_id)
             self.server.request("thread/compact/start", {"threadId": work.thread_id})
             self._running(work.thread_id)
             return
 
-        thread_id = work.thread_id or self._start_thread()
-        self._resume(thread_id)
+        thread_id = work.thread_id or self.start_thread()
+        self.resume(thread_id)
         self.server.request("turn/start", {
             "threadId": thread_id,
             "input": [{"type": "text", "text": work.text or ""}],
         })
         self._running(thread_id)
 
-    def _start_thread(self) -> str:
+    def start_thread(self) -> str:
         result = self.server.request("thread/start", self._thread_settings({
             "cwd": self.workspace, "approvalPolicy": "never", "sandbox": "danger-full-access",
         }))
@@ -363,7 +363,7 @@ class Supervisor:
         LOGGER.info("Started thread %s.", thread_id)
         return thread_id
 
-    def _resume(self, thread_id: str) -> None:
+    def resume(self, thread_id: str) -> None:
         if thread_id in self.loaded_threads:
             return
         self.server.request("thread/resume", self._thread_settings({
