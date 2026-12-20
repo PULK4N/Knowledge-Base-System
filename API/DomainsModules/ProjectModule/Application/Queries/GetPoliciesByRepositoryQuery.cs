@@ -32,7 +32,7 @@ public sealed class GetPoliciesByRepositoryQuery(
 
     public override Task<bool> CanExecute(Executor executor) =>
         Task.FromResult(
-            !string.IsNullOrWhiteSpace(RepositoryPath)
+            (executor.SandboxSession is not null || !string.IsNullOrWhiteSpace(RepositoryPath))
             && !string.IsNullOrWhiteSpace(AgentFamily)
         );
 
@@ -40,23 +40,11 @@ public sealed class GetPoliciesByRepositoryQuery(
         Executor executor
     )
     {
-        var repositoryMapAggregateId =
-            AggregateId.FromDatabaseGuid(
-                StateDataAggregateIds.RepositoryToProjectMap
-            );
-        var globalEvents = await GetEvents([repositoryMapAggregateId]);
-        var repositoryMap = await Replay<RepositoryToProjectMapStateData>(
-            globalEvents,
-            repositoryMapAggregateId
-        );
+        var project = executor.SandboxSession is { } session
+            ? AggregateId.FromDatabaseGuid(session.ProjectId.Value)
+            : await FindProjectByRepository();
 
-        if (
-            repositoryMap is null
-            || !repositoryMap.RepositoryToProjectMap.TryGetValue(
-                RepositoryPath,
-                out var projectAggregateId
-            )
-        )
+        if (project is not { } projectAggregateId)
             return GetPoliciesByRepositoryResult.MappingRequired(
                 RepositoryPath,
                 (await projectSummaryRepository.List())
@@ -106,6 +94,15 @@ public sealed class GetPoliciesByRepositoryQuery(
             RepositoryPath,
             policies
         );
+    }
+
+    private async Task<AggregateId?> FindProjectByRepository()
+    {
+        var id = AggregateId.FromDatabaseGuid(StateDataAggregateIds.RepositoryToProjectMap);
+        var map = await Replay<RepositoryToProjectMapStateData>(await GetEvents([id]), id);
+        return map is not null && map.RepositoryToProjectMap.TryGetValue(RepositoryPath, out var project)
+            ? project
+            : null;
     }
 
     private async Task<NotFoundException> CreateNotFoundException() =>
