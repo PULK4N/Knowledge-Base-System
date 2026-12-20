@@ -17,9 +17,13 @@ projections:
   - MemoryEntityRelationProjector
 events:
   MemoryTaskAssignedV1:
+    hooks:
+      - MemoryUpdatedHook
     preEventValidators:
       - MemoryTaskValidator
   MemoryRootTaskArchivedV1:
+    hooks:
+      - MemoryUpdatedHook
     preEventValidators:
       - MemoryTaskValidator
   MemorySandboxAssignedV1:

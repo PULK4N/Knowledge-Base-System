@@ -100,6 +100,8 @@ public sealed class TaskReplayTests
         var next = new TaskId(Guid.NewGuid());
         await Save(world, StateMachineIds.Memory, assignment with { TaskId = next, RootTaskId = next });
         var state = Assert.IsType<MemoryStateData>((await world.Handler.GetByAggregateId(_id))!.StateData);
+        Assert.Equal(2, state.TaskAssignmentTimes.Count);
+        Assert.True(state.TaskAssignmentTimes.ContainsKey(_root));
         Assert.Equal(next, state.TaskId);
         Assert.Equal(next, state.RootTaskId);
         Assert.Equal(_root, Assert.Single(state.ArchivedRootTaskIds));
