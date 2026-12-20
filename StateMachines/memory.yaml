@@ -20,12 +20,12 @@ events:
     hooks:
       - MemoryUpdatedHook
     preEventValidators:
-      - MemoryTaskValidator
+      - MemoryTaskCanBeAssignedValidator
   MemoryRootTaskArchivedV1:
     hooks:
       - MemoryUpdatedHook
     preEventValidators:
-      - MemoryTaskValidator
+      - MemoryRootTaskCanBeArchivedValidator
   MemorySandboxAssignedV1:
     preEventValidators:
       - MemorySandboxCanBeAssignedValidator
