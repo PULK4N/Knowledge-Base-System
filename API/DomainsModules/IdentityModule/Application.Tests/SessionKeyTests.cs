@@ -78,6 +78,20 @@ public sealed class SessionKeyTests
         Assert.All(rejected, key => Assert.False(_protector.TryUnprotect(key, out _)));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(":")]
+    [InlineData(":00000000-0000-0000-0000-000000000000")]
+    [InlineData(":not-a-guid")]
+    public void TryUnprotect_RejectsPartialManagedKeys(string suffix)
+    {
+        var provider = new EphemeralDataProtectionProvider();
+        var invalid = provider.CreateProtector(SessionKeyProtector.Purpose)
+            .Protect($"{AgentId.Value}:{Guid.NewGuid()}{suffix}");
+
+        Assert.False(new SessionKeyProtector(provider).TryUnprotect(invalid, out _, out _));
+    }
+
     private static IdentityTestContext AgentContext() =>
         new IdentityTestContext().With(AgentId, new AgentCreatedV1("codex", "Codex", false, ["skills.read"]));
 

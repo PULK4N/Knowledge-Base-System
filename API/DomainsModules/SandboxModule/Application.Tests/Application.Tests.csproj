@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../Application/Application.csproj" />
+    <ProjectReference Include="../../IdentityModule/API/API.csproj" />
     <ProjectReference Include="../../IdentityModule/Domain/Domain.csproj" />
     <ProjectReference Include="../../../EventSourcing/Persistence.Interfaces/Persistence.Interfaces.csproj" />
   </ItemGroup>
