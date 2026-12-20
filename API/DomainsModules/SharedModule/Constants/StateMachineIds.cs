@@ -14,9 +14,7 @@ public static class StateMachineIds
     public const string Project = "project-state-machine";
     public const string RepositoryToProjectMap = "repository-to-project-map-state-machine";
     public const string SessionAggregateMap = "memory-session-aggregate-map-state-machine";
-    public const string SandboxMessage = "sandbox-message-state-machine";
     public const string AgentTask = "agent-task-state-machine";
-    public const string SandboxRequest = "sandbox-request-state-machine";
     public const string Settings = "settings-state-machine";
     public const string Skills = "skills-state-machine";
 }

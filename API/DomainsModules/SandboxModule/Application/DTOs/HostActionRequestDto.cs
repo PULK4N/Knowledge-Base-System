@@ -1,10 +1,12 @@
 using ProjectModule.Shared;
-using SandboxModule.Domain;
-using SandboxModule.Shared;
 
 namespace SandboxModule.Application.DTOs;
 
-/// <summary>What the runner needs to run a request. <see cref="OutputFolder"/> is relative to the repository.</summary>
+/// <summary>
+/// One run of a host action, as it travels on the repository's queue to the runner and back with the outcome.
+/// The script and the result template are copied in, so later edits to the action never change a queued run.
+/// <see cref="OutputFolder"/> is relative to the repository.
+/// </summary>
 public sealed record HostActionRequestDto(
     Guid Id,
     Guid ProjectId,
@@ -14,27 +16,9 @@ public sealed record HostActionRequestDto(
     string Script,
     ActionWeight Weight,
     double TimeoutSeconds,
-    HostActionRequestStatus Status,
-    Guid? RunnerId,
+    string OutputFolder,
     Guid AgentId,
-    DateTime RequestedAt,
-    string OutputFolder
-)
-{
-    public static HostActionRequestDto FromStateData(HostActionRequestStateData request) =>
-        new(
-            request.Id.Value,
-            request.ProjectId.Value,
-            request.ActionName,
-            request.RepositoryPath,
-            request.Shell,
-            request.Script,
-            request.Weight,
-            request.Timeout.TotalSeconds,
-            request.Status,
-            request.RunnerId.Value == Guid.Empty ? null : request.RunnerId.Value,
-            request.AgentId.Value,
-            request.RequestedAt,
-            ".sandbox/" + HostActionOutput.FolderName(request.ActionName, request.Id.Value)
-        );
-}
+    Guid SessionId,
+    Guid? SandboxId,
+    string ResultMessage
+);

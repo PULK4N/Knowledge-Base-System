@@ -1,8 +1,5 @@
-using EventSourcing.Shared.Models;
-using SandboxModule.Application.Commands;
 using SandboxModule.Application.DTOs;
 using SandboxModule.Application.Queries;
-using SandboxModule.Domain.Events;
 using SandboxModule.Shared;
 using SettingsModule.Shared;
 
@@ -14,7 +11,7 @@ public sealed class HostActionWaitTests
     private static readonly TimeSpan Long = TimeSpan.FromMinutes(1);
 
     [Fact]
-    public async Task ARequestGetsAWaiterOnlyOnceItsEventIsSaved()
+    public async Task OnlyAnAcceptedRequestGetsAWaiter()
     {
         var world = await SandboxTestWorld.Create(interrupt: false);
 
@@ -29,64 +26,43 @@ public sealed class HostActionWaitTests
     public async Task AWaitWakesWhenTheRequestCompletes()
     {
         var world = await SandboxTestWorld.Create(interrupt: false, resultMessage: "{actionName} {status}");
-        var requestId = await Request(world);
+        var run = await Request(world, world.Agent);
 
-        var waiting = Wait(world, requestId, Long, world.Waiters);
+        var waiting = Wait(world, run.Id, Long, world.Waiters);
         Assert.False(waiting.IsCompleted);
-        await Complete(world, requestId, runHook: true);
+        await Complete(world, run);
 
-        Assert.Equal(new HostActionWaitResult(true, HostActionRequestStatus.Completed, "build succeeded"),
-            await waiting.WaitAsync(TimeSpan.FromSeconds(10)));
-        Assert.False(world.Waiters.TryGet(requestId, out _));
+        Assert.Equal(new HostActionWaitResult(true, "build succeeded"), await waiting.WaitAsync(TimeSpan.FromSeconds(10)));
     }
 
     [Fact]
     public async Task AWaitOnACompletedRequestReturnsTheResultAtOnce()
     {
         var world = await SandboxTestWorld.Create(interrupt: false, resultMessage: "{actionName} {status}");
-        var requestId = await Request(world);
-        await Complete(world, requestId, runHook: true);
+        var run = await Request(world, world.Agent);
+        await Complete(world, run);
 
-        Assert.Equal(new HostActionWaitResult(true, HostActionRequestStatus.Completed, "build succeeded"),
-            await Wait(world, requestId, Long, world.Waiters));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AWaitThatRunsOutReturnsTheCurrentStatus(bool claimed)
-    {
-        var world = await SandboxTestWorld.Create(interrupt: false);
-        var requestId = await Request(world);
-        if (claimed)
-            await new ClaimHostActionRequestCommand(world.Handler) { RequestId = requestId }
-                .Execute(SandboxTestWorld.Administrator);
-
-        var result = await Wait(world, requestId, TimeSpan.FromMilliseconds(50), world.Waiters);
-
-        Assert.Equal(new HostActionWaitResult(false,
-            claimed ? HostActionRequestStatus.Claimed : HostActionRequestStatus.Requested, null), result);
-        Assert.True(world.Waiters.TryGet(requestId, out _));
+        Assert.Equal(new HostActionWaitResult(true, "build succeeded"), await Wait(world, run.Id, Long, world.Waiters));
     }
 
     [Fact]
-    public async Task AWaitOnAnUnknownRequestReturnsNothing()
+    public async Task AWaitThatRunsOutSaysItIsNotCompleted()
     {
         var world = await SandboxTestWorld.Create(interrupt: false);
+        var run = await Request(world, world.Agent);
+
+        Assert.Equal(new HostActionWaitResult(false, null),
+            await Wait(world, run.Id, TimeSpan.FromMilliseconds(50), world.Waiters));
+    }
+
+    [Fact]
+    public async Task AWaitOnAnUnknownRequestOrOneMadeBeforeARestartReturnsNothing()
+    {
+        var world = await SandboxTestWorld.Create(interrupt: false);
+        var run = await Request(world, world.Agent);
 
         Assert.Null(await Wait(world, Guid.NewGuid(), Long, world.Waiters));
-    }
-
-    [Fact]
-    public async Task AnOpenRequestWithoutAWaiterCannotBeWaitedOn()
-    {
-        // As after an API restart: the request is open but no waiter exists for it.
-        var world = await SandboxTestWorld.Create(interrupt: false);
-        var requestId = await Request(world);
-        var afterRestart = new HostActionWaiters();
-
-        Assert.Null(await Wait(world, requestId, Long, afterRestart));
-        Assert.False(afterRestart.TryGet(requestId, out _));
+        Assert.Null(await Wait(world, run.Id, Long, new HostActionWaiters(TimeProvider.System)));
     }
 
     [Fact]
@@ -94,32 +70,28 @@ public sealed class HostActionWaitTests
     {
         // The administrator may run every action but is no sandbox's agent.
         var world = await SandboxTestWorld.Create(interrupt: false, autoCompact: true);
-        var requestId = (await world.Request(Args).Execute(SandboxTestWorld.Administrator)).RequestId!.Value;
-        world.Waiters.TryGet(requestId, out var waiter);
-        await Complete(world, requestId, runHook: false);
+        var run = await Request(world, SandboxTestWorld.Administrator);
+        world.Waiters.TryGet(run.Id, out var waiter);
 
-        Assert.Empty(await SandboxMessageAndQueueTests.RunHook(world, Single<HostActionRequestedV1>(world)));
-        Assert.Empty(await SandboxMessageAndQueueTests.RunHook(world, Single<HostActionCompletedV1>(world)));
+        await Complete(world, run);
+
+        Assert.Empty(world.Queues.AgentQueues());
         Assert.True(waiter!.IsCompletedSuccessfully);
     }
 
-    private static async Task<Guid> Request(SandboxTestWorld world) =>
-        (await world.Request(Args).Execute(world.Agent)).RequestId!.Value;
-
-    private static async Task Complete(SandboxTestWorld world, Guid requestId, bool runHook)
+    private static async Task<HostActionRequestDto> Request(SandboxTestWorld world, ActionModule.Shared.Models.Executor executor)
     {
-        await new ClaimHostActionRequestCommand(world.Handler) { RequestId = requestId }
-            .Execute(SandboxTestWorld.Administrator);
-        await new CompleteHostActionRequestCommand(world.Handler)
-        {
-            RequestId = requestId, Outcome = HostActionOutcome.Succeeded, ExitCode = 0, Files = []
-        }.Execute(SandboxTestWorld.Administrator);
-        if (runHook)
-            await SandboxMessageAndQueueTests.RunHook(world, Single<HostActionCompletedV1>(world));
+        var requestId = (await world.Request(Args).Execute(executor)).RequestId!.Value;
+        return world.QueuedRuns().Single(run => run.Id == requestId);
     }
 
-    private static EventPayload Single<TEvent>(SandboxTestWorld world) =>
-        world.Store.Written.Single(payload => payload.EventData is TEvent);
+    private static async Task Complete(SandboxTestWorld world, HostActionRequestDto run)
+    {
+        var command = world.Complete(run);
+        command.Outcome = HostActionOutcome.Succeeded;
+        command.ExitCode = 0;
+        await command.Execute(SandboxTestWorld.Administrator);
+    }
 
     private static Task<HostActionWaitResult?> Wait(
         SandboxTestWorld world,
@@ -127,7 +99,7 @@ public sealed class HostActionWaitTests
         TimeSpan waitTime,
         HostActionWaiters waiters
     ) =>
-        new WaitForHostActionQuery(waiters, world.Handler, new FixedWaitSettings(waitTime))
+        new WaitForHostActionQuery(waiters, new FixedWaitSettings(waitTime))
         {
             RequestId = requestId, Aborted = CancellationToken.None
         }.Execute(world.Agent);

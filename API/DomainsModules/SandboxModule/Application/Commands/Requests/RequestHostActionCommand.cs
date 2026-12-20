@@ -1,14 +1,14 @@
 using ActionModule.Shared;
 using ActionModule.Shared.Models;
-using EventSourcing.Core;
+using System.Text.Json;
 using EventSourcing.Shared.Models;
 using IdentityModule.Shared;
 using ProjectModule.Application.HostActions;
 using ProjectModule.Application.ProjectPermissions;
 using ProjectModule.Shared;
 using SandboxModule.Application.DTOs;
-using SandboxModule.Domain.Events;
-using SharedModule.Constants;
+using SandboxModule.Shared;
+using SharedModule.DistributedMessaging.Publishing;
 
 namespace SandboxModule.Application.Commands;
 
@@ -18,9 +18,10 @@ namespace SandboxModule.Application.Commands;
 /// schema and Lua turn the arguments into the script the runner will run.
 /// </summary>
 public sealed class RequestHostActionCommand(
-    StateMachineHandler stateMachineHandler,
+    IQueuePublisher publisher,
     SandboxProjects projects,
-    HostActionWaiters waiters
+    HostActionWaiters waiters,
+    AgentQueueSender sender
 ) : Command<HostActionRequestResult>
 {
     public const string DefaultToolResponse =
@@ -64,17 +65,18 @@ public sealed class RequestHostActionCommand(
         if (!build.IsAccepted)
             return new HostActionRequestResult(false, null, build.RejectionReason!, false);
 
-        var request = new HostActionRequestedV1(
-                new ProjectId(project.Id.Value), action.Id, action.Name, Args, build.Shell!, build.Script!,
-                RepositoryPath, new UserId(executor.Id.Value), SessionId, action.Weight, action.Timeout,
-                action.AutoCompact, action.ResultMessage);
-        await stateMachineHandler.ExecuteEvents(EventPayload.Create(
-            executor.Id, AggregateId.FromDatabaseGuid(requestId), StateMachineIds.SandboxRequest,
-            executor.SandboxSession is { } session
-                ? new HostActionRequestedV2(request, session.SandboxId)
-                : request));
-        // Only after the event is saved, so a wait never finds an entry for a request that does not exist.
+        var sandboxId = executor.SandboxSession?.SandboxId;
+        var request = new HostActionRequestDto(
+            requestId, project.Id.Value, action.Name, RepositoryPath, build.Shell!, build.Script!, action.Weight,
+            action.Timeout.TotalSeconds, ".sandbox/" + HostActionOutput.FolderName(action.Name, requestId),
+            executor.Id.Value, SessionId, sandboxId?.Value, action.ResultMessage);
+        // Before the run is queued, so a run that finishes at once still finds its waiter.
         waiters.TryAdd(requestId);
+        await publisher.Send(HostActionQueue.ForRepository(RepositoryPath),
+            JsonSerializer.Serialize(request, AgentQueueJson.Options), CancellationToken.None);
+        if (action.AutoCompact)
+            await sender.Send(new ProjectId(project.Id.Value), sandboxId, new UserId(executor.Id.Value),
+                new AgentQueueMessage(AgentQueueMessage.CompactKind, SessionId, null, requestId));
 
         var response = HostActionTemplate.Render(
             string.IsNullOrWhiteSpace(action.ToolResponse) ? DefaultToolResponse : action.ToolResponse,

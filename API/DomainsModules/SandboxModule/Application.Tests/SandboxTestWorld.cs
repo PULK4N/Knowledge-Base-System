@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MemoryModule.Domain.Events;
 using MemoryModule.Domain;
 using ActionModule.Shared.Models;
@@ -14,7 +15,8 @@ using ProjectModule.Application.Commands;
 using ProjectModule.Application.Models;
 using ProjectModule.Domain;
 using ProjectModule.Shared;
-using SandboxModule.Domain;
+using SandboxModule.Application.DTOs;
+using SandboxModule.Shared;
 using SharedModule.Constants;
 
 namespace SandboxModule.Application.Tests;
@@ -43,7 +45,8 @@ internal sealed class SandboxTestWorld
     public InMemoryEventStore Store { get; } = new();
     public StateMachineHandler Handler { get; }
     public SandboxProjects Projects { get; }
-    public HostActionWaiters Waiters { get; } = new();
+    public HostActionWaiters Waiters { get; } = new(TimeProvider.System);
+    public FakeQueues Queues { get; } = new();
     public Guid ProjectId { get; private set; }
     public Executor Agent { get; private set; } = null!;
     public Executor OtherAgent { get; private set; } = null!;
@@ -110,7 +113,7 @@ internal sealed class SandboxTestWorld
     }
 
     public Commands.RequestHostActionCommand Request(string args, string action = "build") =>
-        new(Handler, Projects, Waiters)
+        new(Queues, Projects, Waiters, new AgentQueueSender(Queues, Projects))
         {
             Action = action,
             Args = args,
@@ -118,8 +121,14 @@ internal sealed class SandboxTestWorld
             SessionId = Guid.Parse("55555555-5555-5555-5555-555555555555")
         };
 
-    public HostActionRequestStateData RequestState(Guid requestId) =>
-        (HostActionRequestStateData)Handler.GetByAggregateId(AggregateId.FromDatabaseGuid(requestId)).Result!.StateData;
+    /// <summary>The runs queued for the test repository, not taken by a runner yet.</summary>
+    public List<HostActionRequestDto> QueuedRuns() =>
+        Queues.Bodies(HostActionQueue.ForRepository(RepositoryPath))
+            .Select(body => JsonSerializer.Deserialize<HostActionRequestDto>(body, AgentQueueJson.Options)!)
+            .ToList();
+
+    public Commands.CompleteHostActionRequestCommand Complete(HostActionRequestDto request) =>
+        new(Waiters, new AgentQueueSender(Queues, Projects)) { Request = request };
 
     private async Task<Executor> CreateAgent(string userName)
     {
@@ -140,8 +149,7 @@ internal sealed class SandboxTestWorld
             new ServiceCollection().RegisterEventSourcingCore(
                 typeof(ProjectStateData).Assembly,
                 typeof(MemoryStateData).Assembly,
-                typeof(AccountStateData).Assembly,
-                typeof(HostActionRequestStateData).Assembly
+                typeof(AccountStateData).Assembly
             );
             _typesRegistered = true;
         }
@@ -158,8 +166,6 @@ internal sealed class SandboxTestWorld
                 StateMachineIds.RepositoryToProjectMap => new RepositoryToProjectMapStateData(aggregateId),
                 StateMachineIds.AgentCoordination => new AgentCoordinationStateData(aggregateId),
                 StateMachineIds.Identity => new AccountStateData(aggregateId),
-                StateMachineIds.SandboxRequest => new HostActionRequestStateData(aggregateId),
-                StateMachineIds.SandboxMessage => new SandboxMessageStateData(aggregateId),
                 _ => throw new InvalidOperationException($"Unknown state machine '{stateMachineId}'.")
             };
     }

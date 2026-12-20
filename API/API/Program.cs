@@ -55,7 +55,6 @@ using AgentTaskModule.MCP;
 using SandboxModule.API.Controllers;
 using SandboxModule.Application;
 using SandboxModule.Application.Commands;
-using SandboxModule.Domain;
 using SandboxModule.MCP;
 using SharedModule.DistributedMessaging.Consuming;
 using SharedModule.DistributedMessaging.Queues;
@@ -145,7 +144,6 @@ builder.Services.RegisterEventSourcingCore(
     typeof(ProjectStateData).Assembly,
     typeof(SettingsStateData).Assembly,
     typeof(AccountStateData).Assembly,
-    typeof(HostActionRequestStateData).Assembly,
     typeof(AgentTaskStateData).Assembly
 );
 builder.Services.RegisterActions(

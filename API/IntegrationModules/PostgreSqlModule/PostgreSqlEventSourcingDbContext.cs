@@ -10,8 +10,6 @@ using PolicyModule.Persistence;
 using PolicyModule.Persistence.Models;
 using ProjectModule.Persistence;
 using ProjectModule.Persistence.Models;
-using SandboxModule.Persistence;
-using SandboxModule.Persistence.Models;
 using SkillsModule.Persistence;
 using SkillsModule.Persistence.Models;
 using SharedModule.Persistence;
@@ -26,7 +24,6 @@ internal sealed class PostgreSqlEventSourcingDbContext(
     IIdentityModuleDbContext,
     IPolicyModuleDbContext,
     IProjectModuleDbContext,
-    ISandboxModuleDbContext,
     ISkillsModuleDbContext,
     IDataProtectionKeyContext
 {
@@ -57,8 +54,6 @@ internal sealed class PostgreSqlEventSourcingDbContext(
         Set<AccountListEntry>();
     public DbSet<DataProtectionKey> DataProtectionKeys =>
         Set<DataProtectionKey>();
-    public DbSet<HostActionRequestEntry> HostActionRequests =>
-        Set<HostActionRequestEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -205,21 +200,6 @@ internal sealed class PostgreSqlEventSourcingDbContext(
 
         modelBuilder.Entity<DataProtectionKey>(
             key => key.ToTable("DataProtectionKeys")
-        );
-
-        modelBuilder.Entity<HostActionRequestEntry>(
-            request =>
-            {
-                request.ToTable("HostActionRequests");
-                request.HasKey(entry => entry.RequestId);
-                request.Property(entry => entry.ActionName).HasMaxLength(64).IsRequired();
-                request.Property(entry => entry.RepositoryPath).IsRequired();
-                request.Property(entry => entry.Shell).HasMaxLength(16).IsRequired();
-                request.Property(entry => entry.Script).IsRequired();
-                request.Property(entry => entry.Weight).HasConversion<string>().HasMaxLength(16);
-                request.Property(entry => entry.Status).HasConversion<string>().HasMaxLength(16);
-                request.HasIndex(entry => new { entry.Status, entry.RepositoryPath, entry.RequestedAt });
-            }
         );
 
         modelBuilder.Entity<AccountListEntry>(

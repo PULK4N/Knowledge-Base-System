@@ -9,9 +9,7 @@ using ProjectModule.Shared;
 using EventSourcing.Shared.Models;
 using ProjectModule.Persistence.Interfaces;
 using SandboxModule.Application.Commands;
-using SandboxModule.Application.Hooks;
 using SandboxModule.Application.Queries;
-using SandboxModule.Domain.Events;
 using SandboxModule.Shared;
 using SharedModule.DistributedMessaging.Consuming;
 using SharedModule.DistributedMessaging.Publishing;
@@ -42,7 +40,6 @@ public sealed class SandboxMessageAndQueueTests
             ProjectId = world.ProjectId, SandboxId = world.SandboxId, ThreadId = threadId, Text = "Build it"
         }.Execute(SandboxTestWorld.Administrator);
 
-        Assert.Empty(world.Store.EventsOf<SandboxMessageSentV1>());
         var (queue, sent) = Assert.Single(publisher.Sent);
         Assert.Equal(AgentQueue.ForSandbox(world.SandboxId), queue);
         Assert.Equal((owner.Value, threadId, "Build it"), (sent.AgentId!.Value, sent.ThreadId!.Value, sent.Text));
@@ -70,7 +67,7 @@ public sealed class SandboxMessageAndQueueTests
         var world = await SandboxTestWorld.Create(interrupt: false, autoCompact: autoCompact);
         await world.Request("""{"target":"API"}""").Execute(world.Agent);
 
-        var sent = await RunHook(world, world.Store.Written.Single(p => p.EventData is HostActionRequestedV1));
+        var sent = world.Queues.AgentMessages(AgentQueue.NameFor(world.Agent.Id.Value));
 
         if (!autoCompact)
         {
@@ -78,8 +75,7 @@ public sealed class SandboxMessageAndQueueTests
             return;
         }
 
-        var (queue, message) = Assert.Single(sent);
-        Assert.Equal(AgentQueue.NameFor(world.Agent.Id.Value), queue);
+        var message = Assert.Single(sent);
         Assert.Equal(AgentQueueMessage.CompactKind, message.Kind);
         Assert.Equal(Guid.Parse("55555555-5555-5555-5555-555555555555"), message.ThreadId);
     }
@@ -87,18 +83,17 @@ public sealed class SandboxMessageAndQueueTests
     [Fact]
     public async Task ACompletedRequestQueuesTheRenderedResultForItsThread()
     {
-        var world = await SandboxTestWorld.Create(interrupt: false, resultMessage: "{actionName} {status} {exitCode} {files} {outputDir}");
+        var world = await SandboxTestWorld.Create(interrupt: false, autoCompact: false,
+            resultMessage: "{actionName} {status} {exitCode} {files} {outputDir}");
         var requestId = (await world.Request("""{"target":"API"}""").Execute(world.Agent)).RequestId!.Value;
-        await new ClaimHostActionRequestCommand(world.Handler) { RequestId = requestId }.Execute(SandboxTestWorld.Administrator);
-        await new CompleteHostActionRequestCommand(world.Handler)
-        {
-            RequestId = requestId, Outcome = HostActionOutcome.CouldNotStart, Files = []
-        }.Execute(SandboxTestWorld.Administrator);
+        var complete = world.Complete(world.QueuedRuns().Single());
+        complete.Outcome = HostActionOutcome.CouldNotStart;
+        complete.Files = [" "];
+        await complete.Execute(SandboxTestWorld.Administrator);
 
-        var (_, message) = Assert.Single(await RunHook(world, world.Store.Written.Single(p => p.EventData is HostActionCompletedV1)));
+        var message = Assert.Single(world.Queues.AgentMessages(AgentQueue.NameFor(world.Agent.Id.Value)));
 
-        Assert.Equal(AgentQueueMessage.ResultKind, message.Kind);
-        Assert.Equal(requestId, message.RequestId);
+        Assert.Equal((AgentQueueMessage.ResultKind, (Guid?)requestId), (message.Kind, message.RequestId));
         Assert.Equal($"build couldNotStart n/a n/a /workspace/.sandbox/build_{requestId}/", message.Text);
     }
 
@@ -113,7 +108,6 @@ public sealed class SandboxMessageAndQueueTests
         }.Execute(SandboxTestWorld.Administrator);
 
         var (queue, message) = Assert.Single(publisher.Sent);
-        Assert.Empty(world.Store.EventsOf<SandboxMessageSentV1>());
         Assert.Equal(world.Agent.Id.Value, message.AgentId);
         Assert.Equal(AgentQueue.ForSandbox(world.SandboxId), queue);
         Assert.Equal((AgentQueueMessage.MessageKind, (Guid?)null, "Start"), (message.Kind, message.ThreadId, message.Text));
@@ -148,19 +142,6 @@ public sealed class SandboxMessageAndQueueTests
 
         Assert.Equal((world.ProjectId, world.SandboxId, world.Agent.Id.Value, SandboxTestWorld.RepositoryPath),
             (sandbox.ProjectId, sandbox.SandboxId, sandbox.AgentId, sandbox.RepositoryPath));
-    }
-
-    internal static async Task<List<(string Queue, AgentQueueMessage Message)>> RunHook(
-        SandboxTestWorld world,
-        EventPayload payload
-    )
-    {
-        var outbox = new DeliveryOutbox();
-        await new SandboxAgentQueueHook(outbox, world.Handler, world.Projects, world.Waiters).Execute(payload);
-        return outbox.Messages
-            .Select(message => (message.QueueName,
-                JsonSerializer.Deserialize<AgentQueueMessage>(message.Body, AgentQueueJson.Options)!))
-            .ToList();
     }
 
     [Fact]
