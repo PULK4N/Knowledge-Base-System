@@ -1,18 +1,11 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import {
   HostActionRequest,
   ProjectSandboxConfiguration,
   SandboxRequest,
-  SandboxTarget,
 } from './project-sandbox.models';
-
-interface ProjectPage {
-  readonly items: readonly { readonly projectId: string }[];
-}
-
-const PROJECT_PAGE_SIZE = 100;
 
 /** A project's host actions, sandboxes and messages to them; the API allows only the administrator. */
 @Injectable({ providedIn: 'root' })
@@ -66,27 +59,6 @@ export class ProjectSandboxService {
         text: text.trim(),
       })
       .pipe(map(() => undefined));
-  }
-
-  /** Every sandbox of every project, for choosing where a message goes. */
-  listTargets(): Observable<readonly SandboxTarget[]> {
-    const params = new HttpParams().set('page', 1).set('pageSize', PROJECT_PAGE_SIZE);
-    return this.http.get<ProjectPage>('/api/policies/projects', { params }).pipe(
-      switchMap(page =>
-        page.items.length === 0
-          ? of([])
-          : forkJoin(page.items.map(project => this.get(project.projectId))),
-      ),
-      map(configurations =>
-        configurations.flatMap(configuration =>
-          configuration.sandboxes.map(sandbox => ({
-            projectId: configuration.projectId,
-            projectName: configuration.projectName,
-            sandbox,
-          })),
-        ),
-      ),
-    );
   }
 
   private path(projectId: string): string {

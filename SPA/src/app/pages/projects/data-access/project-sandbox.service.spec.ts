@@ -5,21 +5,12 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { ProjectSandboxConfiguration, Sandbox } from './project-sandbox.models';
+import { Sandbox } from './project-sandbox.models';
 import { ProjectSandboxService } from './project-sandbox.service';
 
 const projectId = 'pppppppp-0000-0000-0000-000000000000';
 const path = `/api/projects/${projectId}/sandboxes`;
 const sandbox: Sandbox = { id: 's1', agentId: 'a1', agentCli: 'Codex', repositoryPath: '/repo' };
-
-const configuration = (id: string, sandboxes: readonly Sandbox[]): ProjectSandboxConfiguration => ({
-  projectId: id,
-  projectName: `Project ${id}`,
-  autoCreateSandboxes: true,
-  repositoryPaths: ['/repo'],
-  actions: [],
-  sandboxes,
-});
 
 describe('ProjectSandboxService', () => {
   let service: ProjectSandboxService;
@@ -80,16 +71,5 @@ describe('ProjectSandboxService', () => {
     request.flush({ messageId: 'm1' });
 
     await expect(result).resolves.toBeUndefined();
-  });
-
-  it('lists the sandboxes of every project', async () => {
-    const result = firstValueFrom(service.listTargets());
-    http
-      .expectOne(request => request.url === '/api/policies/projects')
-      .flush({ items: [{ projectId: 'p1' }, { projectId: 'p2' }] });
-    http.expectOne('/api/projects/p1/sandboxes').flush(configuration('p1', [sandbox]));
-    http.expectOne('/api/projects/p2/sandboxes').flush(configuration('p2', []));
-
-    await expect(result).resolves.toEqual([{ projectId: 'p1', projectName: 'Project p1', sandbox }]);
   });
 });
