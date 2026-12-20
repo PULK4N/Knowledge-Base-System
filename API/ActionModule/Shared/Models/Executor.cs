@@ -1,10 +1,12 @@
 using EventSourcing.Shared.Models;
+using ProjectModule.Shared;
 
 namespace ActionModule.Shared.Models;
 
 public sealed class Executor
 {
     public required EventExecutor Id { get; set; }
+    public SandboxSession? SandboxSession { get; init; }
 
     /// <summary>The administrator may do everything, so <see cref="Permissions"/> stays empty for it.</summary>
     public bool IsAdministrator { get; init; }

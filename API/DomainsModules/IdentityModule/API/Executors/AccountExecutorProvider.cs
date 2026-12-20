@@ -1,3 +1,4 @@
+using ProjectModule.Shared;
 using ActionModule.Shared;
 using ActionModule.Shared.Models;
 using IdentityModule.API.Authentication;
@@ -22,10 +23,21 @@ public sealed class AccountExecutorProvider(
 {
     public async Task<Executor> GetExecutor()
     {
-        var accountId = httpContextAccessor.HttpContext?.User
-            .FindFirst(IdentityAuthentication.AccountIdClaim)?.Value;
+        var user = httpContextAccessor.HttpContext?.User;
+        var accountId = user?.FindFirst(IdentityAuthentication.AccountIdClaim)?.Value;
+        var project = user?.FindFirst(IdentityAuthentication.ProjectIdClaim)?.Value;
+        var sandbox = user?.FindFirst(IdentityAuthentication.SandboxIdClaim)?.Value;
+        SandboxSession? session = null;
+        if (project is not null || sandbox is not null)
+        {
+            if (!Guid.TryParse(project, out var projectId) || projectId == Guid.Empty
+                || !Guid.TryParse(sandbox, out var sandboxId) || sandboxId == Guid.Empty)
+                throw new UnauthorizedAccessException("Incomplete sandbox claims.");
 
-        if (Guid.TryParse(accountId, out var id) && await reader.Read(id) is { } executor)
+            session = new SandboxSession(new ProjectId(projectId), new SandboxId(sandboxId));
+        }
+
+        if (Guid.TryParse(accountId, out var id) && await reader.Read(id, session) is { } executor)
             return executor;
 
         if (!settings.Value.Enabled && await reader.Read(IdentityDefaults.AdministratorId.Value) is { } administrator)

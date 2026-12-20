@@ -1,3 +1,4 @@
+using ProjectModule.Shared;
 using EventSourcing.Core;
 using EventSourcing.Shared.Models;
 using ProjectModule.Domain;
@@ -6,8 +7,16 @@ using SharedModule.Constants;
 namespace SandboxModule.Application;
 
 /// <summary>Reads the project aggregate that holds the host actions and sandboxes.</summary>
-public sealed class SandboxProjects(StateMachineHandler stateMachineHandler)
+public sealed class SandboxProjects(StateMachineHandler stateMachineHandler) : ISandboxSessionValidator
 {
+    public async Task<bool> IsCurrent(SandboxSession session, Guid accountId)
+    {
+        var project = await Get(session.ProjectId.Value);
+        return project is not null
+            && project.Sandboxes.TryGetValue(session.SandboxId, out var sandbox)
+            && sandbox.AgentId.Value == accountId;
+    }
+
     public async Task<ProjectStateData?> Get(Guid projectId) =>
         (await stateMachineHandler.GetByAggregateId(AggregateId.FromDatabaseGuid(projectId)))?.StateData
             is ProjectStateData { IsDeleted: false } project
