@@ -110,7 +110,7 @@
   line-height: 1.5;
 }
 
-.spec-item-body p {
+.spec-item-body > p {
   margin: 0;
   white-space: pre-wrap;
 }
@@ -122,6 +122,15 @@
 
 .spec-comment > span {
   font-weight: 680;
+}
+
+.spec-item-body .spec-comment {
+  display: grid;
+  gap: 4px;
+}
+
+.spec-item-body .readme-document.muted .markdown-content {
+  color: var(--muted);
 }
 
 .spec-controls {

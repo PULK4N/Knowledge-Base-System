@@ -16,6 +16,7 @@ import {
   SpecificationAction,
 } from '../data-access/feature.models';
 import { FeatureLinkPickerComponent } from './feature-link-picker.component';
+import { MarkdownContentComponent } from '../../skills/ui/markdown-content.component';
 import { OriginLinkComponent } from './origin-link.component';
 import { OriginLinkPipe } from './origin-link.pipe';
 import { ScrollIntoViewDirective } from './scroll-into-view.directive';
@@ -47,6 +48,7 @@ type DefinitionOfDoneEditor =
     DatePipe,
     FeatureLinkPickerComponent,
     FormsModule,
+    MarkdownContentComponent,
     OriginLinkComponent,
     OriginLinkPipe,
     ScrollIntoViewDirective,
@@ -69,6 +71,7 @@ export class SpecificationDefinitionsOfDoneComponent {
   protected readonly states = DEFINITION_OF_DONE_STATES;
   protected readonly anchor = itemAnchor;
   protected readonly stateLabel = stateLabel;
+  protected readonly emptyBlocks = [];
   protected readonly adding = signal(false);
   protected readonly editor = signal<DefinitionOfDoneEditor | null>(null);
   protected readonly confirmingRemovalId = signal<string | null>(null);

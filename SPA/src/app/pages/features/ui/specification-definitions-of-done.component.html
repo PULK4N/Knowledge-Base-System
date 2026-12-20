@@ -16,7 +16,7 @@
   @if (adding()) {
     <form class="spec-editor" #addForm="ngForm" (ngSubmit)="add(newDescription.value)">
       <label>
-        <span>Description</span>
+        <span>Description (Markdown)</span>
         <textarea #newDescription="ngModel" name="description" rows="3" required ngModel></textarea>
       </label>
       <app-feature-link-picker
@@ -105,7 +105,7 @@
         @if (isEditing('edit', definitionOfDone.id)) {
           <form class="spec-editor" #editForm="ngForm" (ngSubmit)="update(definitionOfDone.id, editDescription.value)">
             <label>
-              <span>Description</span>
+              <span>Description (Markdown)</span>
               <textarea #editDescription="ngModel" name="description" rows="3" required [ngModel]="definitionOfDone.description"></textarea>
             </label>
             <app-feature-link-picker
@@ -134,7 +134,7 @@
               </select>
             </label>
             <label>
-              <span>State description</span>
+              <span>State description (Markdown)</span>
               <textarea
                 #newStateDescription="ngModel"
                 name="stateDescription"
@@ -149,9 +149,18 @@
           </form>
         } @else {
           <div class="spec-item-body">
-            <p>{{ definitionOfDone.description }}</p>
+            <app-markdown-content
+              class="readme-document"
+              [blocks]="emptyBlocks"
+              [markdown]="definitionOfDone.description"
+              emptyMessage="This definition of done has no description."
+            />
             @if (definitionOfDone.stateDescription) {
-              <p class="muted">{{ definitionOfDone.stateDescription }}</p>
+              <app-markdown-content
+                class="readme-document muted"
+                [blocks]="emptyBlocks"
+                [markdown]="definitionOfDone.stateDescription"
+              />
             }
             <div class="links-row">
               <span>Fulfils:</span>

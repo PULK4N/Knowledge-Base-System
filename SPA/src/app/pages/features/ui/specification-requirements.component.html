@@ -48,11 +48,11 @@
         </label>
       </div>
       <label>
-        <span>Description</span>
+        <span>Description (Markdown)</span>
         <textarea name="description" rows="3" required ngModel></textarea>
       </label>
       <label>
-        <span>Comment (optional)</span>
+        <span>Comment (Markdown, optional)</span>
         <textarea name="comment" rows="2" placeholder="What this requirement means" ngModel></textarea>
       </label>
       <div class="editor-actions">
@@ -118,11 +118,11 @@
                 </label>
               </div>
               <label>
-                <span>Description</span>
+                <span>Description (Markdown)</span>
                 <textarea name="description" rows="3" required [ngModel]="requirement.description"></textarea>
               </label>
               <label>
-                <span>Comment (optional)</span>
+                <span>Comment (Markdown, optional)</span>
                 <textarea name="comment" rows="2" placeholder="What this requirement means"
                   [ngModel]="requirement.comment"></textarea>
               </label>
@@ -135,9 +135,17 @@
             </form>
           } @else {
             <div class="spec-item-body">
-              <p>{{ requirement.description }}</p>
+              <app-markdown-content
+                class="readme-document"
+                [blocks]="emptyBlocks"
+                [markdown]="requirement.description"
+                emptyMessage="This requirement has no description."
+              />
               @if (requirement.comment) {
-                <p class="spec-comment"><span>Comment:</span> {{ requirement.comment }}</p>
+                <div class="spec-comment">
+                  <span>Comment:</span>
+                  <app-markdown-content class="readme-document" [blocks]="emptyBlocks" [markdown]="requirement.comment" />
+                </div>
               }
               @if (requirement.source) {
                 <div class="links-row">

@@ -19,6 +19,7 @@ import {
   Specification,
   SpecificationAction,
 } from '../data-access/feature.models';
+import { MarkdownContentComponent } from '../../skills/ui/markdown-content.component';
 import { OriginLinkComponent } from './origin-link.component';
 import { OriginLinkPipe } from './origin-link.pipe';
 import { ScrollIntoViewDirective } from './scroll-into-view.directive';
@@ -51,7 +52,7 @@ interface RequirementGroup {
  */
 @Component({
   selector: 'app-specification-requirements',
-  imports: [FormsModule, ListControlsComponent, OriginLinkComponent, OriginLinkPipe, ScrollIntoViewDirective],
+  imports: [FormsModule, ListControlsComponent, MarkdownContentComponent, OriginLinkComponent, OriginLinkPipe, ScrollIntoViewDirective],
   templateUrl: './specification-requirements.component.html',
   styleUrl: './feature-specification.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +70,7 @@ export class SpecificationRequirementsComponent {
   protected readonly types = REQUIREMENT_TYPES;
   protected readonly anchor = itemAnchor;
   protected readonly isWebLink = isWebLink;
+  protected readonly emptyBlocks = [];
   protected readonly adding = signal(false);
   protected readonly editingId = signal<string | null>(null);
   protected readonly confirmingRemovalId = signal<string | null>(null);
