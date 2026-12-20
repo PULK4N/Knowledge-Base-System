@@ -11,6 +11,9 @@ public sealed class SandboxRuntimeValidator : IPreEventValidator
         var state = (SandboxRuntimeStateData)stateData;
         var valid = payload.EventData switch
         {
+            SandboxExecutionChangedV1 execution => execution.TaskId.Value != Guid.Empty && (execution.ExecutionId is { } id
+                ? id != Guid.Empty && !state.Executions.ContainsKey(execution.TaskId)
+                : state.Executions.ContainsKey(execution.TaskId)),
             SandboxProvisionedV1 => true,
             SandboxAgentsReadyV1 ready => !ready.AgentIds.IsDefaultOrEmpty && ready.AgentIds.All(agent => agent.Value != Guid.Empty),
             SandboxThreadAssignedV1 bind => bind.ThreadId != Guid.Empty && state.ReadyAgents.Contains(bind.AgentId) &&

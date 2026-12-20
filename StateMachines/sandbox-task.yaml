@@ -3,11 +3,27 @@ stateData: TaskStateData
 initializationEvents:
   - TaskCreatedV1
 events:
-  TaskCreatedV1: {}
-  TaskReopenedV1: {}
-  TaskDelegatedV1: {}
-  TaskClaimedV1: {}
-  TaskThreadBoundV1: {}
-  TaskChildFinishedV1: {}
-  TaskTurnEndedV1: {}
-  TaskNoteAddedV1: {}
+  TaskCreatedV1:
+    preEventValidators:
+      - TaskTransitionValidator
+  TaskReopenedV1:
+    preEventValidators:
+      - TaskTransitionValidator
+  TaskDelegatedV1:
+    preEventValidators:
+      - TaskTransitionValidator
+  TaskClaimedV1:
+    preEventValidators:
+      - TaskTransitionValidator
+  TaskThreadBoundV1:
+    preEventValidators:
+      - TaskTransitionValidator
+  TaskChildFinishedV1:
+    preEventValidators:
+      - TaskTransitionValidator
+  TaskTurnEndedV1:
+    preEventValidators:
+      - TaskTransitionValidator
+  TaskNoteAddedV1:
+    preEventValidators:
+      - TaskTransitionValidator

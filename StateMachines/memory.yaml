@@ -16,8 +16,12 @@ projections:
   - MemoryToolCallProjector
   - MemoryEntityRelationProjector
 events:
-  MemoryTaskAssignedV1: {}
-  MemoryRootTaskArchivedV1: {}
+  MemoryTaskAssignedV1:
+    preEventValidators:
+      - MemoryTaskValidator
+  MemoryRootTaskArchivedV1:
+    preEventValidators:
+      - MemoryTaskValidator
   MemorySandboxAssignedV1:
     preEventValidators:
       - MemorySandboxCanBeAssignedValidator
