@@ -1,4 +1,5 @@
 using EventSourcing.Shared.Interfaces;
+using EventSourcing.Shared.Exceptions;
 using EventSourcing.Shared.Models;
 using IdentityModule.Shared;
 using ProjectModule.Domain.Events;
@@ -9,6 +10,45 @@ namespace ProjectModule.Application.Tests;
 
 public sealed partial class ProjectCommandTests
 {
+    [Theory]
+    [InlineData("create", false, true)]
+    [InlineData("create", true, false)]
+    [InlineData("empty", false, false)]
+    [InlineData("reset", true, false)]
+    [InlineData("add", false, false)]
+    [InlineData("add", true, true)]
+    [InlineData("invalid", true, false)]
+    [InlineData("auto", false, false)]
+    [InlineData("auto", true, true)]
+    public async Task ConfigurationGuardsAreEnforced(string operation, bool configured, bool allowed)
+    {
+        var store = new CapturingEventStoreWithOutbox();
+        var handler = CreateHandler(store);
+        var id = await CreateSandboxProject(handler, "Configuration guards", "/one");
+        var create = new SandboxConfigurationCreatedV1(new UserId(Guid.NewGuid()));
+        Task Save(IEvent change) => handler.ExecuteEvents(
+            EventPayload.Create(Administrator.Id, id, StateMachineIds.Project, change));
+        if (configured)
+            await Save(create);
+
+        IEvent change = operation switch
+        {
+            "create" => create,
+            "empty" => new SandboxConfigurationCreatedV1(default),
+            "reset" => new LegacySandboxesResetV1(),
+            "add" => new SandboxAddedV2(new SandboxId(Guid.NewGuid()), AgentCli.Codex, "/one"),
+            "invalid" => new SandboxAddedV2(new SandboxId(Guid.NewGuid()), (AgentCli)100, "/one"),
+            "auto" => new SandboxAutoCreateSetV2(true),
+            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+        };
+        var before = store.WriteCount;
+        if (allowed)
+            await Save(change);
+        else
+            await Assert.ThrowsAsync<EventValidationException>(() => Save(change));
+        Assert.Equal(before + (allowed ? 1 : 0), store.WriteCount);
+    }
+
     [Fact]
     public async Task ConfigurationResetAndNewSandboxesReplayIndependently()
     {
