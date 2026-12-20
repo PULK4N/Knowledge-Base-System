@@ -4,5 +4,7 @@ initializationEvents:
   - AgentDelegationsSetV1
   - AgentRemovedFromCoordinationV1
 events:
-  AgentDelegationsSetV1: {}
+  AgentDelegationsSetV1:
+    preEventValidators:
+      - AgentDelegationsValidValidator
   AgentRemovedFromCoordinationV1: {}
