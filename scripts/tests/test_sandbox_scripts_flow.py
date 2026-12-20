@@ -99,6 +99,7 @@ class SandboxScriptsFlowTests(unittest.TestCase):
             {"build.run": build_permission, "test.run": test_permission},
             {permission["key"]: permission["id"] for permission in self.sandbox()["permissions"]})
 
+        self.rest("POST", f"/api/projects/{self.project_id}/sandboxes/configuration", {"coordinatorAgentId": agent_id})
         self.run_script("project/sandbox_auto_create/set.py", self.project_id, "on")
         self.assertTrue(self.sandbox()["autoCreateSandboxes"])
         self.run_script("project/sandbox_auto_create/set.py", self.project_id, "off")
@@ -143,7 +144,7 @@ class SandboxScriptsFlowTests(unittest.TestCase):
         self.run_script("project/host_action/remove.py", self.project_id, action_id)
         self.assertEqual([], self.sandbox()["actions"])
 
-        sandbox_id = str(self.run_script("project/sandbox/add.py", self.project_id, agent_id, repository)["sandboxId"])
+        sandbox_id = str(self.run_script("project/sandbox/add.py", self.project_id, repository)["sandboxId"])
         sandbox = self.sandbox()["sandboxes"]
         self.assertEqual([(sandbox_id, agent_id, "Codex", repository)],
                          [(item["id"], item["agentId"], item["agentCli"], item["repositoryPath"]) for item in sandbox])
