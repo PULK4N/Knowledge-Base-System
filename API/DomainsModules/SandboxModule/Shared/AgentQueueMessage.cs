@@ -11,6 +11,9 @@ public sealed record AgentQueueMessage(
     Guid? RequestId
 )
 {
+    public Guid? TaskId { get; init; }
+    public int? Attempt { get; init; }
+    public Guid? ResultId { get; init; }
     public Guid? AgentId { get; init; }
     public Guid? MessageId { get; init; }
 

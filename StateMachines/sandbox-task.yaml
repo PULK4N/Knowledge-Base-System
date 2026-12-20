@@ -4,9 +4,13 @@ initializationEvents:
   - TaskCreatedV1
 events:
   TaskCreatedV1:
+    hooks:
+      - SandboxTaskQueueHook
     preEventValidators:
       - TaskTransitionValidator
   TaskReopenedV1:
+    hooks:
+      - SandboxTaskQueueHook
     preEventValidators:
       - TaskTransitionValidator
   TaskDelegatedV1:
@@ -19,6 +23,8 @@ events:
     preEventValidators:
       - TaskTransitionValidator
   TaskChildFinishedV1:
+    hooks:
+      - SandboxTaskQueueHook
     preEventValidators:
       - TaskTransitionValidator
   TaskTurnEndedV1:
