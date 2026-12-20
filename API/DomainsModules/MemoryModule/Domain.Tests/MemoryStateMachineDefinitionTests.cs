@@ -15,6 +15,7 @@ public sealed class MemoryStateMachineDefinitionTests
             typeof(SessionAggregateMapStateData)
         );
         EventTypeContainer.AddEventType(typeof(CodexPromptHookRecordedV1));
+        EventTypeContainer.AddEventType(typeof(MemorySandboxAssignedV1));
         EventTypeContainer.AddEventType(typeof(CodexToolCallRecordedV1));
         EventTypeContainer.AddEventType(typeof(CodexCommentaryRecordedV1));
         EventTypeContainer.AddEventType(typeof(ClaudePromptHookRecordedV1));

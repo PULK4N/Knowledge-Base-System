@@ -15,6 +15,7 @@ projections:
   - MemoryToolCallProjector
   - MemoryEntityRelationProjector
 events:
+  MemorySandboxAssignedV1: {}
   CodexPromptHookRecordedV1:
     hooks:
       - MemoryUpdatedHook

@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using EventSourcing.Shared.Models;
 using MemoryModule.Domain.Models;
+using ProjectModule.Shared;
 
 namespace MemoryModule.Domain;
 
@@ -9,6 +10,7 @@ public sealed class MemoryStateData(AggregateId id) : ISharedStateData
     public AggregateId Id { get; init; } = id;
     public bool IsDeleted { get; set; }
     public ThreadId ThreadId { get; set; }
+    public SandboxId? SandboxId { get; set; }
     public string SessionTitle { get; set; } = string.Empty;
     public Dictionary<PromptId, ChatPrompt> ChatPrompts { get; set; } = [];
     public ChatSummary ChatSummary { get; set; } = new();
