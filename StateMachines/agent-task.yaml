@@ -1,4 +1,42 @@
 id: agent-task-state-machine
 stateData: AgentTaskStateData
-initializationEvents: []
-events: {}
+initializationEvents:
+  - AgentTaskCreatedV1
+events:
+  AgentTaskCreatedV1: {}
+  AgentTasksSpawnedV1:
+    hooks:
+      - AgentTaskQueueHook
+    preEventValidators:
+      - AssignmentMustBeActiveValidator
+      - AgentTaskMustExistValidator
+      - AgentTaskMustBeActiveValidator
+      - SpawnedAgentTasksMustBeNewValidator
+  AgentTaskThreadBoundV1:
+    preEventValidators:
+      - AgentTaskMustExistValidator
+      - AgentTaskThreadMustBeUnboundValidator
+  AgentTaskResultHandledV1:
+    preEventValidators:
+      - AgentTaskMustExistValidator
+      - AgentTaskMustBeChildValidator
+      - AgentTaskMustBeCompletedValidator
+  AgentTaskCompletedV1:
+    hooks:
+      - AgentTaskQueueHook
+    preEventValidators:
+      - AgentTaskMustExistValidator
+      - AgentTaskMustBeActiveValidator
+      - AgentTaskChildrenMustBeFinishedValidator
+  AgentTaskReopenedV1:
+    hooks:
+      - AgentTaskQueueHook
+    preEventValidators:
+      - AssignmentMustBeActiveValidator
+      - AgentTaskMustExistValidator
+      - AgentTaskMustBeChildValidator
+      - AgentTaskMustBeCompletedValidator
+  AgentTaskNoteAddedV1:
+    preEventValidators:
+      - AgentTaskMustExistValidator
+      - AgentTaskMustBeActiveValidator

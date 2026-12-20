@@ -15,4 +15,11 @@ public sealed class AgentTask
     public string? Response { get; set; }
     public Dictionary<AgentTaskId, AgentTask> Children { get; } = [];
     public List<AgentTaskNote> Notes { get; } = [];
+
+    public bool HasUnfinishedChildren =>
+        Children.Values.Any(child => !child.IsCompleted || !child.IsResultHandledByParent);
+
+    /// <summary>This task and every descendant, parents before their children.</summary>
+    public IEnumerable<AgentTask> SelfAndDescendants() =>
+        Children.Values.SelectMany(child => child.SelfAndDescendants()).Prepend(this);
 }

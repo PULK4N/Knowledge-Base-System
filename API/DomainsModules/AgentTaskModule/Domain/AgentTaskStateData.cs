@@ -1,5 +1,6 @@
 using EventSourcing.Shared.Models;
 using ProjectModule.Shared;
+using AgentTaskModule.Shared;
 
 namespace AgentTaskModule.Domain;
 
@@ -10,4 +11,7 @@ public sealed class AgentTaskStateData(AggregateId id) : ISharedStateData
     public bool IsDeleted { get; set; }
     public SandboxId SandboxId { get; set; }
     public AgentTask Root { get; } = new();
+
+    public AgentTask? Find(AgentTaskId taskId) =>
+        Root.SelfAndDescendants().FirstOrDefault(task => task.Id == taskId);
 }
