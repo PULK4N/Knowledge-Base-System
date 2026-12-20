@@ -4,6 +4,7 @@ using EventSourcing.Core;
 using EventSourcing.Shared.Models;
 using IdentityModule.Domain;
 using IdentityModule.Domain.Events;
+using IdentityModule.Shared;
 using ProjectModule.Domain.Events;
 using StateMachineIds = SharedModule.Constants.StateMachineIds;
 
@@ -33,6 +34,9 @@ public sealed class DeleteAgentCommand(StateMachineHandler handler) : Command<bo
                 return account.ProjectPermissions.Keys
                     .Select(projectId => EventPayload.Create(executor.Id, projectId,
                         StateMachineIds.Project, new ProjectUserPermissionsSetV1(agentId, [])))
+                    // Invalidate stale editors even if this agent had no edges when deletion started.
+                    .Append(EventPayload.Create(executor.Id, AgentCoordination.Id,
+                        StateMachineIds.AgentCoordination, new AgentRemovedFromCoordinationV1(new UserId(AgentId))))
                     .ToList();
             });
 
