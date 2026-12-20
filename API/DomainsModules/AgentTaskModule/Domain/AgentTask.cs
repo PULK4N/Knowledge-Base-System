@@ -1,7 +1,7 @@
 using IdentityModule.Shared;
-using SandboxModule.Shared;
+using AgentTaskModule.Shared;
 
-namespace SandboxModule.Domain;
+namespace AgentTaskModule.Domain;
 
 /// <summary>One node of the assignment tree. The root has no parent and belongs to the coordinator's session.</summary>
 public sealed class AgentTask

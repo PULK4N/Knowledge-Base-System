@@ -1,7 +1,7 @@
 using EventSourcing.Shared.Models;
 using ProjectModule.Shared;
 
-namespace SandboxModule.Domain;
+namespace AgentTaskModule.Domain;
 
 /// <summary>One stream per assignment. The root task is created with the stream; children are added to it.</summary>
 public sealed class AgentTaskStateData(AggregateId id) : ISharedStateData

@@ -1,4 +1,4 @@
-id: sandbox-task-state-machine
+id: agent-task-state-machine
 stateData: AgentTaskStateData
 initializationEvents: []
 events: {}
