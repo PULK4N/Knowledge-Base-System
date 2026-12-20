@@ -56,13 +56,12 @@ internal static class ProjectSandboxMcpFunctions
             ProjectMcpFunctions.Create(
                 AddSandbox,
                 "project_sandbox_add",
-                "Adds a sandbox to a project: an agent account that runs in a container on one of the project's "
-                + "repositories."
+                "Adds a Codex sandbox using the project's configured coordinator."
             ),
             ProjectMcpFunctions.Create(
                 UpdateSandbox,
                 "project_sandbox_update",
-                "Replaces a sandbox's agent account, agent CLI and repository path."
+                "Updates the sandbox CLI and repository path. The project selects its coordinator."
             ),
             ProjectMcpFunctions.Create(
                 RemoveSandbox,
@@ -196,8 +195,6 @@ internal static class ProjectSandboxMcpFunctions
     private static Task<SandboxAddedCommandResult> AddSandbox(
         IServiceProvider services,
         Guid projectId,
-        [Description("ID of the agent account the sandbox runs as.")]
-        Guid agentId,
         [Description("The repository path as the knowledge base knows it, one of the project's repository paths.")]
         string repositoryPath,
         [Description("The agent CLI in the container: Codex.")]
@@ -207,15 +204,13 @@ internal static class ProjectSandboxMcpFunctions
     ) =>
         ProjectMcpActionExecutor.ExecuteCommand<AddSandboxCommand, SandboxAddedCommandResult>(
             services,
-            command => MapSandbox(command, projectId, agentId, repositoryPath, agentCli, sessionId, memoryAggregateId)
+            command => MapSandbox(command, projectId, repositoryPath, agentCli, sessionId, memoryAggregateId)
         );
 
     private static Task<PolicyCommandResult> UpdateSandbox(
         IServiceProvider services,
         Guid projectId,
         Guid sandboxId,
-        [Description("ID of the agent account the sandbox runs as.")]
-        Guid agentId,
         [Description("The repository path as the knowledge base knows it, one of the project's repository paths.")]
         string repositoryPath,
         [Description("The agent CLI in the container: Codex.")]
@@ -228,7 +223,7 @@ internal static class ProjectSandboxMcpFunctions
             command =>
             {
                 command.SandboxId = sandboxId;
-                MapSandbox(command, projectId, agentId, repositoryPath, agentCli, sessionId, memoryAggregateId);
+                MapSandbox(command, projectId, repositoryPath, agentCli, sessionId, memoryAggregateId);
             }
         );
 
@@ -287,7 +282,6 @@ internal static class ProjectSandboxMcpFunctions
     private static void MapSandbox(
         SandboxDefinitionCommand command,
         Guid projectId,
-        Guid agentId,
         string repositoryPath,
         string agentCli,
         Guid? sessionId,
@@ -295,7 +289,6 @@ internal static class ProjectSandboxMcpFunctions
     )
     {
         command.ProjectId = projectId;
-        command.AgentId = agentId;
         command.RepositoryPath = repositoryPath;
         command.AgentCli = ParseEnum<AgentCli>(agentCli, nameof(agentCli));
         SetSession(command, sessionId, memoryAggregateId);
