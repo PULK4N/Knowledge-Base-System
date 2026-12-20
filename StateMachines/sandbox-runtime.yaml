@@ -1,0 +1,8 @@
+id: sandbox-runtime-state-machine
+stateData: SandboxRuntimeStateData
+initializationEvents:
+  - SandboxProvisionedV1
+events:
+  SandboxProvisionedV1: {}
+  SandboxAgentsReadyV1: {}
+  SandboxThreadAssignedV1: {}

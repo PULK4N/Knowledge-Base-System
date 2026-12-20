@@ -17,6 +17,7 @@ public sealed class HostActionRequestStateData(AggregateId id) : ISharedStateDat
     public bool IsDeleted { get; set; }
     public HostActionRequestStatus Status { get; set; }
 
+    public SandboxId? SandboxId { get; set; }
     public ProjectId ProjectId { get; set; }
     public HostActionId ActionId { get; set; }
     public string ActionName { get; set; } = string.Empty;

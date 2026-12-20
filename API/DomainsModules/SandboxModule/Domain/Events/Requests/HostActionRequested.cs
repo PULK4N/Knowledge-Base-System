@@ -46,3 +46,15 @@ public readonly record struct HostActionRequestedV1(
         return request;
     }
 }
+
+public readonly record struct HostActionRequestedV2(
+    HostActionRequestedV1 Request, SandboxId SandboxId
+) : IHostActionRequested
+{
+    public object Apply(object stateData, EventExecutionInfo eventExecutionInfo)
+    {
+        var request = (HostActionRequestStateData)Request.Apply(stateData, eventExecutionInfo);
+        request.SandboxId = SandboxId;
+        return request;
+    }
+}
