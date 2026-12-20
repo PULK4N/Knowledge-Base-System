@@ -36,4 +36,36 @@ public sealed class SandboxSupervisorController(IExecutorProvider executorProvid
         command.ThreadId = body.ThreadId;
         return Ok(await Execute(command));
     }
+
+    [HttpPost("tasks/claim")]
+    public async Task<IActionResult> ClaimTask([FromBody] TaskDispatch body,
+        [FromServices] ClaimTaskCommand command)
+    {
+        command.Dispatch = body;
+        return Ok(await Execute(command));
+    }
+
+    [HttpPost("tasks/bind")]
+    public async Task<IActionResult> BindTask([FromBody] TaskDispatch body,
+        [FromServices] BindTaskCommand command)
+    {
+        command.Dispatch = body;
+        return Ok(await Execute(command));
+    }
+
+    [HttpPost("tasks/complete")]
+    public async Task<IActionResult> CompleteTask([FromBody] TaskTurnReport body,
+        [FromServices] CompleteTaskCommand command)
+    {
+        command.Report = body;
+        return Ok(await Execute(command));
+    }
+
+    [HttpPost("tasks/recover")]
+    public async Task<IActionResult> RecoverTasks([FromBody] RecoverTasksRequest body,
+        [FromServices] RecoverTasksCommand command)
+    {
+        command.AgentId = body.AgentId;
+        return Ok(await Execute(command));
+    }
 }
