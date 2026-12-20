@@ -78,7 +78,7 @@ class SandboxScriptsFlowTests(unittest.TestCase):
             pass
 
     def sandbox(self) -> dict:
-        return kb_mcp.rest_get(f"/api/projects/{self.project_id}/sandbox")
+        return kb_mcp.rest_get(f"/api/projects/{self.project_id}/sandboxes")
 
     def action(self, name: str) -> dict:
         return next(action for action in self.sandbox()["actions"] if action["name"] == name)

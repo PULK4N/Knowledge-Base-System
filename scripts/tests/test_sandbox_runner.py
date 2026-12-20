@@ -210,6 +210,19 @@ class RunnerTests(unittest.TestCase):
 
 
 class KbClientTests(unittest.TestCase):
+    def test_managed_key_is_requested_for_the_project_and_sandbox(self) -> None:
+        respond = MagicMock()
+        respond.return_value.__enter__.return_value.read.return_value = b'{"sessionKey":"issued"}'
+
+        key = sandbox.KbClient("http://kb", "runner-key", urlopen=respond).sandbox_session_key("p1", "s1")
+
+        self.assertEqual("issued", key)
+        request = respond.call_args.args[0]
+        self.assertEqual("POST", request.get_method())
+        self.assertEqual("http://kb/api/projects/p1/sandboxes/s1/session-key", request.full_url)
+        self.assertEqual(b"{}", request.data)
+
+
     def test_a_claim_someone_else_took_returns_nothing(self) -> None:
         def conflict(request, timeout):
             raise urllib.error.HTTPError(request.full_url, 409, "Conflict", {}, io.BytesIO(b"taken"))
@@ -365,6 +378,10 @@ class FakeSandboxKb:
         self.keys.append(agent_id)
         return f"key-{agent_id}"
 
+    def sandbox_session_key(self, project_id: str, sandbox_id: str) -> str:
+        self.keys.append(f"{project_id}/{sandbox_id}")
+        return f"key-{project_id}-{sandbox_id}"
+
 
 class ContainerSyncTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -399,9 +416,9 @@ class ContainerSyncTests(unittest.TestCase):
         create = self.docker.commands[2]
         self.assertIn(f"{self.repo}:/workspace", create)
         self.assertIn("/workspace/.git", create)
-        self.assertIn("KB_API_KEY=key-a1", create)
+        self.assertIn("KB_API_KEY=key-p1-s1", create)
         self.assertIn(f"KB_REPOSITORY_PATH={self.repo}", create)
-        self.assertIn("KB_SANDBOX_ID=s1", create)
+        self.assertFalse(any(arg.startswith(("KB_PROJECT_ID=", "KB_SANDBOX_ID=")) for arg in create))
         self.assertIn("KB_URL=http://host.docker.internal:5231", create)
         self.assertIn("CODEX_MODEL=gpt-6.1-sol", create)
         codex = Path(self._temp.name) / "home" / "codex" / "kb-sandbox-s1"
@@ -416,7 +433,23 @@ class ContainerSyncTests(unittest.TestCase):
         self.sync.sync()
 
         self.assertEqual([], self.docker.verbs())
-        self.assertEqual(["a1"], self.kb.keys)
+        self.assertEqual(["p1/s1"], self.kb.keys)
+
+    def test_one_off_container_keeps_its_account_key_and_host_path(self) -> None:
+        entry = self.add_sandbox()
+        self.sync.create(entry, "image", managed=False)
+        create = self.docker.commands[-2]
+        self.assertIn("KB_API_KEY=key-a1", create)
+        self.assertIn("KB_PROJECT_ID=p1", create)
+        self.assertIn("KB_SANDBOX_ID=s1", create)
+        self.assertIn(f"KB_REPOSITORY_PATH={self.repo}", create)
+
+    def test_changing_projects_refreshes_the_managed_key(self) -> None:
+        entry = self.add_sandbox()
+        self.sync.sync()
+        entry["projectId"] = "p2"
+        self.sync.sync()
+        self.assertEqual(["p1/s1", "p2/s1"], self.kb.keys)
 
     def test_a_changed_sandbox_is_recreated_and_a_removed_one_is_removed(self) -> None:
         changed = self.add_sandbox()

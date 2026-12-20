@@ -26,7 +26,7 @@ import kb_mcp  # noqa: E402
 
 
 def sandbox(project_id: str) -> dict:
-    return kb_mcp.rest_get(f"/api/projects/{project_id}/sandbox")
+    return kb_mcp.rest_get(f"/api/projects/{project_id}/sandboxes")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

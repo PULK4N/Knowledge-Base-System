@@ -191,6 +191,10 @@ class KbClient:
     def session_key(self, agent_id: str) -> str:
         return str(self._request("POST", f"/api/agents/{agent_id}/session-keys", {})["sessionKey"])
 
+    def sandbox_session_key(self, project_id: str, sandbox_id: str) -> str:
+        path = f"/api/projects/{project_id}/sandboxes/{sandbox_id}/session-key"
+        return str(self._request("POST", path, {})["sessionKey"])
+
     def open_requests(self, repository_paths: List[str]) -> List[Dict[str, Any]]:
         if not repository_paths:
             return []
@@ -577,7 +581,10 @@ class ContainerSync:
         codex = (self.home / "codex" / name).resolve()
         codex.mkdir(parents=True, exist_ok=True)
         shutil.copy2(auth, codex / "auth.json")
-        key = self.client.session_key(str(sandbox["agentId"]))
+        key = (
+            self.client.sandbox_session_key(str(sandbox["projectId"]), sandbox_id)
+            if managed else self.client.session_key(str(sandbox["agentId"]))
+        )
         arguments = [
             "create", "--name", name, "--restart", "unless-stopped",
             "--label", f"{LABEL_ID}={sandbox_id}",
@@ -589,11 +596,14 @@ class ContainerSync:
             "-v", f"{codex}:{CONTAINER_HOME}/.codex",
             "-e", f"KB_URL={self.config.container_kb_url}",
             "-e", f"KB_API_KEY={key}",
-            "-e", f"KB_PROJECT_ID={sandbox.get('projectId', '')}",
             "-e", f"KB_REPOSITORY_PATH={sandbox['repositoryPath']}",
-            "-e", f"KB_SANDBOX_ID={sandbox_id}",
             "-e", f"CODEX_MODEL={self.config.model}",
         ]
+        if not managed:
+            arguments += [
+                "-e", f"KB_PROJECT_ID={sandbox.get('projectId', '')}",
+                "-e", f"KB_SANDBOX_ID={sandbox_id}",
+            ]
         if os.name != "nt":
             # Files the agent writes in the repository belong to the host user, and the container
             # reaches the host's KB the way Docker Desktop does on other systems.
@@ -619,6 +629,9 @@ class ContainerSync:
 def definition_hash(sandbox: Dict[str, Any], image_id: str, model: str) -> str:
     """Changes when anything the container is created from changes, including the image."""
     definition = json.dumps({
+        "sessionKeyVersion": 2,
+        "projectId": str(sandbox.get("projectId", "")),
+        "sandboxId": str(sandbox["sandboxId"]),
         "agentId": str(sandbox["agentId"]),
         "agentCli": sandbox.get("agentCli", "Codex"),
         "repositoryPath": str(sandbox["repositoryPath"]),
