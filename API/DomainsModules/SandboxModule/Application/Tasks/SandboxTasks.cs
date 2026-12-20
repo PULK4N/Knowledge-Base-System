@@ -75,13 +75,15 @@ public sealed class SandboxTasks(StateMachineHandler handler, SandboxProjects pr
 
     public async IAsyncEnumerable<TaskStateData> Branch(TaskStateData first)
     {
-        var pending = new Stack<TaskStateData>();
-        pending.Push(first);
-        while (pending.TryPop(out var node))
+        var session = new SandboxSession(first.ProjectId, first.SandboxId);
+        var pending = new Stack<TaskId>();
+        pending.Push(first.TaskId);
+        while (pending.TryPop(out var taskId))
         {
+            var node = taskId == first.TaskId ? first : await Scoped(taskId, session);
             yield return node;
             foreach (var child in node.Children.AsEnumerable().Reverse())
-                pending.Push(await Scoped(child, new SandboxSession(first.ProjectId, first.SandboxId)));
+                pending.Push(child);
         }
     }
 }

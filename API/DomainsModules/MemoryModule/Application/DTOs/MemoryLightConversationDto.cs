@@ -11,5 +11,8 @@ public sealed record MemoryLightConversationDto(
     string Summary,
     string? SandboxId,
     MemorySandboxTargetDto? SandboxTarget,
+    Guid? TaskId,
+    Guid? RootTaskId,
+    List<MemoryTaskRootDto> TaskRoots,
     List<MemoryLightPromptDto> Prompts
 );
