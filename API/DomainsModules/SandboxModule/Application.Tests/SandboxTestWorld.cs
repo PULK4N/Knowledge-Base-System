@@ -1,3 +1,5 @@
+using MemoryModule.Domain.Events;
+using MemoryModule.Domain;
 using ActionModule.Shared.Models;
 using EventSourcing.Core;
 using EventSourcing.Core.Interfaces;
@@ -133,6 +135,7 @@ internal sealed class SandboxTestWorld
             DatabaseFriendlyGuidGenerator.SetDefaultGuidGenerationDatabase(UUIDNext.Database.PostgreSql);
             new ServiceCollection().RegisterEventSourcingCore(
                 typeof(ProjectStateData).Assembly,
+                typeof(MemoryStateData).Assembly,
                 typeof(AccountStateData).Assembly,
                 typeof(HostActionRequestStateData).Assembly
             );
@@ -146,6 +149,8 @@ internal sealed class SandboxTestWorld
             stateMachineId switch
             {
                 StateMachineIds.Project => new ProjectStateData(aggregateId),
+                StateMachineIds.Memory => new MemoryStateData(aggregateId),
+                StateMachineIds.SessionAggregateMap => new SessionAggregateMapStateData(aggregateId),
                 StateMachineIds.RepositoryToProjectMap => new RepositoryToProjectMapStateData(aggregateId),
                 StateMachineIds.Identity => new AccountStateData(aggregateId),
                 StateMachineIds.SandboxRequest => new HostActionRequestStateData(aggregateId),
@@ -169,6 +174,7 @@ internal sealed class InMemoryEventStore : IEventStoreWithOutbox, IEventStore
     private readonly Dictionary<AggregateId, List<EventPayload>> _events = [];
 
     public List<EventPayload> Written { get; } = [];
+    public SandboxId? ConcurrentAssignment { get; set; }
 
     public Task Write(Dictionary<AggregateId, StateInfo> stateInfos) =>
         Write(stateInfos.Values.ToList());
@@ -177,6 +183,16 @@ internal sealed class InMemoryEventStore : IEventStoreWithOutbox, IEventStore
     {
         foreach (var payload in stateInfos.SelectMany(stateInfo => stateInfo.LastExecutedPayloads))
         {
+            if (ConcurrentAssignment is { } sandbox && payload.EventData is MemorySandboxAssignedV1)
+            {
+                ConcurrentAssignment = null;
+                var id = payload.EventExecutionInfo.AggregateId;
+                var winner = EventPayload.Create(SandboxTestWorld.Administrator.Id, id, StateMachineIds.Memory,
+                    new MemorySandboxAssignedV1(sandbox));
+                winner.EventExecutionInfo.OrderNumber = payload.EventExecutionInfo.OrderNumber;
+                _events[id].Add(winner);
+                throw new InvalidOperationException("Another assignment won the write.");
+            }
             if (!_events.TryGetValue(payload.EventExecutionInfo.AggregateId, out var events))
                 _events[payload.EventExecutionInfo.AggregateId] = events = [];
             events.Add(payload);
