@@ -182,7 +182,8 @@ def process_hook(
         return None
 
     local_path = _repository_path(str(event.get("cwd", "")))
-    repository_path = _kb_repository_override() or local_path
+    sandbox_repository = _kb_repository_override()
+    repository_path = sandbox_repository or local_path
     cached = _read_cache(cache_path)
     cached_result = cached.get("result") if cached else None
     if not (
@@ -201,7 +202,7 @@ def process_hook(
         result = _fetch_policies(client, repository_path, _agent_family())
         project = (
             client.get_project(repository_path)
-            if _get_case_insensitive(result, "status") == "OK"
+            if sandbox_repository is None and _get_case_insensitive(result, "status") == "OK"
             else None
         )
     finally:
@@ -215,7 +216,7 @@ def process_hook(
 
     output = _policy_file_output(
         event_name, repository_path, result, project,
-        local_path if repository_path != local_path else None,
+        local_path if sandbox_repository is not None else None,
     )
     if status == "OK":
         # A full policy document already covers every change since the baseline.

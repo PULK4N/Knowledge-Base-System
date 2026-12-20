@@ -64,6 +64,7 @@ class LoadPoliciesTests(unittest.TestCase):
                     self.event(str(workspace)), client_factory=lambda: client, data_directory=data)
 
             self.assertEqual(str(host_copy), client.requested_repository)
+            self.assertEqual(0, client.project_read_count)
             self.assertEqual(client.result["policies"], (workspace / "AGENTS.md").read_text(encoding="utf-8"))
             self.assertFalse((host_copy / "AGENTS.md").exists())
 
