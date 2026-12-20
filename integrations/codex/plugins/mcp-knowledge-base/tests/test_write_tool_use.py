@@ -66,10 +66,7 @@ class WriteToolUseTests(unittest.TestCase):
                 name = TOOL_PREFIX + tool
                 event = self.event(hook_event_name="PreToolUse", tool_name=name, tool_input={})
                 updated = write_tool_use.process_hook(event)["hookSpecificOutput"]["updatedInput"]
-                expected = {"sessionId": SESSION_ID}
-                if tool == "agent_spawn":
-                    expected["turnId"] = TURN_ID
-                self.assertEqual(expected, updated)
+                self.assertEqual({"sessionId": SESSION_ID}, updated)
                 stops = [entry for entry in hooks if re.search(entry.get("matcher", ""), name)
                          and "interrupt_host_action.py" in entry["hooks"][0]["command"]]
                 self.assertEqual(1 if tool.startswith("agent_") else 0, len(stops))

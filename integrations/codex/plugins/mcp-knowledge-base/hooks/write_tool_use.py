@@ -107,8 +107,6 @@ def _inject_mutation_session(event: dict[str, Any]) -> dict[str, Any] | None:
 
     updated_input = dict(tool_input)
     updated_input["sessionId"] = session_id
-    if _tool_name(str(event.get("tool_name", ""))) == "agent_spawn":
-        updated_input["turnId"] = _required_guid(event, "turn_id")
     if _tool_name(str(event.get("tool_name", ""))) == HOST_ACTION_TOOL:
         updated_input["repositoryPath"] = kb_repository_path(str(event.get("cwd", "")))
 
