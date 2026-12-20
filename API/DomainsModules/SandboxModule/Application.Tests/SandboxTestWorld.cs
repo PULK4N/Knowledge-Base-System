@@ -156,6 +156,8 @@ internal sealed class SandboxTestWorld
                 StateMachineIds.Memory => new MemoryStateData(aggregateId),
                 StateMachineIds.SessionAggregateMap => new SessionAggregateMapStateData(aggregateId),
                 StateMachineIds.RepositoryToProjectMap => new RepositoryToProjectMapStateData(aggregateId),
+                StateMachineIds.SandboxRuntime => new SandboxRuntimeStateData(aggregateId),
+                StateMachineIds.AgentCoordination => new AgentCoordinationStateData(aggregateId),
                 StateMachineIds.Identity => new AccountStateData(aggregateId),
                 StateMachineIds.SandboxRequest => new HostActionRequestStateData(aggregateId),
                 StateMachineIds.SandboxMessage => new SandboxMessageStateData(aggregateId),
