@@ -27,7 +27,7 @@ describe('ProjectSandboxService', () => {
   afterEach(() => http.verify());
 
   it('creates the configuration with a single coordinator', async () => {
-    const created = firstValueFrom(service.createConfiguration(projectId, 'a1'));
+    const created = firstValueFrom(service.setCoordinator(projectId, 'a1'));
     const post = http.expectOne({ method: 'POST', url: `${path}/configuration` });
     expect(post.request.body).toEqual({ coordinatorAgentId: 'a1' });
     post.flush(null);

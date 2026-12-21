@@ -26,10 +26,15 @@
           </button>
         </div>
 
-        @if (view.coordinatorName) {
-          <p>Coordinator · <strong>{{ view.coordinatorName }}</strong></p>
+        @if (view.coordinatorName && !changingCoordinator()) {
+          <div class="item-actions">
+            <p>Coordinator · <strong>{{ view.coordinatorName }}</strong></p>
+            <button class="row-button" type="button" [disabled]="busy" (click)="changingCoordinator.set(true)">
+              Change
+            </button>
+          </div>
         } @else {
-          <form class="stacked-form sandbox-editor" (submit)="$event.preventDefault(); configure(coordinator.value)">
+          <form class="stacked-form sandbox-editor" (submit)="$event.preventDefault(); setCoordinator(coordinator.value)">
             <label>
               <span>Project coordinator</span>
               <select #coordinator required name="coordinator" ngModel [disabled]="busy">
@@ -41,8 +46,11 @@
             </label>
             <div class="item-actions">
               <button class="primary-button" type="submit" [disabled]="busy || !coordinator.value">
-                Create sandbox configuration
+                {{ view.coordinatorName ? 'Change coordinator' : 'Create sandbox configuration' }}
               </button>
+              @if (view.coordinatorName) {
+                <button class="secondary-button" type="button" (click)="changingCoordinator.set(false)">Cancel</button>
+              }
             </div>
           </form>
         }

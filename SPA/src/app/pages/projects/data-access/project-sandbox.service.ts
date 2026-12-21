@@ -16,7 +16,8 @@ export class ProjectSandboxService {
     return this.http.get<ProjectSandboxConfiguration>(this.path(projectId));
   }
 
-  createConfiguration(projectId: string, coordinatorAgentId: string): Observable<void> {
+  /** Sets the project's coordinator or replaces it; its sandboxes keep running under the new one. */
+  setCoordinator(projectId: string, coordinatorAgentId: string): Observable<void> {
     return this.http.post<void>(`${this.path(projectId)}/configuration`, { coordinatorAgentId });
   }
 

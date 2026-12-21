@@ -36,7 +36,7 @@ import {
 } from './project-sandbox';
 import { SandboxMessageFormComponent } from './sandbox-message-form.component';
 
-type SandboxMutation = 'configure' | 'auto-create' | 'save-action' | 'remove-action' | 'save-sandbox' | 'remove-sandbox';
+type SandboxMutation = 'coordinator' | 'auto-create' | 'save-action' | 'remove-action' | 'save-sandbox' | 'remove-sandbox';
 
 /** Marks the editor of a new action or sandbox. */
 const NEW = 'new';
@@ -69,6 +69,7 @@ export class ProjectSandboxComponent {
   protected readonly sandboxError = signal<string | null>(null);
   protected readonly confirmingId = signal<string | null>(null);
   protected readonly messagingSandboxId = signal<string | null>(null);
+  protected readonly changingCoordinator = signal(false);
 
   protected readonly view$: Observable<LoadState<SandboxView>> = toObservable(this.project).pipe(
     map(project => project.id),
@@ -97,8 +98,10 @@ export class ProjectSandboxComponent {
 
   protected readonly mutation$ = mutationStates(this.mutations, toCommandErrorMessage);
 
-  protected configure(coordinatorAgentId: string): void {
-    this.run('configure', this.sandboxService.createConfiguration(this.project().id, coordinatorAgentId));
+  protected setCoordinator(coordinatorAgentId: string): void {
+    this.run('coordinator', this.sandboxService.setCoordinator(this.project().id, coordinatorAgentId), () =>
+      this.changingCoordinator.set(false),
+    );
   }
 
   protected setAutoCreate(enabled: boolean): void {
