@@ -20,7 +20,7 @@
           {
             "type": "command",
             "command": "python \"${PLUGIN_ROOT}/hooks/write_memory.py\"",
-            "timeout": 5,
+            "timeout": 30,
             "statusMessage": "Preparing compacted chat summary",
             "additionalContextLimit": 2000
           }
@@ -40,7 +40,7 @@
           {
             "type": "command",
             "command": "python \"${PLUGIN_ROOT}/hooks/write_memory.py\"",
-            "timeout": 5,
+            "timeout": 30,
             "statusMessage": "Queuing chat memory"
           }
         ]
@@ -53,7 +53,7 @@
           {
             "type": "command",
             "command": "python \"${PLUGIN_ROOT}/hooks/write_tool_use.py\"",
-            "timeout": 5,
+            "timeout": 30,
             "statusMessage": "Adding session context to knowledge base change"
           }
         ]
@@ -65,7 +65,7 @@
           {
             "type": "command",
             "command": "python \"${PLUGIN_ROOT}/hooks/write_tool_use.py\"",
-            "timeout": 5,
+            "timeout": 30,
             "statusMessage": "Queuing tool exchange"
           }
         ]
@@ -88,7 +88,7 @@
           {
             "type": "command",
             "command": "python \"${PLUGIN_ROOT}/hooks/interrupt_host_action.py\"",
-            "timeout": 5,
+            "timeout": 30,
             "statusMessage": "Checking whether the host action stops this turn"
           }
         ]
@@ -100,7 +100,7 @@
           {
             "type": "command",
             "command": "python \"${PLUGIN_ROOT}/hooks/write_memory.py\"",
-            "timeout": 5,
+            "timeout": 30,
             "statusMessage": "Queuing assistant memory"
           }
         ]
