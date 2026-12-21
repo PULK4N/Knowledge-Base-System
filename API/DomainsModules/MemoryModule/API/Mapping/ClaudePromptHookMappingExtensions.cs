@@ -13,14 +13,17 @@ public static class ClaudePromptHookMappingExtensions
     /// Accepts the hook input as the whole body, or wrapped as
     /// <c>{ "hook": ..., "attachments": [...] }</c> when the prompt carries
     /// pasted images. Only the hook input is kept as the event payload, so the
-    /// attachment content never reaches the event stream.
+    /// attachment content never reaches the event stream. Attachments are read
+    /// only from the wrapper: Claude Code's own hook input carries an
+    /// <c>attachments</c> list of file paths, which stays part of the payload.
     /// </summary>
     public static void MapTo(
         this JsonElement body,
         RecordClaudePromptHookCommand command
     )
     {
-        var payload = body.TryGetProperty("hook", out var hook) ? hook : body;
+        var wrapped = body.TryGetProperty("hook", out var hook);
+        var payload = wrapped ? hook : body;
 
         command.ThreadId = new ThreadId(
             payload.GetProperty("session_id").GetGuid()
@@ -32,7 +35,8 @@ public static class ClaudePromptHookMappingExtensions
             .GetProperty("hook_event_name")
             .GetString()!;
         command.Payload = payload;
-        command.Attachments = body.TryGetProperty("attachments", out var attachments)
+        command.Attachments =
+            wrapped && body.TryGetProperty("attachments", out var attachments)
             ? attachments
                 .Deserialize<List<ClaudePromptAttachmentRequest>>()!
                 .Select(ToUpload)

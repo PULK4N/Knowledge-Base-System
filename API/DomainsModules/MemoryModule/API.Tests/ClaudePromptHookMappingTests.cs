@@ -24,14 +24,23 @@ public sealed class ClaudePromptHookMappingTests
             turn_id = TurnId,
             hook_event_name = "UserPromptSubmit",
             cwd = "/home/nikola/Documents/github/Knowledge-base-system",
-            prompt = "Look at [Image #1]"
+            prompt = "Look at [Image #1]",
+            attachments = new[]
+            {
+                new
+                {
+                    type = "image",
+                    media_type = "image/png",
+                    file_path = "/home/nikola/.claude/projects/session/tool-results/image-1.png"
+                }
+            }
         }
     );
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void MapTo_MapsIdentityAndKeepsOnlyTheHookAsPayload(bool wrapped)
+    public void MapTo_MapsIdentityAndKeepsOnlyTheHookWithItsOwnAttachmentsAsPayload(bool wrapped)
     {
         var body = wrapped
             ? JsonSerializer.SerializeToElement(new { hook = Hook, attachments = Array.Empty<object>() })
