@@ -1,6 +1,7 @@
 using ActionModule.Shared.Models;
 using EventSourcing.Core;
 using EventSourcing.Shared.Models;
+using IdentityModule.Application.Commands;
 using ProjectModule.Application.Commands;
 using ProjectModule.Application.Models;
 using ProjectModule.Application.Queries;
@@ -137,6 +138,29 @@ public sealed partial class ProjectCommandTests
         {
             ProjectId = projectId.Value, CoordinatorAgentId = Guid.NewGuid()
         }));
+    }
+
+    [Fact]
+    public async Task ACoordinatorIsDeletedOnlyAfterTheProjectHasAnotherOne()
+    {
+        var handler = CreateHandler(new CapturingEventStoreWithOutbox());
+        var projectId = await CreateSandboxProject(handler, "Coordinated", "/repo/one");
+        var first = await CreateAgent(handler, "first");
+        var second = await CreateAgent(handler, "second");
+        var projects = new StubPolicyProjectSummaryRepository();
+        projects.Projects.Add(new(projectId.Value, "Coordinated", ["/repo/one"]));
+        Task SetCoordinator(AggregateId agentId) => ExecuteAsAdministrator(new SetSandboxCoordinatorCommand(handler)
+        {
+            ProjectId = projectId.Value, CoordinatorAgentId = agentId.Value
+        });
+        Task<bool> Delete(AggregateId agentId) =>
+            new DeleteAgentCommand(handler, projects) { AgentId = agentId.Value }.Execute(Administrator);
+
+        await SetCoordinator(first);
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Delete(first));
+        Assert.Contains("coordinates project Coordinated", refused.Message);
+        await SetCoordinator(second);
+        Assert.True(await Delete(first));
     }
 
     [Fact]

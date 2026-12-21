@@ -215,7 +215,7 @@ public sealed partial class ProjectCommandTests
             new RemoveProjectPermissionCommand(null!) { ProjectId = projectId, PermissionId = Guid.NewGuid() },
             new SetProjectUserPermissionsCommand(null!) { ProjectId = projectId, UserId = Guid.NewGuid() },
             new GetProjectPermissionsQuery(null!, null!) { ProjectId = projectId },
-            new DeleteAgentCommand(null!) { AgentId = Guid.NewGuid() }
+            new DeleteAgentCommand(null!, null!) { AgentId = Guid.NewGuid() }
         };
 
         foreach (var action in actions)
@@ -283,7 +283,8 @@ public sealed partial class ProjectCommandTests
         }.Execute(Administrator);
 
     private static Task<bool> DeleteAgent(StateMachineHandler handler, AggregateId agentId) =>
-        new DeleteAgentCommand(handler) { AgentId = agentId.Value }.Execute(Administrator);
+        new DeleteAgentCommand(handler, new StubPolicyProjectSummaryRepository()) { AgentId = agentId.Value }
+            .Execute(Administrator);
 
     private static AccountStateData AccountState(CapturingEventStoreWithOutbox eventStore, AggregateId accountId) =>
         Replay<AccountStateData>(eventStore, accountId);

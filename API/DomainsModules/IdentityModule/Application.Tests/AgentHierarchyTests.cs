@@ -36,7 +36,7 @@ public sealed class AgentHierarchyTests
         Assert.Equal(1u, saved.Revision);
         await new UpdateAgentCommand(_world.Handler) { AgentId = _b.Value, UserName = "renamed" }.Execute(Admin);
         Assert.Equal(_b.Value, Assert.Single((await query.Execute(Admin)).AllowedDelegations[_a.Value]));
-        await new DeleteAgentCommand(_world.Handler) { AgentId = _b.Value }.Execute(Admin);
+        await new DeleteAgentCommand(_world.Handler, new NoProjects()) { AgentId = _b.Value }.Execute(Admin);
         var after = await query.Execute(Admin);
         Assert.Empty(after.AllowedDelegations);
         Assert.Equal(2u, after.Revision);
