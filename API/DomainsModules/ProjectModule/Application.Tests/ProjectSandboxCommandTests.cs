@@ -228,37 +228,6 @@ public sealed partial class ProjectCommandTests
             configuration!.Permissions.Select(permission => (permission.Id, permission.Key)));
     }
 
-    [Fact]
-    public async Task ResetSkipsNewConfigurationsAndRunsOnlyOnce()
-    {
-        var store = new CapturingEventStoreWithOutbox();
-        var handler = CreateHandler(store);
-        var id = await CreateSandboxProject(handler, "Legacy", "/repo");
-        var agent = await CreateAgent(handler, "coordinator");
-        await handler.ExecuteEvents(EventPayload.Create(Administrator.Id, id,
-            SharedModule.Constants.StateMachineIds.Project,
-            new Domain.Events.SandboxAutoCreateSetV1(true)));
-        var projects = new StubPolicyProjectSummaryRepository();
-        projects.Projects.Add(new(id.Value, "Legacy", ["/repo"]));
-        var reset = new ResetLegacySandboxesCommand(projects, handler);
-        Assert.False(await reset.IsAuthorized(new Executor { Id = Administrator.Id }));
-        Assert.Equal(1, await reset.Execute(Administrator));
-        Assert.Equal(0, await reset.Execute(Administrator));
-        await ExecuteAsAdministrator(new CreateSandboxConfigurationCommand(handler)
-        {
-            ProjectId = id.Value, CoordinatorAgentId = agent.Value
-        });
-        for (var sandboxIndex = 0; sandboxIndex < 2; sandboxIndex++)
-            await ExecuteAsAdministrator(new AddSandboxCommand(handler)
-            {
-                ProjectId = id.Value, RepositoryPath = "/repo"
-            });
-        Assert.Equal(0, await reset.Execute(Administrator));
-        var state = ProjectState(store, id);
-        Assert.Equal(2, state.Sandboxes.Count);
-        Assert.Equal(agent.Value, state.SandboxConfiguration!.CoordinatorAgentId.Value);
-    }
-
     private static Task<object> ExecuteAsAdministrator(ProjectCommand command)
     {
         command.UseUserOrigin();

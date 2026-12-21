@@ -85,6 +85,7 @@ public sealed class ProjectSandboxValidatorTests
         var state = new ProjectStateData(ProjectId) { ProjectName = "Project", RepositoryPaths = ["/repo/one"] };
         state.Permissions[Run] = "sandbox.build";
         state.HostActions[Build] = new HostAction { Id = Build, Name = "build", PermissionId = Run };
+        state.SetSandboxCoordinator(Agent);
         state.Sandboxes[Coder] = new Sandbox { Id = Coder, AgentId = Agent, RepositoryPath = "/repo/one" };
 
         var result = validator.Validate(

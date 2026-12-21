@@ -44,10 +44,6 @@ public sealed class ProjectSandboxController(
         return NoContent();
     }
 
-    [HttpPost("~/api/sandboxes/migrations/reset-legacy")]
-    public async Task<IActionResult> ResetLegacy([FromServices] ResetLegacySandboxesCommand command) =>
-        Ok(new { resetProjects = await Execute(command) });
-
     [HttpPut("auto-create")]
     [HttpPut(Legacy + "/auto-create")]
     public async Task<IActionResult> SetAutoCreate(

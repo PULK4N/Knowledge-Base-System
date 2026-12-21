@@ -14,7 +14,6 @@ public sealed partial class ProjectCommandTests
     [InlineData("create", false, true)]
     [InlineData("create", true, false)]
     [InlineData("empty", false, false)]
-    [InlineData("reset", true, false)]
     [InlineData("add", false, false)]
     [InlineData("add", true, true)]
     [InlineData("invalid", true, false)]
@@ -35,7 +34,6 @@ public sealed partial class ProjectCommandTests
         {
             "create" => create,
             "empty" => new SandboxConfigurationCreatedV1(default),
-            "reset" => new LegacySandboxesResetV1(),
             "add" => new SandboxAddedV2(new SandboxId(Guid.NewGuid()), AgentCli.Codex, "/one"),
             "invalid" => new SandboxAddedV2(new SandboxId(Guid.NewGuid()), (AgentCli)100, "/one"),
             "auto" => new SandboxAutoCreateSetV2(true),
@@ -50,29 +48,23 @@ public sealed partial class ProjectCommandTests
     }
 
     [Fact]
-    public async Task ConfigurationResetAndNewSandboxesReplayIndependently()
+    public async Task OldSandboxEventsMakeTheLastAgentTheCoordinator()
     {
         var store = new CapturingEventStoreWithOutbox();
         var handler = CreateHandler(store);
         var id = await CreateSandboxProject(handler, "Shared coordinator", "/one", "/two");
+        var oldAgent = new UserId(Guid.NewGuid());
         var coordinator = new UserId(Guid.NewGuid());
         var first = new SandboxId(Guid.NewGuid());
         var second = new SandboxId(Guid.NewGuid());
         Task Save(IEvent change) => handler.ExecuteEvents(
             EventPayload.Create(Administrator.Id, id, StateMachineIds.Project, change));
 
-        await Save(new SandboxAddedV1(first, coordinator, AgentCli.Codex, "/one"));
         await Save(new SandboxAutoCreateSetV1(true));
-        await Save(new LegacySandboxesResetV1());
-        var reset = ProjectState(store, id);
-        Assert.Empty(reset.Sandboxes);
-        Assert.Null(reset.SandboxConfiguration);
-        Assert.False(reset.AutoCreateSandboxes);
-        Assert.Equal(["/one", "/two"], reset.RepositoryPaths);
-        await Save(new SandboxConfigurationCreatedV1(coordinator));
-        await Save(new SandboxAutoCreateSetV2(true));
-        await Save(new SandboxAddedV2(first, AgentCli.Codex, "/one"));
-        await Save(new SandboxAddedV2(second, AgentCli.Codex, "/two"));
+        Assert.Null(ProjectState(store, id).SandboxConfiguration);
+        await Save(new SandboxAddedV1(first, oldAgent, AgentCli.Codex, "/one"));
+        await Save(new SandboxAddedV1(second, coordinator, AgentCli.Codex, "/two"));
+        await Assert.ThrowsAsync<EventValidationException>(() => Save(new SandboxConfigurationCreatedV1(oldAgent)));
         await Save(new SandboxUpdatedV2(first, AgentCli.Codex, "/two"));
         var configured = ProjectState(store, id).SandboxConfiguration!;
         Assert.Equal(coordinator, configured.CoordinatorAgentId);

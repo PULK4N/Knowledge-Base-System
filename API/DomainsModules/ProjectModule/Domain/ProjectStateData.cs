@@ -1,3 +1,4 @@
+using IdentityModule.Shared;
 using ProjectModule.Shared;
 using EventSourcing.Shared.Models;
 using ProjectModule.Domain.Models;
@@ -36,31 +37,34 @@ public class ProjectStateData(AggregateId id) : ISharedStateData
     /// <summary>Host runners create, update and remove this project's sandbox containers.</summary>
     public SandboxConfiguration? SandboxConfiguration { get; set; }
 
-    // The legacy fields allow replay up to the reset event without inventing a coordinator.
-    private readonly Dictionary<SandboxId, Sandbox> _legacySandboxes = [];
-    private bool _legacyAutoCreate;
+    // Old projects could switch auto-create before they had a sandbox, and so before they had a coordinator.
+    private bool _autoCreateWithoutCoordinator;
     public bool AutoCreateSandboxes
     {
-        get => SandboxConfiguration?.AutoCreateSandboxes ?? _legacyAutoCreate;
+        get => SandboxConfiguration?.AutoCreateSandboxes ?? _autoCreateWithoutCoordinator;
         set
         {
             if (SandboxConfiguration is { } configuration)
                 configuration.AutoCreateSandboxes = value;
             else
-                _legacyAutoCreate = value;
+                _autoCreateWithoutCoordinator = value;
         }
     }
 
-    public void ResetLegacySandboxes()
+    /// <summary>Old sandbox events each name their agent, so the last one becomes the coordinator.</summary>
+    public void SetSandboxCoordinator(UserId coordinatorAgentId)
     {
-        _legacySandboxes.Clear();
-        _legacyAutoCreate = false;
+        SandboxConfiguration ??= new SandboxConfiguration(coordinatorAgentId)
+        {
+            AutoCreateSandboxes = _autoCreateWithoutCoordinator
+        };
+        SandboxConfiguration.CoordinatorAgentId = coordinatorAgentId;
     }
 
     /// <summary>Commands sandboxed agents may ask the host to run.</summary>
     public Dictionary<HostActionId, HostAction> HostActions { get; } = [];
 
-    public Dictionary<SandboxId, Sandbox> Sandboxes => SandboxConfiguration?.Sandboxes ?? _legacySandboxes;
+    public Dictionary<SandboxId, Sandbox> Sandboxes => SandboxConfiguration?.Sandboxes ?? [];
 
     /// <remarks>The administrator is never stored; callers pass it through on the executor.</remarks>
     public bool HasPermission(AggregateId userId, ProjectPermissionId permissionId) =>

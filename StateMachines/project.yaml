@@ -183,10 +183,6 @@ events:
     preEventValidators:
       - ProjectMustBeActiveValidator
       - SandboxConfigurationValidator
-  LegacySandboxesResetV1:
-    preEventValidators:
-      - ProjectMustBeActiveValidator
-      - SandboxConfigurationValidator
   SandboxAddedV2:
     preEventValidators:
       - ProjectMustBeActiveValidator

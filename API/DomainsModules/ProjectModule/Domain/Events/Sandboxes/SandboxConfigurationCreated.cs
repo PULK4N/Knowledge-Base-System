@@ -12,7 +12,7 @@ public sealed record SandboxConfigurationCreatedV1(UserId CoordinatorAgentId) : 
     public object Apply(object stateData, EventExecutionInfo eventExecutionInfo)
     {
         var project = (ProjectStateData)stateData;
-        project.SandboxConfiguration = new SandboxConfiguration(CoordinatorAgentId);
+        project.SetSandboxCoordinator(CoordinatorAgentId);
         return project;
     }
 }

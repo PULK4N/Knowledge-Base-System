@@ -18,6 +18,7 @@ public readonly record struct SandboxUpdatedV1(
     public object Apply(object stateData, EventExecutionInfo eventExecutionInfo)
     {
         var project = (ProjectStateData)stateData;
+        project.SetSandboxCoordinator(AgentId);
         project.Sandboxes[SandboxId] = new Sandbox
         {
             Id = SandboxId,
