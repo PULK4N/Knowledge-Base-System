@@ -172,6 +172,54 @@ class WriteMemoryTests(unittest.TestCase):
                 payload["attachments"],
             )
 
+    def test_images_listed_in_hook_attachments_are_read_from_their_files(self):
+        with tempfile.TemporaryDirectory() as data:
+            queue, turns = self.storage(data)
+            first = Path(data) / "image-a.png"
+            second = Path(data) / "image-b.jpg"
+            first.write_bytes(b"png")
+            second.write_bytes(b"jpg")
+            event = self.event(
+                "UserPromptSubmit",
+                prompt="Compare [Image #2] with [Image #1]",
+                attachments=[
+                    {
+                        "type": "image",
+                        "media_type": "image/png",
+                        "file_path": str(first),
+                    },
+                    {
+                        "type": "image",
+                        "media_type": "image/jpeg",
+                        "file_path": str(second),
+                    },
+                ],
+            )
+
+            write_memory.process_hook(
+                event, queue=queue, turns=turns, worker_starter=lambda: None
+            )
+
+            payload = self.queued_payload(data)
+            self.assertEqual(event["attachments"], payload["hook"]["attachments"])
+            self.assertEqual(
+                [
+                    {
+                        "name": "image-2.jpg",
+                        "media_type": "image/jpeg",
+                        "content": "anBn",
+                        "placeholder": "[Image #2]",
+                    },
+                    {
+                        "name": "image-1.png",
+                        "media_type": "image/png",
+                        "content": "cG5n",
+                        "placeholder": "[Image #1]",
+                    },
+                ],
+                payload["attachments"],
+            )
+
     def test_a_placeholder_without_an_image_is_queued_as_a_plain_record(self):
         with tempfile.TemporaryDirectory() as data:
             queue, turns = self.storage(data)

@@ -397,7 +397,9 @@ def prompt_images(event: dict[str, Any]) -> list[dict[str, Any]]:
     """Return the images pasted into a prompt, in placeholder order.
 
     Hook input carries only the prompt text, where a pasted image appears as a
-    placeholder such as "[Image #2]". Claude Code saves each pasted image as
+    placeholder such as "[Image #2]". Newer Claude Code versions list the files
+    of those images in the hook input's ``attachments``, which is read first.
+    Older versions save each pasted image as
     ``images/<number>.<ext>`` next to the session scratchpad when it is pasted,
     so it is there before the prompt is submitted. The session transcript holds
     the same images but is written asynchronously and may not have the prompt
@@ -407,13 +409,58 @@ def prompt_images(event: dict[str, Any]) -> list[dict[str, Any]]:
     if not numbers:
         return []
 
-    images = _pasted_image_files(event, numbers)
+    images = _hook_attachment_images(event, numbers)
+    if any(number not in images for number in numbers):
+        for number, image in _pasted_image_files(event, numbers).items():
+            images.setdefault(number, image)
     if any(number not in images for number in numbers):
         transcript_images = _transcript_images(event)
         for number in numbers:
             images.setdefault(number, transcript_images.get(number))
 
     return [images[number] for number in numbers if images.get(number)]
+
+
+def _hook_attachment_images(
+    event: dict[str, Any], numbers: list[str]
+) -> dict[str, dict[str, Any]]:
+    """Read the images Claude Code lists in the hook input's ``attachments``.
+
+    Each entry is ``{"type": "image", "media_type": ..., "file_path": ...}``
+    with no placeholder number, so entries are paired with the placeholder
+    numbers in ascending order. When the counts differ the pairing is unknown,
+    and the other sources are used instead.
+    """
+    attachments = event.get("attachments")
+    if not isinstance(attachments, list):
+        return {}
+
+    entries = [
+        entry
+        for entry in attachments
+        if isinstance(entry, dict)
+        and entry.get("type") == "image"
+        and entry.get("file_path")
+    ]
+    if len(entries) != len(numbers):
+        return {}
+
+    images: dict[str, dict[str, Any]] = {}
+    for number, entry in zip(sorted(numbers, key=int), entries):
+        path = Path(str(entry["file_path"]))
+        media_type = str(
+            entry.get("media_type")
+            or IMAGE_MEDIA_TYPES.get(path.suffix.lower())
+            or "application/octet-stream"
+        )
+        try:
+            content = path.read_bytes()
+        except OSError:
+            continue
+        images[number] = _image(
+            number, media_type, base64.b64encode(content).decode("ascii")
+        )
+    return images
 
 
 def _pasted_image_files(
