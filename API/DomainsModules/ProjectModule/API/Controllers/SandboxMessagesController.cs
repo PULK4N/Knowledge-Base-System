@@ -1,12 +1,12 @@
 using ActionModule.API;
 using ActionModule.Shared;
 using Microsoft.AspNetCore.Mvc;
-using SandboxModule.API.Requests;
-using SandboxModule.Application.Commands;
-using SandboxModule.Application.DTOs;
-using SandboxModule.Application.Queries;
+using ProjectModule.API.Requests;
+using ProjectModule.Application.Commands;
+using ProjectModule.Application.DTOs;
+using ProjectModule.Application.Queries;
 
-namespace SandboxModule.API.Controllers;
+namespace ProjectModule.API.Controllers;
 
 /// <summary>A sandbox agent's supervisor reads its own queue here and acknowledges what it handled.</summary>
 [ApiController]

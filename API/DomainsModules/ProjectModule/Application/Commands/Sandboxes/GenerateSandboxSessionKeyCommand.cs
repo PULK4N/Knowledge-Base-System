@@ -7,7 +7,7 @@ using IdentityModule.Application.SessionKeys;
 using IdentityModule.Domain;
 using ProjectModule.Shared;
 
-namespace SandboxModule.Application.Commands;
+namespace ProjectModule.Application.Commands;
 
 public sealed class GenerateSandboxSessionKeyCommand(
     SandboxProjects projects,

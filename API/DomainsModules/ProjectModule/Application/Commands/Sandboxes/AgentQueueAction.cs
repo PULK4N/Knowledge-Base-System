@@ -1,7 +1,7 @@
 using ActionModule.Shared.Models;
-using SandboxModule.Shared;
+using ProjectModule.Shared;
 
-namespace SandboxModule.Application.Commands;
+namespace ProjectModule.Application.Commands;
 
 /// <summary>Every agent reads and acknowledges only its own queue.</summary>
 internal static class AgentQueueAction

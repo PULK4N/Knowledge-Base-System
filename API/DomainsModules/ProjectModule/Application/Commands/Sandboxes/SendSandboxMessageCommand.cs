@@ -3,10 +3,9 @@ using ActionModule.Shared.Models;
 using System.Text.Json;
 using EventSourcing.Shared.Models;
 using ProjectModule.Shared;
-using SandboxModule.Shared;
 using SharedModule.DistributedMessaging.Publishing;
 
-namespace SandboxModule.Application.Commands;
+namespace ProjectModule.Application.Commands;
 
 /// <summary>The administrator writes to a sandbox agent: a new thread, or a reply in an existing one.</summary>
 public sealed class SendSandboxMessageCommand(

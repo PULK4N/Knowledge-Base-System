@@ -1,11 +1,11 @@
 using ActionModule.API;
 using ActionModule.Shared;
 using Microsoft.AspNetCore.Mvc;
-using SandboxModule.API.Requests;
-using SandboxModule.Application.Commands;
-using SandboxModule.Application.DTOs;
+using ProjectModule.API.Requests;
+using ProjectModule.Application.Commands;
+using ProjectModule.Application.DTOs;
 
-namespace SandboxModule.API.Controllers;
+namespace ProjectModule.API.Controllers;
 
 /// <summary>The administrator writes to a project's sandbox agent.</summary>
 [ApiController]

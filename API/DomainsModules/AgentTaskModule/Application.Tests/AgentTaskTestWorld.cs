@@ -22,7 +22,6 @@ using ProjectModule.Application.Commands;
 using ProjectModule.Application.Models;
 using ProjectModule.Domain;
 using ProjectModule.Shared;
-using SandboxModule.Shared;
 using SharedModule.Constants;
 using SharedModule.DistributedMessaging.Publishing;
 

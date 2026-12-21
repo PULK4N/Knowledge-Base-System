@@ -2,9 +2,9 @@ using ActionModule.API;
 using ActionModule.Shared;
 using IdentityModule.Application.DTOs;
 using Microsoft.AspNetCore.Mvc;
-using SandboxModule.Application.Commands;
+using ProjectModule.Application.Commands;
 
-namespace SandboxModule.API.Controllers;
+namespace ProjectModule.API.Controllers;
 
 [ApiController]
 [Route("api/projects/{projectId:guid}/sandboxes/{sandboxId:guid}/session-key")]

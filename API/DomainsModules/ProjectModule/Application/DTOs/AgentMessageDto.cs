@@ -1,4 +1,4 @@
-namespace SandboxModule.Application.DTOs;
+namespace ProjectModule.Application.DTOs;
 
 /// <summary>A message from the agent's queue; acknowledge it with <see cref="DeliveryId"/> once handled.</summary>
 public sealed record AgentMessageDto(

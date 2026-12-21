@@ -9,7 +9,7 @@ using EventSourcing.Shared.Models;
 using ProjectModule.Domain;
 using SharedModule.Constants;
 
-namespace SandboxModule.Application;
+namespace ProjectModule.Application;
 
 /// <summary>Reads the project aggregate that holds the host actions and sandboxes.</summary>
 public sealed class SandboxProjects(StateMachineHandler stateMachineHandler) : ISandboxSessionValidator

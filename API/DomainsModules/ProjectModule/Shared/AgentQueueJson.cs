@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace SandboxModule.Shared;
+namespace ProjectModule.Shared;
 
 public static class AgentQueueJson
 {

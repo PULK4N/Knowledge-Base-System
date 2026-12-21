@@ -5,9 +5,9 @@ using EventSourcing.Shared.Models;
 using IdentityModule.Application.SessionKeys;
 using IdentityModule.Domain;
 using ProjectModule.Shared;
-using SandboxModule.Application.DTOs;
+using ProjectModule.Application.DTOs;
 
-namespace SandboxModule.Application.Commands;
+namespace ProjectModule.Application.Commands;
 
 public sealed class ProvisionSandboxCommand(
     StateMachineHandler handler, SandboxProjects projects, SessionKeyProtector protector

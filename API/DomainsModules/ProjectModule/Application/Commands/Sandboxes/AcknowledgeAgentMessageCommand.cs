@@ -2,7 +2,7 @@ using ActionModule.Shared;
 using ActionModule.Shared.Models;
 using SharedModule.DistributedMessaging.Consuming;
 
-namespace SandboxModule.Application.Commands;
+namespace ProjectModule.Application.Commands;
 
 /// <summary>Removes the handed-out message from the agent's queue. False when the delivery ID is not the one in flight.</summary>
 public sealed class AcknowledgeAgentMessageCommand(IPullQueue queue) : Command<bool>

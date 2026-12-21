@@ -1,4 +1,4 @@
-namespace SandboxModule.Shared;
+namespace ProjectModule.Shared;
 
 /// <summary>
 /// What the supervisor receives. <see cref="Kind"/> is <c>message</c> (no thread means a new thread),

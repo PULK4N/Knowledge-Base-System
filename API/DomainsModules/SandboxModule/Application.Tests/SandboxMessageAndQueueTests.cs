@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.DataProtection;
 using ProjectModule.Shared;
 using EventSourcing.Shared.Models;
 using ProjectModule.Persistence.Interfaces;
+using ProjectModule.Application.Commands;
+using ProjectModule.Application.Queries;
 using SandboxModule.Application.Commands;
 using SandboxModule.Application.Queries;
 using SandboxModule.Shared;

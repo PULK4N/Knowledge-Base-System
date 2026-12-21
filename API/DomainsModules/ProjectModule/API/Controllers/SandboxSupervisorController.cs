@@ -1,10 +1,10 @@
 using ActionModule.API;
 using ActionModule.Shared;
 using Microsoft.AspNetCore.Mvc;
-using SandboxModule.Application.Commands;
-using SandboxModule.Application.DTOs;
+using ProjectModule.Application.Commands;
+using ProjectModule.Application.DTOs;
 
-namespace SandboxModule.API.Controllers;
+namespace ProjectModule.API.Controllers;
 
 [ApiController]
 [Route("api/sandboxes/supervisor")]

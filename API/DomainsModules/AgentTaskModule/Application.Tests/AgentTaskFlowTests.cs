@@ -1,7 +1,7 @@
+using ProjectModule.Shared;
 using AgentTaskModule.Application.Commands;
 using AgentTaskModule.Application.DTOs;
 using AgentTaskModule.Application.Queries;
-using SandboxModule.Shared;
 
 namespace AgentTaskModule.Application.Tests;
 

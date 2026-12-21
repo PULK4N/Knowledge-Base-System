@@ -1,12 +1,12 @@
 using System.Text.Json;
 using ActionModule.Shared;
 using ActionModule.Shared.Models;
-using SandboxModule.Application.Commands;
-using SandboxModule.Application.DTOs;
-using SandboxModule.Shared;
+using ProjectModule.Application.Commands;
+using ProjectModule.Application.DTOs;
+using ProjectModule.Shared;
 using SharedModule.DistributedMessaging.Consuming;
 
-namespace SandboxModule.Application.Queries;
+namespace ProjectModule.Application.Queries;
 
 /// <summary>
 /// The next message on the calling agent's queue, waiting up to <see cref="WaitSeconds"/>. One

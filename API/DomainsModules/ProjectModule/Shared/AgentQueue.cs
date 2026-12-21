@@ -1,4 +1,4 @@
-namespace SandboxModule.Shared;
+namespace ProjectModule.Shared;
 
 /// <summary>Every sandbox agent has one Artemis queue its supervisor reads, through the KB API.</summary>
 public static class AgentQueue

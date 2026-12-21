@@ -44,6 +44,7 @@ using PolicyModule.Domain;
 using PolicyModule.MCP;
 using PostgreSqlModule;
 using ProjectModule.API.Controllers;
+using ProjectModule.Application;
 using ProjectModule.Application.Commands;
 using ProjectModule.Domain;
 using ProjectModule.MCP;
@@ -161,6 +162,7 @@ builder.Services.RegisterActions(
     typeof(SpawnAgentsCommand).Assembly
 );
 builder.Services.RegisterSettingsModuleApplication();
+builder.Services.RegisterProjectModuleApplication();
 builder.Services.RegisterSandboxModuleApplication();
 builder.Services.RegisterAgentTaskModuleApplication();
 builder.Services.RegisterMemoryModuleApi();

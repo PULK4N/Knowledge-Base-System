@@ -1,3 +1,4 @@
+using ProjectModule.Application;
 using System.Text.Json;
 using MemoryModule.Domain.Events;
 using MemoryModule.Domain;
