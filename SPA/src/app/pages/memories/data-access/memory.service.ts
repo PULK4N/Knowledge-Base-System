@@ -72,6 +72,10 @@ function toLightConversation(
 ): MemoryLightConversation {
   return {
     ...conversation,
+    // An API older than agent tasks sends no task fields.
+    taskId: conversation.taskId ?? null,
+    rootTaskId: conversation.rootTaskId ?? null,
+    taskRoots: conversation.taskRoots ?? [],
     prompts: conversation.prompts.map(prompt => ({
       ...prompt,
       messages: prompt.messages.map((message: MemoryLightMessageDto) => ({

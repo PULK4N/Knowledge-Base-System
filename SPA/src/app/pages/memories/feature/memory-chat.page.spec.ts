@@ -68,6 +68,9 @@ function session(
     summary: 'The chat refactored the outbox.',
     sandboxId,
     sandboxTarget,
+    taskId: null,
+    rootTaskId: null,
+    taskRoots: [],
     prompts,
   };
 }
@@ -297,6 +300,12 @@ describe('MemoryChatPage reply box', () => {
     const element = await render(sandboxId, null);
 
     expect(element.querySelector('.chat-reply')).toBeNull();
+  });
+
+  it('shows no task panels for a session without task assignments', async () => {
+    const element = await render(null, null);
+
+    expect(element.querySelector('app-session-tasks')).toBeNull();
   });
 
   it('keeps the reply box, and the text typed in it, when a live refetch returns the same sandbox', async () => {

@@ -20,11 +20,12 @@ import { SandboxTarget } from '../../projects/data-access/project-sandbox.models
 import { SandboxMessageFormComponent } from '../../projects/ui/sandbox-message-form.component';
 import { MarkdownContentComponent } from '../../skills/ui/markdown-content.component';
 import { MemoryLiveService } from '../data-access/memory-live.service';
-import { MemoryLightConversation } from '../data-access/memory.models';
+import { MemoryLightConversation, MemoryTaskRoot } from '../data-access/memory.models';
 import { MemoryService } from '../data-access/memory.service';
 import { MemoryPromptRowComponent } from './memory-prompt-row.component';
 import { memoryTitle } from './memory-title';
 import { PromptMap } from './prompt-map';
+import { SessionTasksComponent } from './session-tasks.component';
 
 interface SessionHeader {
   readonly title: string;
@@ -32,6 +33,8 @@ interface SessionHeader {
   readonly threadId: string;
   /** The sandbox the session ran in, with its project; the reply box sends only there. */
   readonly sandboxTarget: SandboxTarget | null;
+  /** Empty for a session that never took part in an agent task assignment. */
+  readonly taskRoots: readonly MemoryTaskRoot[];
   readonly messageCount: number;
   readonly firstPromptTimestamp: string | null;
   readonly lastPromptTimestamp: string | null;
@@ -53,6 +56,7 @@ function toHeader(conversation: MemoryLightConversation): SessionHeader {
     summary: conversation.summary,
     threadId: conversation.threadId,
     sandboxTarget: conversation.sandboxTarget,
+    taskRoots: conversation.taskRoots,
     messageCount: prompts.reduce((count, prompt) => count + prompt.messages.length, 0),
     firstPromptTimestamp: prompts[0]?.promptStartTimestamp ?? null,
     lastPromptTimestamp: prompts.at(-1)?.promptStartTimestamp ?? null,
@@ -86,6 +90,7 @@ function keepLoaded(
     MemoryPromptRowComponent,
     RouterLink,
     SandboxMessageFormComponent,
+    SessionTasksComponent,
   ],
   templateUrl: './memory-chat.page.html',
   styleUrl: './memory-chat.page.css',
