@@ -16,7 +16,14 @@ public sealed class AgentTasksController(IExecutorProvider executorProvider) : A
     public async Task<ActionResult<AgentTaskTreeDto>> Tree(Guid rootTaskId, [FromServices] GetAgentTaskTreeQuery query)
     {
         query.RootTaskId = rootTaskId;
-        return Ok(await Execute(query));
+        try
+        {
+            return Ok(await Execute(query));
+        }
+        catch (InvalidOperationException)
+        {
+            return NotFound();
+        }
     }
 
     /// <summary>Under the supervisor route because the supervisor key is accepted only there.</summary>

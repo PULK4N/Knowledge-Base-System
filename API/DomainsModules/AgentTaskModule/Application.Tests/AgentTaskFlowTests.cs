@@ -53,6 +53,30 @@ public sealed class AgentTaskFlowTests
     }
 
     [Fact]
+    public async Task Sessions_page_reads_the_tree_with_session_links_but_a_sandbox_key_cannot()
+    {
+        var world = await AgentTaskTestWorld.Create();
+        var started = await Spawn(world, "Build the API");
+        var waiting = await Spawn(world, "Write the docs");
+        var childThread = await Bind(world, started);
+        await world.Hook(childThread, "API is built.", assistant: true);
+        await world.RunHooks();
+        var rootTaskId = (await world.Session(world.LeadThread)).RootTaskId!.Value.Value;
+        var query = new GetAgentTaskTreeQuery(world.Reader) { RootTaskId = rootTaskId };
+
+        var tree = await query.Execute(AgentTaskTestWorld.Administrator);
+
+        Assert.Equal(((await world.Session(world.LeadThread)).Id.Value, "lead", false),
+            (tree.MemoryId!.Value, tree.Agent, tree.IsCompleted));
+        var children = tree.Children.ToDictionary(child => child.TaskId);
+        Assert.Equal(((await world.Session(childThread)).Id.Value, "worker", true, "API is built."),
+            (children[started].MemoryId!.Value, children[started].Agent, children[started].IsCompleted,
+                children[started].Response));
+        Assert.Equal(((Guid?)null, false), (children[waiting].MemoryId, children[waiting].IsCompleted));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => query.Execute(world.Lead));
+    }
+
+    [Fact]
     public async Task Follow_up_reopens_a_finished_child_in_its_own_thread()
     {
         var world = await AgentTaskTestWorld.Create();
