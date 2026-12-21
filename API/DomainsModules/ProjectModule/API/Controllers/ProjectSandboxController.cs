@@ -32,10 +32,10 @@ public sealed class ProjectSandboxController(
     }
 
     [HttpPost("configuration")]
-    public async Task<IActionResult> CreateConfiguration(
+    public async Task<IActionResult> SetCoordinator(
         Guid projectId,
-        [FromBody] CreateSandboxConfigurationRequest request,
-        [FromServices] CreateSandboxConfigurationCommand command)
+        [FromBody] SetSandboxCoordinatorRequest request,
+        [FromServices] SetSandboxCoordinatorCommand command)
     {
         command.ProjectId = projectId;
         command.CoordinatorAgentId = request.CoordinatorAgentId;

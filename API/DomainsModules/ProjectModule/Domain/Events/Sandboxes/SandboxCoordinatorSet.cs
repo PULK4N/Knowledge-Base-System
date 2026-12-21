@@ -5,9 +5,10 @@ using ProjectModule.Domain.Models;
 
 namespace ProjectModule.Domain.Events;
 
-public interface ISandboxConfigurationCreated : IEvent;
+public interface ISandboxCoordinatorSet : IEvent;
 
-public sealed record SandboxConfigurationCreatedV1(UserId CoordinatorAgentId) : ISandboxConfigurationCreated
+/// <summary>Sets the project's sandbox coordinator, or replaces it.</summary>
+public sealed record SandboxCoordinatorSetV1(UserId CoordinatorAgentId) : ISandboxCoordinatorSet
 {
     public object Apply(object stateData, EventExecutionInfo eventExecutionInfo)
     {

@@ -7,7 +7,7 @@ using ProjectModule.Domain.Events;
 
 namespace ProjectModule.Application.Commands;
 
-public sealed class CreateSandboxConfigurationCommand(StateMachineHandler handler)
+public sealed class SetSandboxCoordinatorCommand(StateMachineHandler handler)
     : SandboxConfigurationCommand(handler)
 {
     private readonly StateMachineHandler _handler = handler;
@@ -21,7 +21,7 @@ public sealed class CreateSandboxConfigurationCommand(StateMachineHandler handle
 
     protected override async Task<object> ExecuteInternal(Executor executor)
     {
-        await ExecuteProjectEvent(executor, new SandboxConfigurationCreatedV1(new UserId(CoordinatorAgentId)));
+        await ExecuteProjectEvent(executor, new SandboxCoordinatorSetV1(new UserId(CoordinatorAgentId)));
         return PolicyCommandResult.Ok;
     }
 }

@@ -86,7 +86,7 @@ internal sealed class AgentTaskTestWorld
         }.WithUserOrigin().Execute(Administrator)).ProjectId);
         var leadId = world.LeadId = await world.CreateAgent("lead");
         var workerId = world.WorkerId = await world.CreateAgent("worker");
-        await new CreateSandboxConfigurationCommand(world.Handler)
+        await new SetSandboxCoordinatorCommand(world.Handler)
         {
             ProjectId = world.ProjectId.Value, CoordinatorAgentId = leadId
         }.WithUserOrigin().Execute(Administrator);

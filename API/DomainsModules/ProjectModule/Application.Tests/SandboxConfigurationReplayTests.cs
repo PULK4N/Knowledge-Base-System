@@ -12,7 +12,7 @@ public sealed partial class ProjectCommandTests
 {
     [Theory]
     [InlineData("create", false, true)]
-    [InlineData("create", true, false)]
+    [InlineData("create", true, true)]
     [InlineData("empty", false, false)]
     [InlineData("add", false, false)]
     [InlineData("add", true, true)]
@@ -24,7 +24,7 @@ public sealed partial class ProjectCommandTests
         var store = new CapturingEventStoreWithOutbox();
         var handler = CreateHandler(store);
         var id = await CreateSandboxProject(handler, "Configuration guards", "/one");
-        var create = new SandboxConfigurationCreatedV1(new UserId(Guid.NewGuid()));
+        var create = new SandboxCoordinatorSetV1(new UserId(Guid.NewGuid()));
         Task Save(IEvent change) => handler.ExecuteEvents(
             EventPayload.Create(Administrator.Id, id, StateMachineIds.Project, change));
         if (configured)
@@ -33,7 +33,7 @@ public sealed partial class ProjectCommandTests
         IEvent change = operation switch
         {
             "create" => create,
-            "empty" => new SandboxConfigurationCreatedV1(default),
+            "empty" => new SandboxCoordinatorSetV1(default),
             "add" => new SandboxAddedV2(new SandboxId(Guid.NewGuid()), AgentCli.Codex, "/one"),
             "invalid" => new SandboxAddedV2(new SandboxId(Guid.NewGuid()), (AgentCli)100, "/one"),
             "auto" => new SandboxAutoCreateSetV2(true),
@@ -48,7 +48,7 @@ public sealed partial class ProjectCommandTests
     }
 
     [Fact]
-    public async Task OldSandboxEventsMakeTheLastAgentTheCoordinator()
+    public async Task OldSandboxEventsMakeTheLastAgentTheCoordinatorAndItCanBeReplaced()
     {
         var store = new CapturingEventStoreWithOutbox();
         var handler = CreateHandler(store);
@@ -64,13 +64,15 @@ public sealed partial class ProjectCommandTests
         Assert.Null(ProjectState(store, id).SandboxConfiguration);
         await Save(new SandboxAddedV1(first, oldAgent, AgentCli.Codex, "/one"));
         await Save(new SandboxAddedV1(second, coordinator, AgentCli.Codex, "/two"));
-        await Assert.ThrowsAsync<EventValidationException>(() => Save(new SandboxConfigurationCreatedV1(oldAgent)));
         await Save(new SandboxUpdatedV2(first, AgentCli.Codex, "/two"));
         var configured = ProjectState(store, id).SandboxConfiguration!;
         Assert.Equal(coordinator, configured.CoordinatorAgentId);
         Assert.True(configured.AutoCreateSandboxes);
         Assert.Equal(2, configured.Sandboxes.Count);
         Assert.Equal("/two", configured.Sandboxes[first].RepositoryPath);
+        await Save(new SandboxCoordinatorSetV1(oldAgent));
+        var replaced = ProjectState(store, id).SandboxConfiguration!;
+        Assert.Equal((oldAgent, true, 2), (replaced.CoordinatorAgentId, replaced.AutoCreateSandboxes, replaced.Sandboxes.Count));
         await Save(new SandboxRemovedV1(first));
         Assert.Equal(second, Assert.Single(ProjectState(store, id).Sandboxes).Key);
     }

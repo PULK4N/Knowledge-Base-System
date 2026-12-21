@@ -23,7 +23,7 @@ public sealed partial class ProjectCommandTests
         var handler = CreateHandler(eventStore);
         var projectId = await CreateSandboxProject(handler, "Sandbox project", "/repo/one");
         var agentId = await CreateAgent(handler, "codex");
-        await ExecuteAsAdministrator(new CreateSandboxConfigurationCommand(handler)
+        await ExecuteAsAdministrator(new SetSandboxCoordinatorCommand(handler)
         {
             ProjectId = projectId.Value, CoordinatorAgentId = agentId.Value
         });
@@ -133,7 +133,7 @@ public sealed partial class ProjectCommandTests
         var handler = CreateHandler(eventStore);
         var projectId = await CreateSandboxProject(handler, "No agent", "/repo/one");
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => ExecuteAsAdministrator(new CreateSandboxConfigurationCommand(handler)
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ExecuteAsAdministrator(new SetSandboxCoordinatorCommand(handler)
         {
             ProjectId = projectId.Value, CoordinatorAgentId = Guid.NewGuid()
         }));
@@ -146,7 +146,7 @@ public sealed partial class ProjectCommandTests
         var handler = CreateHandler(eventStore);
         var projectId = await CreateSandboxProject(handler, "Sandbox edits", "/repo/one", "/repo/two");
         var agentId = await CreateAgent(handler, "codex");
-        await ExecuteAsAdministrator(new CreateSandboxConfigurationCommand(handler)
+        await ExecuteAsAdministrator(new SetSandboxCoordinatorCommand(handler)
         {
             ProjectId = projectId.Value, CoordinatorAgentId = agentId.Value
         });

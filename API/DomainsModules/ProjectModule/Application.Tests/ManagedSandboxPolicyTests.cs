@@ -25,7 +25,7 @@ public sealed partial class ProjectCommandTests
             var repository = $"/repo/{name.Replace(' ', '-')}";
             var project = await CreateSandboxProject(handler, name, repository);
             var agent = await CreateAgent(handler, name.Replace(' ', '-'));
-            await ExecuteAsAdministrator(new CreateSandboxConfigurationCommand(handler)
+            await ExecuteAsAdministrator(new SetSandboxCoordinatorCommand(handler)
             {
                 ProjectId = project.Value, CoordinatorAgentId = agent.Value
             });

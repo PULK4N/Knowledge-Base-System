@@ -99,7 +99,7 @@ internal sealed class SandboxTestWorld
             Weight = ActionWeight.Heavy, TimeoutMinutes = 5, AutoCompact = autoCompact,
             Interrupt = interrupt, ToolResponse = toolResponse, ResultMessage = resultMessage
         }.WithUserOrigin().Execute(Administrator);
-        await new CreateSandboxConfigurationCommand(world.Handler)
+        await new SetSandboxCoordinatorCommand(world.Handler)
         {
             ProjectId = world.ProjectId, CoordinatorAgentId = world.Agent.Id.Value
         }.WithUserOrigin().Execute(Administrator);
