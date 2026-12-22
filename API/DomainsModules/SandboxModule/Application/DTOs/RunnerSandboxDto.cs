@@ -9,5 +9,6 @@ public sealed record RunnerSandboxDto(
     Guid SandboxId,
     Guid AgentId,
     AgentCli AgentCli,
+    List<Guid> AgentIds,
     string RepositoryPath
 );

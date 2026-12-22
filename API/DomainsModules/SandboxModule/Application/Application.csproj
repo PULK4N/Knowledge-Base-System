@@ -10,9 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../../ActionModule/Shared/Shared.csproj" />
-    <ProjectReference Include="../../../EventSourcing/Core/Core.csproj" />
     <ProjectReference Include="../../../EventSourcing/Shared/Shared.csproj" />
-    <ProjectReference Include="../../IdentityModule/Application/Application.csproj" />
     <ProjectReference Include="../../IdentityModule/Shared/Shared.csproj" />
     <ProjectReference Include="../../ProjectModule/Application/Application.csproj" />
     <ProjectReference Include="../../ProjectModule/Domain/Domain.csproj" />
@@ -20,7 +18,6 @@
     <ProjectReference Include="../../SettingsModule/Shared/Shared.csproj" />
     <ProjectReference Include="../../SharedModule/Constants/Constants.csproj" />
     <ProjectReference Include="../../SharedModule/DistributedMessagingModule/DistributedMessagingModule.csproj" />
-    <ProjectReference Include="../Domain/Domain.csproj" />
     <ProjectReference Include="../Shared/Shared.csproj" />
   </ItemGroup>
 

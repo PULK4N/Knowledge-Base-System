@@ -83,7 +83,7 @@
         ]
       },
       {
-        "matcher": "^mcp__.*mcp[-_]knowledge[-_]base__host_action_request$",
+        "matcher": "^mcp__.*mcp[-_]knowledge[-_]base__(?:host_action_request|agent_spawn|agent_send)$",
         "hooks": [
           {
             "type": "command",

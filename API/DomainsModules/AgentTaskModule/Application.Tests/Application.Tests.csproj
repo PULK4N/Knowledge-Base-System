@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>AgentTaskModule.Application.Tests</AssemblyName>
+    <RootNamespace>AgentTaskModule.Application.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.1.0" />
+    <PackageReference Include="xunit" Version="2.4.1" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.4.3">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Application/Application.csproj" />
+    <ProjectReference Include="../../MemoryModule/Application/Application.csproj" />
+    <ProjectReference Include="../../ProjectModule/Application/Application.csproj" />
+    <ProjectReference Include="../../IdentityModule/Domain/Domain.csproj" />
+    <ProjectReference Include="../../../EventSourcing/Persistence.Interfaces/Persistence.Interfaces.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <None Include="../../../../StateMachines/project.yaml" Link="StateMachines/project.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../StateMachines/repository-to-project-map.yaml" Link="StateMachines/repository-to-project-map.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../StateMachines/agent-coordination.yaml" Link="StateMachines/agent-coordination.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../StateMachines/identity.yaml" Link="StateMachines/identity.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../StateMachines/memory.yaml" Link="StateMachines/memory.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../StateMachines/memory-session-aggregate-map.yaml" Link="StateMachines/memory-session-aggregate-map.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../StateMachines/agent-task.yaml" Link="StateMachines/agent-task.yaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

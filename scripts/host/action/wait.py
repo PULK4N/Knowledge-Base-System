@@ -10,7 +10,7 @@ Examples:
     python scripts/host/action/wait.py 0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b
 
 Prints the rendered result message and exits 0 when the request completed.
-Prints "still running (<status>), run wait again" and exits 2 when the wait
+Prints "still running, run wait again" and exits 2 when the wait
 time ran out first. On failure (unknown request, API not reachable, no key)
 prints the reason to stderr and exits 1.
 """
@@ -42,7 +42,7 @@ def wait(args: argparse.Namespace) -> tuple[str, int]:
         raise kb_mcp.KbMcpError("The Knowledge Base answered the wait with something that is not a JSON object.")
     if result.get("completed") is True:
         return str(result.get("message") or ""), 0
-    return f"still running ({result.get('status')}), run wait again", STILL_RUNNING_EXIT_CODE
+    return "still running, run wait again", STILL_RUNNING_EXIT_CODE
 
 
 def main() -> int:

@@ -31,6 +31,19 @@ public sealed class ProjectSandboxController(
         return configuration is null ? NotFound() : Ok(configuration);
     }
 
+    [HttpPost("configuration")]
+    public async Task<IActionResult> SetCoordinator(
+        Guid projectId,
+        [FromBody] SetSandboxCoordinatorRequest request,
+        [FromServices] SetSandboxCoordinatorCommand command)
+    {
+        command.ProjectId = projectId;
+        command.CoordinatorAgentId = request.CoordinatorAgentId;
+        command.UseUserOrigin();
+        await Execute(command);
+        return NoContent();
+    }
+
     [HttpPut("auto-create")]
     [HttpPut(Legacy + "/auto-create")]
     public async Task<IActionResult> SetAutoCreate(

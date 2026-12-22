@@ -27,7 +27,6 @@ export interface ActionDraft {
 }
 
 export interface SandboxDraft {
-  agentId: string;
   agentCli: AgentCli;
   repositoryPath: string;
 }
@@ -48,6 +47,7 @@ export interface SandboxRow {
 
 export interface SandboxView {
   readonly configuration: ProjectSandboxConfiguration;
+  readonly coordinatorName: string | null;
   readonly actions: readonly ActionRow[];
   readonly sandboxes: readonly SandboxRow[];
   /** Sorted by key, A to Z. */
@@ -79,6 +79,9 @@ export function buildSandboxView(
 
   return {
     configuration,
+    coordinatorName: configuration.coordinatorAgentId
+      ? names.get(configuration.coordinatorAgentId.toLowerCase()) ?? '(unavailable agent)'
+      : null,
     actions: configuration.actions.map(action => ({
       action,
       permissionKey: keys.get(action.permissionId.toLowerCase()) ?? '(deleted permission)',
@@ -165,26 +168,15 @@ export function toActionRequest(draft: ActionDraft): HostActionRequest {
 }
 
 export function newSandboxDraft(repositoryPaths: readonly string[]): SandboxDraft {
-  return { agentId: '', agentCli: 'Codex', repositoryPath: repositoryPaths[0] ?? '' };
+  return { agentCli: 'Codex', repositoryPath: repositoryPaths[0] ?? '' };
 }
 
 export function sandboxDraftFrom(sandbox: Sandbox): SandboxDraft {
-  return { agentId: sandbox.agentId, agentCli: sandbox.agentCli, repositoryPath: sandbox.repositoryPath };
+  return { agentCli: sandbox.agentCli, repositoryPath: sandbox.repositoryPath };
 }
 
-/** An agent runs in one sandbox at most. */
-export function sandboxDraftError(
-  draft: SandboxDraft,
-  sandboxes: readonly Sandbox[],
-  editingId: string | null,
-): string | null {
-  if (!draft.agentId) return 'Choose the agent that runs in the sandbox.';
-  if (!draft.repositoryPath) return 'Choose the repository the sandbox works in.';
-  return sandboxes.some(
-    sandbox => sandbox.id !== editingId && sandbox.agentId.toLowerCase() === draft.agentId.toLowerCase(),
-  )
-    ? 'This agent already has a sandbox.'
-    : null;
+export function sandboxDraftError(draft: SandboxDraft): string | null {
+  return draft.repositoryPath ? null : 'Choose the repository the sandbox works in.';
 }
 
 function wholeNumber(value: number): boolean {

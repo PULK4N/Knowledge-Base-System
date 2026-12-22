@@ -36,8 +36,10 @@ internal sealed class MemoryTestStore : IEventStoreWithOutbox, IStateDataProvide
         };
 
     public Task Append(AggregateId id, IEvent data) =>
-        Handler.ExecuteEvents(EventPayload.Create(
-            EventExecutor.FromDatabaseGuid(Guid.NewGuid()), id, StateMachineIds.Memory, data));
+        Append(id, data, EventExecutor.FromDatabaseGuid(Guid.NewGuid()));
+
+    public Task Append(AggregateId id, IEvent data, EventExecutor executor) =>
+        Handler.ExecuteEvents(EventPayload.Create(executor, id, StateMachineIds.Memory, data));
 
     public async Task<MemoryStateData> Read(AggregateId id) =>
         (MemoryStateData)(await Handler.GetByAggregateId(id))!.StateData;

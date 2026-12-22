@@ -24,6 +24,10 @@
     <ProjectReference Include="../DomainsModules/SettingsModule/Domain/Domain.csproj" />
     <ProjectReference Include="../DomainsModules/AdministrationModule/API/API.csproj" />
     <ProjectReference Include="../DomainsModules/AdministrationModule/Application/Application.csproj" />
+    <ProjectReference Include="../DomainsModules/AgentTaskModule/API/API.csproj" />
+    <ProjectReference Include="../DomainsModules/AgentTaskModule/Application/Application.csproj" />
+    <ProjectReference Include="../DomainsModules/AgentTaskModule/Domain/Domain.csproj" />
+    <ProjectReference Include="../DomainsModules/AgentTaskModule/MCP/MCP.csproj" />
     <ProjectReference Include="../DomainsModules/AttachmentsModule/API/API.csproj" />
     <ProjectReference Include="../DomainsModules/AttachmentsModule/Application/Application.csproj" />
     <ProjectReference Include="../DomainsModules/FeatureModule/API/API.csproj" />
@@ -50,7 +54,6 @@
     <ProjectReference Include="../DomainsModules/ProjectModule/MCP/MCP.csproj" />
     <ProjectReference Include="../DomainsModules/SandboxModule/API/API.csproj" />
     <ProjectReference Include="../DomainsModules/SandboxModule/Application/Application.csproj" />
-    <ProjectReference Include="../DomainsModules/SandboxModule/Domain/Domain.csproj" />
     <ProjectReference Include="../DomainsModules/SandboxModule/MCP/MCP.csproj" />
     <ProjectReference Include="../DomainsModules/SkillsModule/API/API.csproj" />
     <ProjectReference Include="../DomainsModules/SkillsModule/Application/Application.csproj" />

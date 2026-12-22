@@ -23,48 +23,43 @@ HAS_BASH = shutil.which("bash") is not None
 
 
 class FakeKb:
-    """The runner's view of the KB: open requests, claims and completions, all in memory."""
+    """The runner's view of the KB: one queue of runs per repository folder and the completions, in memory."""
 
     def __init__(self, repository_paths: List[str]):
         self.paths = repository_paths
-        self.requests: Dict[str, Dict[str, Any]] = {}
+        self.queued: List[Dict[str, Any]] = []
         self.completed: Dict[str, Dict[str, Any]] = {}
         self.fail_complete = False
 
     def add(self, repository: Path, script: str, weight: str = "None", timeout: float = 30,
-            shell: str = "bash", status: str = "Requested", name: str = "build") -> str:
+            shell: str = "bash", name: str = "build") -> str:
         request_id = str(uuid.uuid4())
-        self.requests[request_id] = {
+        self.queued.append({
             "id": request_id, "actionName": name, "repositoryPath": str(repository), "shell": shell,
-            "script": script, "weight": weight, "timeoutSeconds": timeout, "status": status,
+            "script": script, "weight": weight, "timeoutSeconds": timeout,
             "outputFolder": f".sandbox/{name}_{request_id}",
-            "requestedAt": f"2026-12-06T10:00:{len(self.requests):02d}Z",
-        }
+        })
         return request_id
+
+    def queued_ids(self) -> List[str]:
+        return [request["id"] for request in self.queued]
 
     def repository_paths(self) -> List[str]:
         return self.paths
 
-    def open_requests(self, repository_paths: List[str]) -> List[Dict[str, Any]]:
-        return sorted(
-            (dict(request) for request in self.requests.values()
-             if request["repositoryPath"] in repository_paths and request["status"] != "Completed"),
-            key=lambda request: request["requestedAt"])
+    def take_runs(self, repository_paths: List[str]) -> List[Dict[str, Any]]:
+        taken = []
+        for path in repository_paths:
+            first = next((request for request in self.queued if request["repositoryPath"] == path), None)
+            if first is not None:
+                self.queued.remove(first)
+                taken.append(dict(first))
+        return taken
 
-    def claim(self, request_id: str) -> Optional[Dict[str, Any]]:
-        request = self.requests[request_id]
-        if request["status"] != "Requested":
-            return None
-        request["status"] = "Claimed"
-        return dict(request)
-
-    def complete(self, request_id: str, outcome: str, exit_code: Optional[int],
-                 duration_seconds: float, files: List[str]) -> None:
+    def complete(self, request: Dict[str, Any], outcome: str, exit_code: Optional[int], files: List[str]) -> None:
         if self.fail_complete:
             raise sandbox.KbError("KB is down")
-        self.requests[request_id]["status"] = "Completed"
-        self.completed[request_id] = {
-            "outcome": outcome, "exitCode": exit_code, "duration": duration_seconds, "files": files}
+        self.completed[request["id"]] = {"outcome": outcome, "exitCode": exit_code, "files": files}
 
 
 @unittest.skipUnless(HAS_BASH, "needs bash")
@@ -135,7 +130,7 @@ class RunnerTests(unittest.TestCase):
         self.runner.tick()
 
         self.assertEqual({first, elsewhere}, set(self.runner.running))
-        self.assertEqual("Requested", self.kb.requests[second]["status"])
+        self.assertEqual([second], self.kb.queued_ids())
         self.run_until_idle()
         self.run_until_idle()
         self.assertIn(second, self.kb.completed)
@@ -147,7 +142,7 @@ class RunnerTests(unittest.TestCase):
         self.runner.tick()
 
         self.assertEqual({heavy}, set(self.runner.running))
-        self.assertEqual("Requested", self.kb.requests[other_heavy]["status"])
+        self.assertEqual([other_heavy], [request["id"] for request in self.runner.waiting])
         self.run_until_idle()
         self.run_until_idle()
         self.assertIn(other_heavy, self.kb.completed)
@@ -167,17 +162,26 @@ class RunnerTests(unittest.TestCase):
         log = (self.repo / ".sandbox" / f"build_{no_shell}" / "output.log").read_text()
         self.assertIn("not installed", log)
 
-    def test_requests_claimed_before_a_restart_are_reported_failed(self) -> None:
-        orphan = self.kb.add(self.repo, "true", status="Claimed")
-        waiting = self.kb.add(self.repo, "true")
+    def test_after_a_restart_running_runs_are_reported_failed_and_waiting_runs_start(self) -> None:
+        journal = Path(self._temp.name) / "runs.json"
+        self.runner = sandbox.Runner(self.kb, journal)
+        heavy = self.kb.add(self.repo, "sleep 30", weight="Heavy")
+        waiting = self.kb.add(self.other, "true", weight="Heavy")
+        self.runner.tick()
+        self.assertEqual(({heavy}, [waiting]), (set(self.runner.running), [r["id"] for r in self.runner.waiting]))
+        for run in self.runner.running.values():
+            sandbox.kill_process_tree(run.process)
+            run.log.close()
 
-        self.runner.recover()
+        restarted = sandbox.Runner(self.kb, journal)
+        restarted.recover()
+        self.runner = restarted
+        self.run_until_idle()
 
-        self.assertEqual(("Failed", None), (self.kb.completed[orphan]["outcome"],
-                                            self.kb.completed[orphan]["exitCode"]))
-        self.assertNotIn(waiting, self.kb.completed)
-        log = (self.repo / ".sandbox" / f"build_{orphan}" / "output.log").read_text()
-        self.assertIn("restarted", log)
+        self.assertEqual(("Failed", None), (self.kb.completed[heavy]["outcome"], self.kb.completed[heavy]["exitCode"]))
+        self.assertIn("restarted", (self.repo / ".sandbox" / f"build_{heavy}" / "output.log").read_text())
+        self.assertEqual("Succeeded", self.kb.completed[waiting]["outcome"])
+        self.assertEqual([], self.kb.queued_ids())
 
     def test_a_result_the_kb_did_not_take_is_reported_again(self) -> None:
         request_id = self.kb.add(self.repo, "true")
@@ -223,12 +227,6 @@ class KbClientTests(unittest.TestCase):
         self.assertEqual(b"{}", request.data)
 
 
-    def test_a_claim_someone_else_took_returns_nothing(self) -> None:
-        def conflict(request, timeout):
-            raise urllib.error.HTTPError(request.full_url, 409, "Conflict", {}, io.BytesIO(b"taken"))
-
-        self.assertIsNone(sandbox.KbClient("http://kb", "key", urlopen=conflict).claim("abc"))
-
     def test_requests_carry_the_key_and_every_repository_path(self) -> None:
         seen = []
 
@@ -239,7 +237,7 @@ class KbClientTests(unittest.TestCase):
             response.read.return_value = b"[]"
             return response
 
-        sandbox.KbClient("http://kb/", "key", urlopen=respond).open_requests(["/a b", "C:\\repo"])
+        sandbox.KbClient("http://kb/", "key", urlopen=respond).take_runs(["/a b", "C:\\repo"])
 
         self.assertEqual("Bearer key", seen[0].get_header("Authorization"))
         self.assertEqual(
@@ -383,6 +381,12 @@ class FakeSandboxKb:
         return f"key-{project_id}-{sandbox_id}"
 
 
+    def provision(self, project_id: str, sandbox_id: str) -> Dict[str, Any]:
+        self.keys.append(f"{project_id}/{sandbox_id}")
+        agent = next(entry["agentId"] for entry in self.sandboxes if entry["sandboxId"] == sandbox_id)
+        return {"supervisorKey": "supervisor-secret", "agentKeys": {agent: "agent-secret"}}
+
+
 class ContainerSyncTests(unittest.TestCase):
     def setUp(self) -> None:
         self._temp = tempfile.TemporaryDirectory()
@@ -416,13 +420,17 @@ class ContainerSyncTests(unittest.TestCase):
         create = self.docker.commands[2]
         self.assertIn(f"{self.repo}:/workspace", create)
         self.assertIn("/workspace/.git", create)
-        self.assertIn("KB_API_KEY=key-p1-s1", create)
+        self.assertNotIn("KB_API_KEY", " ".join(create))
+        self.assertNotIn("secret", " ".join(create))
+        self.assertIn("KB_MANAGED=1", create)
         self.assertFalse(any(arg.startswith(("KB_REPOSITORY_PATH=", "KB_PROJECT_ID=", "KB_SANDBOX_ID=")) for arg in create))
         self.assertIn("KB_URL=http://host.docker.internal:5231", create)
         self.assertIn("CODEX_MODEL=gpt-6.1-sol", create)
-        codex = Path(self._temp.name) / "home" / "codex" / "kb-sandbox-s1"
-        self.assertIn(f"{codex.resolve()}:/home/sandbox/.codex", create)
-        self.assertEqual("{}", (codex / "auth.json").read_text())
+        private = Path(self._temp.name) / "home" / "private" / "kb-sandbox-s1"
+        self.assertIn(f"{private.resolve()}:/root/provision:ro", create)
+        self.assertIn("kb-sandbox-s1-homes:/home/agents", create)
+        self.assertEqual("{}", (private / "auth.json").read_text())
+        self.assertEqual("agent-secret", json.loads((private / "provision.json").read_text())["agentKeys"]["a1"])
 
     def test_an_unchanged_container_is_left_running(self) -> None:
         self.add_sandbox()

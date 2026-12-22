@@ -21,6 +21,7 @@ import { AgentFormComponent } from '../ui/agent-form.component';
 import { AgentListComponent } from '../ui/agent-list.component';
 import { SessionKeyDialogComponent } from '../ui/session-key-dialog.component';
 import { ChangePasswordDialogComponent } from './change-password-dialog.component';
+import { AgentHierarchyComponent } from './agent-hierarchy.component';
 import { AgentsEvent, initialAgentsState, reduceAgents } from './agents-state';
 import { SessionKeyEvent, closedSessionKey, reduceSessionKey } from './session-key-state';
 
@@ -33,16 +34,18 @@ interface SaveRequest {
   selector: 'app-users-page',
   imports: [
     AsyncPipe,
+    AgentHierarchyComponent,
     AgentFormComponent,
     AgentListComponent,
     ChangePasswordDialogComponent,
     SessionKeyDialogComponent,
   ],
   templateUrl: './users.page.html',
-  styleUrls: ['../admin-controls.css'],
+  styleUrls: ['../admin-controls.css', './agent-editor.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UsersPage {
+  protected showHierarchy = false;
   private readonly agents = inject(AgentsService);
   private readonly reloadRequests = new Subject<void>();
   private readonly editorEvents = new Subject<AgentsEvent>();
@@ -124,7 +127,10 @@ export class UsersPage {
 
   protected reload(): void { this.reloadRequests.next(); }
   protected openCreate(): void { this.editorEvents.next({ type: 'create-opened' }); }
-  protected openEdit(agent: Agent): void { this.editorEvents.next({ type: 'edit-opened', agent }); }
+  protected openEdit(agent: Agent): void {
+    this.showHierarchy = false;
+    this.editorEvents.next({ type: 'edit-opened', agent });
+  }
   protected closeEditor(): void { this.editorEvents.next({ type: 'editor-closed' }); }
   protected save(agent: Agent | null, draft: AgentDraft): void { this.saveRequests.next({ agent, draft }); }
   protected generateKey(agent: Agent): void { this.keyRequests.next(agent); }

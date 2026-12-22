@@ -10,7 +10,7 @@ import {
   tap,
 } from 'rxjs';
 import { EntityStore, PagedResult } from '../../../core/store/entity-store.service';
-import { Agent, AgentDraft, AgentPermissions } from './agents.models';
+import { Agent, AgentDraft, AgentHierarchy, AgentPermissions } from './agents.models';
 
 const AGENT_ENTITY_TYPE = 'agent';
 const AGENTS_QUERY_KEY = 'agents';
@@ -20,6 +20,16 @@ export class AgentsService {
   private readonly http = inject(HttpClient);
   private readonly store = inject(EntityStore);
   private readonly path = '/api/agents';
+
+  hierarchy(): Observable<AgentHierarchy> {
+    return this.http.get<AgentHierarchy>(`${this.path}/hierarchy`);
+  }
+
+  setDelegations(agentId: string, children: readonly string[], expectedRevision: number): Observable<AgentHierarchy> {
+    return this.http.put<AgentHierarchy>(`${this.path}/${encodeURIComponent(agentId)}/delegations`, {
+      children, expectedRevision,
+    });
+  }
 
   /** Cached agents first, then the list from the API, newest first. */
   watchAll(): Observable<readonly Agent[]> {

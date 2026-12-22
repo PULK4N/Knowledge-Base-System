@@ -26,6 +26,14 @@ describe('ProjectSandboxService', () => {
 
   afterEach(() => http.verify());
 
+  it('creates the configuration with a single coordinator', async () => {
+    const created = firstValueFrom(service.setCoordinator(projectId, 'a1'));
+    const post = http.expectOne({ method: 'POST', url: `${path}/configuration` });
+    expect(post.request.body).toEqual({ coordinatorAgentId: 'a1' });
+    post.flush(null);
+    await created;
+  });
+
   it('returns the ID of an added action', async () => {
     const result = firstValueFrom(
       service.addAction(projectId, {
@@ -45,7 +53,7 @@ describe('ProjectSandboxService', () => {
   });
 
   it('creates, updates and removes a sandbox on the collection and item routes', async () => {
-    const { id, ...draft } = sandbox;
+    const { id, agentId, ...draft } = sandbox;
     const created = firstValueFrom(service.addSandbox(projectId, draft));
     const post = http.expectOne({ method: 'POST', url: path });
     expect(post.request.body).toEqual(draft);

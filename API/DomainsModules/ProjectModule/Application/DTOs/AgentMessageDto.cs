@@ -1,0 +1,14 @@
+namespace ProjectModule.Application.DTOs;
+
+/// <summary>A message from the agent's queue; acknowledge it with <see cref="DeliveryId"/> once handled.</summary>
+public sealed record AgentMessageDto(
+    Guid DeliveryId,
+    Guid? AgentId,
+    Guid? MessageId,
+    string Kind,
+    Guid? ThreadId,
+    string? Text,
+    Guid? RootTaskId,
+    Guid? TaskId,
+    Guid? RequestId
+);

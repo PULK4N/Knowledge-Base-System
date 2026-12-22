@@ -1,0 +1,14 @@
+using EventSourcing.Shared.Models;
+using Shared.Interfaces;
+
+namespace AgentTaskModule.Domain.Validators;
+
+public sealed class AgentTaskMustBeActiveValidator : IPreEventValidator
+{
+    public EventValidationResult Validate(object stateData, EventPayload payload)
+    {
+        var task = AgentTaskTarget.Find(stateData, payload.EventData);
+        var valid = task is null || !task.IsCompleted;
+        return EventValidationResult.FromPayload(payload, nameof(AgentTaskMustBeActiveValidator), valid, valid ? null : "The task is already completed.");
+    }
+}

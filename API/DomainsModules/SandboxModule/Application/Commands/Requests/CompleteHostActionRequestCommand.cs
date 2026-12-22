@@ -1,45 +1,56 @@
-using System.Collections.Immutable;
+using ActionModule.Shared;
 using ActionModule.Shared.Models;
-using EventSourcing.Core;
-using EventSourcing.Shared.Models;
-using SandboxModule.Domain;
-using SandboxModule.Domain.Events;
+using IdentityModule.Shared;
+using ProjectModule.Application.HostActions;
+using ProjectModule.Shared;
+using SandboxModule.Application.DTOs;
 using SandboxModule.Shared;
-using SharedModule.Constants;
 
 namespace SandboxModule.Application.Commands;
 
-/// <summary>Records how a claimed run ended; the agent queue hook then tells the requesting thread.</summary>
-public sealed class CompleteHostActionRequestCommand(
-    StateMachineHandler stateMachineHandler
-) : RunnerCommand<object>
+/// <summary>
+/// The runner reports how a run ended, sending the run back as it received it. The result wakes whoever waits
+/// for the request and goes to the requesting thread.
+/// </summary>
+public sealed class CompleteHostActionRequestCommand(HostActionWaiters waiters, AgentQueueSender sender)
+    : Command<bool>
 {
+    public const string DefaultResultMessage =
+        "Host action {actionName} ({actionId}) finished: {status}, exit code {exitCode}. "
+        + "Output is in {outputDir}: {files}.";
+
+    public HostActionRequestDto? Request { get; set; }
     public HostActionOutcome Outcome { get; set; }
 
     /// <summary>Missing when the command never started.</summary>
     public int? ExitCode { get; set; }
 
-    public double DurationSeconds { get; set; }
-
     /// <summary>File names found in the output folder.</summary>
     public List<string> Files { get; set; } = [];
 
-    protected override async Task<object> ExecuteInternal(Executor executor)
+    /// <summary>The runner logs in as an administrator agent; nobody else completes runs.</summary>
+    public override Task<bool> IsAuthorized(Executor executor) => Task.FromResult(executor.IsAdministrator);
+
+    public override Task<bool> CanExecute(Executor executor) => Task.FromResult(Request is { Id: var id } && id != Guid.Empty);
+
+    protected override async Task<bool> ExecuteInternal(Executor executor)
     {
-        var requestId = AggregateId.FromDatabaseGuid(RequestId);
-        var request = (await stateMachineHandler.GetByAggregateId(requestId))?.StateData
-            as HostActionRequestStateData
-            ?? throw new InvalidOperationException($"Host action request '{RequestId}' does not exist.");
-
-        await stateMachineHandler.ExecuteEvents(EventPayload.Create(
-            executor.Id,
-            requestId,
-            StateMachineIds.SandboxRequest,
-            new HostActionCompletedV1(
-                Outcome, ExitCode, DurationSeconds, HostActionOutput.ContainerDir(request.ActionName, RequestId),
-                Files.Where(file => !string.IsNullOrWhiteSpace(file)).ToImmutableArray())
-        ));
-
-        return new { ok = true };
+        var request = Request!;
+        var result = HostActionTemplate.Render(
+            string.IsNullOrWhiteSpace(request.ResultMessage) ? DefaultResultMessage : request.ResultMessage,
+            new Dictionary<string, string?>
+            {
+                ["actionName"] = request.ActionName,
+                ["actionId"] = request.Id.ToString("D"),
+                ["outputDir"] = HostActionOutput.ContainerDir(request.ActionName, request.Id),
+                ["status"] = Outcome.ToTemplateValue(),
+                ["exitCode"] = ExitCode?.ToString(),
+                ["files"] = Files.Count == 0 ? null : string.Join(", ", Files.Where(file => !string.IsNullOrWhiteSpace(file)))
+            });
+        waiters.Complete(request.Id, result);
+        await sender.Send(new ProjectId(request.ProjectId),
+            request.SandboxId is { } sandbox ? new SandboxId(sandbox) : null, new UserId(request.AgentId),
+            new AgentQueueMessage(AgentQueueMessage.ResultKind, request.SessionId, result, request.Id));
+        return true;
     }
 }

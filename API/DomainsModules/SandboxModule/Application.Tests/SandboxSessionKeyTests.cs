@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using ProjectModule.Application.Commands;
 using ProjectModule.Shared;
+using ProjectModule.Application.Commands;
 using SandboxModule.Application.Commands;
 
 namespace SandboxModule.Application.Tests;
@@ -33,20 +34,25 @@ public sealed class SandboxSessionKeyTests
         var executor = await services.GetRequiredService<AccountExecutorProvider>().GetExecutor();
 
         Assert.True(context.User.Identity!.IsAuthenticated);
+        Assert.Same(executor, await services.GetRequiredService<AccountExecutorProvider>().GetExecutor());
         Assert.Equal(world.Agent.Id, executor.Id);
         Assert.Equal(managed ? new SandboxSession(new ProjectId(world.ProjectId), new SandboxId(world.SandboxId))
             : null, executor.SandboxSession);
     }
 
     [Fact]
-    public async Task Reassignment_invalidates_an_issued_key()
+    public async Task Per_sandbox_reassignment_is_rejected_and_removal_invalidates_the_key()
     {
         var world = await SandboxTestWorld.Create(false);
         var key = await Issue(world).Execute(SandboxTestWorld.Administrator);
-        await new UpdateSandboxCommand(world.Handler)
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new UpdateSandboxCommand(world.Handler)
         {
             ProjectId = world.ProjectId, SandboxId = world.SandboxId, AgentId = world.OtherAgent.Id.Value,
             RepositoryPath = SandboxTestWorld.RepositoryPath
+        }.WithUserOrigin().Execute(SandboxTestWorld.Administrator));
+        await new RemoveSandboxCommand(world.Handler)
+        {
+            ProjectId = world.ProjectId, SandboxId = world.SandboxId
         }.WithUserOrigin().Execute(SandboxTestWorld.Administrator);
 
         using var services = Services(world);
@@ -62,6 +68,34 @@ public sealed class SandboxSessionKeyTests
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => command.Execute(world.Agent));
         command.ProjectId = Guid.NewGuid();
         await Assert.ThrowsAsync<InvalidOperationException>(() => command.Execute(SandboxTestWorld.Administrator));
+    }
+
+    [Theory]
+    [InlineData("/api/sandboxes/supervisor/ready", true)]
+    [InlineData("/api/sandbox/messages", true)]
+    [InlineData("/api/projects", false)]
+    [InlineData("/mcp", false)]
+    public async Task Supervisor_executor_is_limited_to_the_issued_sandbox(string path, bool allowed)
+    {
+        var world = await SandboxTestWorld.Create(false);
+        var session = new SandboxSession(new ProjectId(world.ProjectId), new SandboxId(world.SandboxId));
+        using var services = Services(world);
+        var context = new DefaultHttpContext { RequestServices = services };
+        context.Request.Path = path;
+        context.Request.Headers.Authorization = $"Bearer {_keys.ProtectSupervisor(session)}";
+        var result = await context.AuthenticateAsync();
+        Assert.Equal(allowed, result.Succeeded);
+        if (!allowed)
+            return;
+
+        context.User = result.Principal!;
+        services.GetRequiredService<IHttpContextAccessor>().HttpContext = context;
+        var executor = await services.GetRequiredService<AccountExecutorProvider>().GetExecutor();
+        Assert.True(executor.IsSandboxSupervisor);
+        Assert.Equal(session, executor.SandboxSession);
+        Assert.False(executor.IsAdministrator);
+        Assert.Empty(executor.Permissions);
+        Assert.Null(context.User.FindFirst(IdentityAuthentication.AccountIdClaim));
     }
 
     private GenerateSandboxSessionKeyCommand Issue(SandboxTestWorld world) =>

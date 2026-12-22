@@ -53,7 +53,7 @@ class HostActionWaitScriptTests(unittest.TestCase):
     def test_says_still_running_and_exits_2_when_the_wait_ran_out(self) -> None:
         result, _ = self.wait({"completed": False, "status": "Claimed", "message": None})
 
-        self.assertEqual(("still running (Claimed), run wait again", 2), result)
+        self.assertEqual(("still running, run wait again", 2), result)
 
     def test_exits_1_when_the_request_is_unknown(self) -> None:
         error = kb_mcp.KbMcpError("Knowledge Base API answered HTTP 404 Not Found.")

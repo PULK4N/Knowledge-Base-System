@@ -30,13 +30,14 @@ public sealed record HostActionDto(
 
 public sealed record SandboxDto(Guid Id, Guid AgentId, AgentCli AgentCli, string RepositoryPath)
 {
-    public static SandboxDto FromModel(Sandbox sandbox) =>
-        new(sandbox.Id.Value, sandbox.AgentId.Value, sandbox.AgentCli, sandbox.RepositoryPath);
+    public static SandboxDto FromModel(Sandbox sandbox, Guid coordinatorId) =>
+        new(sandbox.Id.Value, coordinatorId, sandbox.AgentCli, sandbox.RepositoryPath);
 }
 
 public sealed record ProjectSandboxConfigurationDto(
     Guid ProjectId,
     string ProjectName,
+    Guid? CoordinatorAgentId,
     bool AutoCreateSandboxes,
     List<string> RepositoryPaths,
     List<HostActionDto> Actions,
@@ -49,16 +50,17 @@ public sealed record ProjectSandboxConfigurationDto(
         new(
             project.Id.Value,
             project.ProjectName,
-            project.AutoCreateSandboxes,
+            project.SandboxConfiguration?.CoordinatorAgentId.Value,
+            project.SandboxConfiguration?.AutoCreateSandboxes ?? false,
             project.RepositoryPaths.ToList(),
             project.HostActions.Values
                 .OrderBy(action => action.Name, StringComparer.Ordinal)
                 .Select(HostActionDto.FromModel)
                 .ToList(),
-            project.Sandboxes.Values
+            (project.SandboxConfiguration?.Sandboxes.Values.AsEnumerable() ?? [])
                 .OrderBy(sandbox => sandbox.RepositoryPath, StringComparer.Ordinal)
                 .ThenBy(sandbox => sandbox.Id.Value)
-                .Select(SandboxDto.FromModel)
+                .Select(sandbox => SandboxDto.FromModel(sandbox, project.SandboxConfiguration!.CoordinatorAgentId.Value))
                 .ToList(),
             project.Permissions
                 .OrderBy(permission => permission.Value, StringComparer.Ordinal)

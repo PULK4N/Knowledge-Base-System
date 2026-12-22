@@ -11,7 +11,9 @@ public sealed class SandboxRepositoryMustBeInProjectValidator : IPreEventValidat
         var path = payload.EventData switch
         {
             SandboxAddedV1 data => data.RepositoryPath,
+            SandboxAddedV2 data => data.RepositoryPath,
             SandboxUpdatedV1 data => data.RepositoryPath,
+            SandboxUpdatedV2 data => data.RepositoryPath,
             _ => throw new InvalidCastException()
         };
         var registered = ((ProjectStateData)stateData).RepositoryPaths.Contains(path);

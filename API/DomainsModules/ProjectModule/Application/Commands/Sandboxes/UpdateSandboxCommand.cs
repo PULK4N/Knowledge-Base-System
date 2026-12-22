@@ -1,6 +1,5 @@
 using ActionModule.Shared.Models;
 using EventSourcing.Core;
-using IdentityModule.Shared;
 using ProjectModule.Domain.Events;
 using ProjectModule.Shared;
 
@@ -17,8 +16,8 @@ public sealed class UpdateSandboxCommand(
 
     protected override async Task<object> ExecuteInternal(Executor executor)
     {
-        await ExecuteProjectEvent(executor, new SandboxUpdatedV1(
-            Shared.SandboxId.FromDatabaseGuid(SandboxId), UserId.FromDatabaseGuid(AgentId), AgentCli,
+        await ExecuteProjectEvent(executor, new SandboxUpdatedV2(
+            Shared.SandboxId.FromDatabaseGuid(SandboxId), AgentCli,
             RepositoryPath.Trim()
         ));
 

@@ -47,6 +47,13 @@ public sealed class GetMemoryLightConversationQuery(
             memory.ChatSummary.Summary,
             sandboxId,
             await FindSandboxTarget(memory),
+            memory.TaskId?.Value,
+            memory.RootTaskId?.Value,
+            memory.RootTaskAssignments
+                .Select(entry => new MemoryTaskRootDto(entry.Key.Value, entry.Value, entry.Key != memory.RootTaskId))
+                .OrderBy(root => root.Archived)
+                .ThenByDescending(root => root.AssignedAt)
+                .ToList(),
             prompts.Select(ToDto).ToList()
         );
     }

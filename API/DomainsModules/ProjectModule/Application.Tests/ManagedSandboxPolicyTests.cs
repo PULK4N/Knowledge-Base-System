@@ -25,6 +25,10 @@ public sealed partial class ProjectCommandTests
             var repository = $"/repo/{name.Replace(' ', '-')}";
             var project = await CreateSandboxProject(handler, name, repository);
             var agent = await CreateAgent(handler, name.Replace(' ', '-'));
+            await ExecuteAsAdministrator(new SetSandboxCoordinatorCommand(handler)
+            {
+                ProjectId = project.Value, CoordinatorAgentId = agent.Value
+            });
             var sandbox = Assert.IsType<SandboxAddedCommandResult>(await ExecuteAsAdministrator(new AddSandboxCommand(handler)
             {
                 ProjectId = project.Value, AgentId = agent.Value, AgentCli = AgentCli.Codex, RepositoryPath = repository

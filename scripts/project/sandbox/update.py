@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Change a sandbox's agent, repository path or agent CLI; keep what is not given.
+"""Change a sandbox's repository path or agent CLI. Keep unspecified values.
 
 Calls the Knowledge Base MCP tool project_sandbox_update, which replaces the
 whole sandbox, so the fields not given are read from the project's sandbox
@@ -7,7 +7,6 @@ setup first. The runner recreates the sandbox's container. Needs a key with
 sandbox.write.
 
 Examples:
-    python scripts/project/sandbox/update.py <projectId> <sandboxId> --agent <agentId>
     python scripts/project/sandbox/update.py <projectId> <sandboxId> --repository /home/me/github/repo
 
 Prints the tool result as JSON.
@@ -33,7 +32,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("project_id", type=kb_mcp.uuid_argument, help="ID of the project")
     parser.add_argument("sandbox_id", type=kb_mcp.uuid_argument, help="ID of the sandbox")
-    parser.add_argument("--agent", type=kb_mcp.uuid_argument, help="ID of the agent account the sandbox runs as")
     parser.add_argument("--repository", help="the repository path the sandbox works on")
     parser.add_argument("--cli", choices=["Codex"], help="agent CLI in the container")
     return parser.parse_args(argv)
@@ -47,13 +45,12 @@ def current_sandbox(configuration: dict, sandbox_id: str) -> dict:
 
 
 def update(args: argparse.Namespace) -> object:
-    if args.agent is None and args.repository is None and args.cli is None:
-        raise kb_mcp.KbMcpError("Nothing to change: pass --agent, --repository or --cli.")
+    if args.repository is None and args.cli is None:
+        raise kb_mcp.KbMcpError("Nothing to change: pass --repository or --cli.")
     current = current_sandbox(sandbox(args.project_id), args.sandbox_id)
     return kb_mcp.call_tool("project_sandbox_update", {
         "projectId": args.project_id,
         "sandboxId": args.sandbox_id,
-        "agentId": args.agent or str(current["agentId"]),
         "repositoryPath": (args.repository or current["repositoryPath"]).strip(),
         "agentCli": args.cli or str(current["agentCli"]),
     })

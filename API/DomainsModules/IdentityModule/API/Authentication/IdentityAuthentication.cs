@@ -13,6 +13,7 @@ namespace IdentityModule.API.Authentication;
 public static class IdentityAuthentication
 {
     public const string Scheme = "KnowledgeBase";
+    public const string SupervisorClaim = "sandbox_supervisor";
     public const string ProjectIdClaim = "project_id";
     public const string SandboxIdClaim = "sandbox_id";
     public const string AccountIdClaim = ClaimTypes.NameIdentifier;

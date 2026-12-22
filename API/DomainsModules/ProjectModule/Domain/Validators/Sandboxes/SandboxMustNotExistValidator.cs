@@ -11,6 +11,7 @@ public sealed class SandboxMustNotExistValidator : IPreEventValidator
         var sandboxId = payload.EventData switch
         {
             SandboxAddedV1 data => data.SandboxId,
+            SandboxAddedV2 data => data.SandboxId,
             _ => throw new InvalidCastException()
         };
         var exists = ((ProjectStateData)stateData).Sandboxes.ContainsKey(sandboxId);

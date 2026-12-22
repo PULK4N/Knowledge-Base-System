@@ -19,7 +19,7 @@ public sealed class HostActionClaimPathTests
         var result = await request.Execute(Managed(world));
 
         Assert.True(result.Accepted);
-        Assert.Equal(SandboxTestWorld.RepositoryPath, world.RequestState(result.RequestId!.Value).RepositoryPath);
+        Assert.Equal(SandboxTestWorld.RepositoryPath, world.QueuedRuns().Single().RepositoryPath);
     }
 
     [Fact]

@@ -185,7 +185,7 @@ public sealed partial class ProjectCommandTests
     }
 
     [Fact]
-    public async Task DeletingAnAgentWithoutProjects_OnlyDeletesTheAgent()
+    public async Task DeletingAnAgentWithoutProjects_DeletesTheAgentAndInvalidatesStaleDelegations()
     {
         var eventStore = new CapturingEventStoreWithOutbox();
         var handler = CreateHandler(eventStore);
@@ -194,7 +194,10 @@ public sealed partial class ProjectCommandTests
         await DeleteAgent(handler, agentId);
 
         Assert.True(AccountState(eventStore, agentId).IsDeleted);
-        Assert.IsType<AgentDeletedV1>(Assert.Single(eventStore.LastWritten).Value.LastExecutedPayloads.Single().EventData);
+        Assert.Equal(2, eventStore.LastWritten.Count);
+        Assert.IsType<AgentDeletedV1>(eventStore.LastWritten[agentId].LastExecutedPayloads.Single().EventData);
+        Assert.IsType<AgentRemovedFromCoordinationV1>(eventStore.LastWritten[IdentityModule.Application.AgentCoordination.Id]
+            .LastExecutedPayloads.Single().EventData);
     }
 
     [Fact]
@@ -212,7 +215,7 @@ public sealed partial class ProjectCommandTests
             new RemoveProjectPermissionCommand(null!) { ProjectId = projectId, PermissionId = Guid.NewGuid() },
             new SetProjectUserPermissionsCommand(null!) { ProjectId = projectId, UserId = Guid.NewGuid() },
             new GetProjectPermissionsQuery(null!, null!) { ProjectId = projectId },
-            new DeleteAgentCommand(null!) { AgentId = Guid.NewGuid() }
+            new DeleteAgentCommand(null!, null!) { AgentId = Guid.NewGuid() }
         };
 
         foreach (var action in actions)
@@ -280,7 +283,8 @@ public sealed partial class ProjectCommandTests
         }.Execute(Administrator);
 
     private static Task<bool> DeleteAgent(StateMachineHandler handler, AggregateId agentId) =>
-        new DeleteAgentCommand(handler) { AgentId = agentId.Value }.Execute(Administrator);
+        new DeleteAgentCommand(handler, new StubPolicyProjectSummaryRepository()) { AgentId = agentId.Value }
+            .Execute(Administrator);
 
     private static AccountStateData AccountState(CapturingEventStoreWithOutbox eventStore, AggregateId accountId) =>
         Replay<AccountStateData>(eventStore, accountId);

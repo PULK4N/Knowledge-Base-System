@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Record host_action_request, then stop the agent's turn when the Knowledge Base asks for it.
+"""Record the host action or delegation, then stop the agent's turn when the Knowledge Base asks for it.
 
 When this hook stopped the turn, the separate ``write_tool_use.py`` run for the same call
 was never recorded. So this hook queues the call's memory record itself before it answers,
 and ``write_tool_use.py`` leaves this tool to it.
 
-The KB decides: it returns ``interrupt: true`` only for an accepted request of an action
+Successful delegations always stop the turn. For host actions, the KB decides: it returns ``interrupt: true`` only for an accepted request of an action
 with Interrupt on, from an agent without ``message.prevent-interrupt``. This hook only
 reads that field from the tool result and answers ``continue: false`` with the tool's
 ``message`` as the stop reason. Anything it cannot read lets the turn go on.

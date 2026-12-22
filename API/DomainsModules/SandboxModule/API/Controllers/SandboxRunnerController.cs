@@ -1,6 +1,5 @@
 using ActionModule.API;
 using ActionModule.Shared;
-using EventSourcing.Shared.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 using SandboxModule.API.Requests;
 using SandboxModule.Application.Commands;
@@ -9,7 +8,7 @@ using SandboxModule.Application.Queries;
 
 namespace SandboxModule.API.Controllers;
 
-/// <summary>What the host runner polls: the sandboxes to keep and the requests to run.</summary>
+/// <summary>What the host runner polls: the sandboxes to keep and the runs to start.</summary>
 [ApiController]
 [Route("api/sandbox/runner")]
 public sealed class SandboxRunnerController(
@@ -22,32 +21,15 @@ public sealed class SandboxRunnerController(
     ) =>
         Ok(await Execute(query));
 
+    /// <summary>At most one queued run per named repository folder; each run is handed out once.</summary>
     [HttpGet("requests")]
     public async Task<ActionResult<List<HostActionRequestDto>>> GetRequests(
         [FromQuery] List<string> repositoryPath,
-        [FromServices] GetOpenHostActionRequestsQuery query
+        [FromServices] PullHostActionRequestsQuery query
     )
     {
         query.RepositoryPaths = repositoryPath;
         return Ok(await Execute(query));
-    }
-
-    /// <summary>409 when another runner, or an earlier call, already took the request.</summary>
-    [HttpPost("requests/{requestId:guid}/claim")]
-    public async Task<ActionResult<HostActionRequestDto>> Claim(
-        Guid requestId,
-        [FromServices] ClaimHostActionRequestCommand command
-    )
-    {
-        command.RequestId = requestId;
-        try
-        {
-            return Ok(await Execute(command));
-        }
-        catch (EventValidationException error)
-        {
-            return Conflict(new ProblemDetails { Title = "Conflict", Detail = error.Message, Status = 409 });
-        }
     }
 
     [HttpPost("requests/{requestId:guid}/complete")]
@@ -57,19 +39,13 @@ public sealed class SandboxRunnerController(
         [FromServices] CompleteHostActionRequestCommand command
     )
     {
-        command.RequestId = requestId;
+        if (request.Request.Id != requestId)
+            return BadRequest();
+        command.Request = request.Request;
         command.Outcome = request.Outcome;
         command.ExitCode = request.ExitCode;
-        command.DurationSeconds = request.DurationSeconds;
         command.Files = request.Files ?? [];
-        try
-        {
-            await Execute(command);
-            return NoContent();
-        }
-        catch (EventValidationException error)
-        {
-            return Conflict(new ProblemDetails { Title = "Conflict", Detail = error.Message, Status = 409 });
-        }
+        await Execute(command);
+        return NoContent();
     }
 }

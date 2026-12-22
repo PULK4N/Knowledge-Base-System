@@ -1,3 +1,5 @@
+using ActionModule.Shared.Models;
+using EventSourcing.Shared.Models;
 using ProjectModule.Shared;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
@@ -28,23 +30,39 @@ public sealed class SessionKeyAuthenticationHandler(
         if (string.IsNullOrEmpty(sessionKey))
             return AuthenticateResult.NoResult();
 
+        if (protector.TryReadSupervisor(sessionKey, out var supervisor) && supervisor is not null)
+            return await AuthenticateSupervisor(supervisor);
+
         if (!protector.TryUnprotect(sessionKey, out var accountId, out var session))
             return AuthenticateResult.Fail("The session key is not valid.");
 
-        if (await accounts.Read(accountId) is null)
-            return AuthenticateResult.Fail("The session key's account does not exist.");
+        if (session is not null && !await sandboxes.IsCurrent(session, accountId))
+            return AuthenticateResult.Fail("The sandbox assignment is no longer valid.");
 
-        var identity = new ClaimsIdentity(
-            [new Claim(IdentityAuthentication.AccountIdClaim, accountId.ToString())], Scheme.Name);
-        if (session is not null)
+        var executor = await accounts.Read(accountId, session);
+        return executor is null
+            ? AuthenticateResult.Fail("The session key's account does not exist.")
+            : Authenticated(executor);
+    }
+
+    private async Task<AuthenticateResult> AuthenticateSupervisor(SandboxSession session)
+    {
+        var supervisorRoute = Request.Path.StartsWithSegments("/api/sandbox/messages") ||
+                              Request.Path.StartsWithSegments("/api/sandboxes/supervisor");
+        if (!supervisorRoute || !await sandboxes.HasSandbox(session))
+            return AuthenticateResult.Fail("Invalid supervisor scope.");
+
+        return Authenticated(new Executor
         {
-            if (!await sandboxes.IsCurrent(session, accountId))
-                return AuthenticateResult.Fail("The sandbox assignment is no longer valid.");
+            Id = EventExecutor.FromDatabaseGuid(session.SandboxId.Value),
+            SandboxSession = session,
+            IsSandboxSupervisor = true
+        });
+    }
 
-            identity.AddClaim(new Claim(IdentityAuthentication.ProjectIdClaim, session.ProjectId.Value.ToString()));
-            identity.AddClaim(new Claim(IdentityAuthentication.SandboxIdClaim, session.SandboxId.Value.ToString()));
-        }
-
-        return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name));
+    private AuthenticateResult Authenticated(Executor executor)
+    {
+        var principal = new ClaimsPrincipal(new SessionKeyIdentity(executor));
+        return AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name));
     }
 }

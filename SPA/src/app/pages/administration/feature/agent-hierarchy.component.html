@@ -1,0 +1,33 @@
+@if (view$ | async; as vm) {
+  @if (vm.status === 'ready') {
+    <form #form (submit)="$event.preventDefault(); save(form, vm.graph.revision)">
+      <fieldset>
+        <legend>Can spawn</legend>
+        @for (choice of vm.choices; track choice.agent.id) {
+          <label [class.blocked]="choice.blockedPath">
+            <input type="checkbox" name="children" [value]="choice.agent.id"
+              [checked]="vm.selected.includes(choice.agent.id)" [disabled]="!!choice.blockedPath" />
+            <span>{{ choice.agent.displayName }} <small>{{ choice.agent.userName }}</small>
+              @if (choice.blockedPath) { <small class="reason">Would create a cycle · {{ choice.blockedPath }}</small> }
+            </span>
+          </label>
+        } @empty { <p>Create another agent to delegate work.</p> }
+      </fieldset>
+      <section>
+        <h3>Can be spawned by</h3>
+        @for (agent of vm.incoming; track agent.id) {
+          <span class="parent">{{ agent.userName }}</span>
+        } @empty { <p>No agents can spawn this agent.</p> }
+      </section>
+      <div class="form-actions">
+        <button type="submit">Save hierarchy</button>
+        @if (vm.saved) { <span role="status">Hierarchy saved.</span> }
+      </div>
+    </form>
+  } @else if (vm.status === 'error') {
+    <p role="alert">{{ vm.message }}</p>
+    <button type="button" (click)="requests.next(null)">Reload hierarchy</button>
+  } @else {
+    <p role="status">{{ vm.saving ? 'Saving hierarchy…' : 'Loading hierarchy…' }}</p>
+  }
+}

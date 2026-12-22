@@ -34,6 +34,7 @@ public static class Registration
 
         // The connection outlives every cycle; the publisher only borrows it.
         services.AddSingleton<NmsConnectionManager>();
+        services.AddSingleton<IQueuePublisher, NmsQueuePublisher>();
         services.AddScoped<IOutboxPublisher, TransactionalOutboxPublisher>();
 
         services.AddHostedService<OutboxPublisherWorker>();

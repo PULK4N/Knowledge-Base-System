@@ -11,7 +11,7 @@ public sealed record MemorySandboxTargetDto(Guid ProjectId, string ProjectName, 
         new(
             project.Id.Value,
             project.ProjectName,
-            new MemorySandboxDto(sandbox.Id.Value, sandbox.AgentId.Value, sandbox.AgentCli, sandbox.RepositoryPath)
+            new MemorySandboxDto(sandbox.Id.Value, (project.SandboxConfiguration?.CoordinatorAgentId ?? sandbox.AgentId).Value, sandbox.AgentCli, sandbox.RepositoryPath)
         );
 }
 

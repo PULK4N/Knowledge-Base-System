@@ -337,6 +337,8 @@ describe('MemoryService', () => {
     const result = await resultPromise;
     expect(result.sandboxId).toBe('sandbox-1');
     expect(result.sandboxTarget?.sandbox.repositoryPath).toBe('/repos/kb');
+    // An API older than agent tasks sends no task fields.
+    expect([result.taskId, result.rootTaskId, result.taskRoots]).toEqual([null, null, []]);
     expect(result.prompts[0].toolCallCount).toBe(3);
     expect(result.prompts[0].messages.map(message => [message.id, message.role])).toEqual([
       ['prompt-1:0', 'user'],

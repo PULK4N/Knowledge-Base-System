@@ -170,7 +170,18 @@ export interface MemoryLightConversation {
   readonly sandboxId: string | null;
   /** The sandbox the session ran in, with its project; null when no project holds it. */
   readonly sandboxTarget: SandboxTarget | null;
+  /** The session's task in its current assignment; null when it has none. */
+  readonly taskId: string | null;
+  readonly rootTaskId: string | null;
+  /** Every assignment the session took part in, the active one first, then newest first. */
+  readonly taskRoots: readonly MemoryTaskRoot[];
   readonly prompts: readonly MemoryLightPrompt[];
+}
+
+export interface MemoryTaskRoot {
+  readonly rootTaskId: string;
+  readonly assignedAt: string;
+  readonly archived: boolean;
 }
 
 export interface MemoryPromptToolCall {

@@ -1,0 +1,81 @@
+@let view = view$ | async;
+
+<details class="task-panel" (toggle)="hierarchyOpen.set($any($event.target).open)">
+  <summary>Task hierarchy</summary>
+
+  @if (roots().length > 1) {
+    <label class="task-root">
+      <span>Assignment</span>
+      <select (change)="chooseRoot($any($event.target).value)">
+        @for (root of roots(); track root.rootTaskId) {
+          <option [value]="root.rootTaskId" [selected]="root.rootTaskId === rootId()">
+            {{ root.assignedAt | date: 'medium' }} · {{ shortId(root.rootTaskId) }} · {{ root.archived ? 'Archived' : 'Active' }}
+          </option>
+        }
+      </select>
+    </label>
+  }
+
+  @if (view) {
+    @switch (view.status) {
+      @case ('loading') {
+        <p class="muted" role="status">Loading tasks…</p>
+      }
+      @case ('error') {
+        <p class="form-error" role="alert">{{ view.message }}</p>
+      }
+      @case ('success') {
+        <ul class="task-tree" aria-label="Tasks">
+          @for (row of view.data.rows; track row.task.taskId) {
+            <li class="task-row" [class.current]="row.isCurrent" [style.padding-left.px]="row.depth * 22">
+              <strong>{{ row.task.agent }}</strong>
+              <span class="task-status" [attr.data-status]="row.status">{{ row.status }}</span>
+              <code>{{ shortId(row.task.taskId) }}</code>
+              @if (row.isCurrent) {
+                <span class="muted">This session</span>
+              } @else if (row.task.memoryId) {
+                <a [routerLink]="['/sessions', row.task.memoryId]">Open session</a>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</details>
+
+<details class="task-panel" (toggle)="notesOpen.set($any($event.target).open)">
+  <summary>
+    Task notes
+    @if (view?.status === 'success' && view?.data?.current; as current) {
+      · {{ current.task.notes.length }}
+    }
+  </summary>
+
+  @if (view) {
+    @switch (view.status) {
+      @case ('loading') {
+        <p class="muted" role="status">Loading notes…</p>
+      }
+      @case ('error') {
+        <p class="form-error" role="alert">{{ view.message }}</p>
+      }
+      @case ('success') {
+        @if (view.data.current; as current) {
+          <ol class="task-notes" aria-label="Task notes">
+            @for (note of current.task.notes; track $index) {
+              <li>
+                <time class="muted">{{ note.timestamp | date: 'medium' }}</time>
+                <p>{{ note.content }}</p>
+              </li>
+            } @empty {
+              <li class="muted">This task has no notes.</li>
+            }
+          </ol>
+        } @else {
+          <p class="muted">This session has no task in the selected assignment.</p>
+        }
+      }
+    }
+  }
+</details>

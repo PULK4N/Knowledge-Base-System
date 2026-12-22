@@ -954,6 +954,8 @@ public sealed partial class ProjectCommandTests
                         new SkillsModule.Domain.SkillStateData(aggregateId),
                     StateMachineIds.Identity =>
                         new IdentityModule.Domain.AccountStateData(aggregateId),
+                    StateMachineIds.AgentCoordination =>
+                        new IdentityModule.Domain.AgentCoordinationStateData(aggregateId),
                     StateMachineIds.Memory =>
                         new MemoryModule.Domain.MemoryStateData(aggregateId),
                     StateMachineIds.SessionAggregateMap =>

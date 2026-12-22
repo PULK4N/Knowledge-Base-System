@@ -12,7 +12,7 @@ public sealed class SetSandboxAutoCreateCommand(
 
     protected override async Task<object> ExecuteInternal(Executor executor)
     {
-        await ExecuteProjectEvent(executor, new SandboxAutoCreateSetV1(Enabled));
+        await ExecuteProjectEvent(executor, new SandboxAutoCreateSetV2(Enabled));
         return PolicyCommandResult.Ok;
     }
 }

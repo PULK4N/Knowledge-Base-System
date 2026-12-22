@@ -179,3 +179,23 @@ events:
     preEventValidators:
       - ProjectMustBeActiveValidator
       - SandboxMustExistValidator
+  SandboxCoordinatorSetV1:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - SandboxConfigurationValidator
+  SandboxAddedV2:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - SandboxConfigurationValidator
+      - SandboxMustNotExistValidator
+      - SandboxRepositoryMustBeInProjectValidator
+  SandboxUpdatedV2:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - SandboxConfigurationValidator
+      - SandboxMustExistValidator
+      - SandboxRepositoryMustBeInProjectValidator
+  SandboxAutoCreateSetV2:
+    preEventValidators:
+      - ProjectMustBeActiveValidator
+      - SandboxConfigurationValidator

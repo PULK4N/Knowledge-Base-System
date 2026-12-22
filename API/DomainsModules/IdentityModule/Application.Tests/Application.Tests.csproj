@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <None Include="../../../../StateMachines/identity.yaml" Link="StateMachines/identity.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../StateMachines/agent-coordination.yaml" Link="StateMachines/agent-coordination.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

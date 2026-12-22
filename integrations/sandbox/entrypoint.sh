@@ -3,6 +3,10 @@
 set -euo pipefail
 
 : "${KB_URL:?KB_URL must be set}"
+if [[ ${KB_MANAGED:-} == 1 ]]; then
+  exec python3 /opt/kb-sandbox/managed.py
+fi
+
 : "${KB_API_KEY:?KB_API_KEY must be set}"
 export MCP_KNOWLEDGE_BASE_URL="${KB_URL%/}/mcp"
 export CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
@@ -31,4 +35,7 @@ fi
 codex plugin marketplace add "$marketplace" >/dev/null 2>&1 || true
 codex plugin add mcp-knowledge-base@knowledge-base-codex
 
+if [[ ${1:-} == prepare ]]; then
+  exit 0
+fi
 exec python3 /opt/kb-sandbox/supervisor.py

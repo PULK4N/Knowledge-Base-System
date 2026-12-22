@@ -41,6 +41,8 @@ internal static class IdentityStateMachine
     private sealed class StateProvider : IStateDataProvider
     {
         public object GetStateDataByStateMachine(string stateMachineId, AggregateId aggregateId) =>
-            new AccountStateData(aggregateId);
+            stateMachineId == "agent-coordination-state-machine"
+                ? new AgentCoordinationStateData(aggregateId)
+                : new AccountStateData(aggregateId);
     }
 }
