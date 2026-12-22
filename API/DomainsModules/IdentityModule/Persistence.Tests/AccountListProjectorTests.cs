@@ -83,10 +83,24 @@ public sealed class AccountListProjectorTests
         Assert.Empty(context.AccountListEntries);
     }
 
+    [Fact]
+    public async Task Projection_StoresTheAgentModelAndReasoning()
+    {
+        await using var context = TestIdentityDbContext.Create();
+        var codex = Agent(CodexId, "codex", ["memory.write"]);
+        codex.Model = "gpt-6.1-sol";
+        codex.Reasoning = "high";
+
+        await new AccountListProjector(new AccountListRepository(context)).Update([StateInfo(codex, 2, Later)]);
+
+        var entry = await context.AccountListEntries.AsNoTracking().SingleAsync();
+        Assert.Equal(("gpt-6.1-sol", "high"), (entry.Model, entry.Reasoning));
+    }
+
     private static Task<List<string>> Rows(TestIdentityDbContext context) =>
         context.AccountListEntries.AsNoTracking().OrderBy(entry => entry.UserName)
             .Select(entry => $"{entry.AccountId}|{entry.UserName}|{entry.DisplayName}|{entry.IsAdministrator}|"
-                             + $"{entry.IsAgent}|{string.Join(',', entry.Permissions)}|{entry.UpdatedAt:O}|"
+                             + $"{entry.IsAgent}|{string.Join(',', entry.Permissions)}|{entry.Model}|{entry.Reasoning}|{entry.UpdatedAt:O}|"
                              + $"{entry.ProjectedOrderNumber}")
             .ToListAsync();
 
