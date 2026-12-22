@@ -482,6 +482,20 @@ class ContainerSyncTests(unittest.TestCase):
         self.assertEqual(["rm", "create", "start"], self.docker.verbs())
         self.assertIn("CODEX_MODEL=gpt-6-luna", self.docker.commands[-2])
 
+    def test_a_changed_agent_model_recreates_the_container(self) -> None:
+        sandbox = self.add_sandbox()
+        sandbox["agentModels"] = {"a1": {"model": "", "reasoning": ""}}
+        self.sync.sync()
+        self.docker.commands.clear()
+
+        self.sync.sync()
+        self.assertEqual([], self.docker.verbs())
+
+        sandbox["agentModels"] = {"a1": {"model": "gpt-6.1-luna", "reasoning": "high"}}
+        self.sync.sync()
+
+        self.assertEqual(["rm", "create", "start"], self.docker.verbs())
+
     def test_repositories_not_on_this_host_and_one_off_containers_are_left_alone(self) -> None:
         self.add_sandbox(path=str(Path(self._temp.name) / "elsewhere"))
         self.docker.containers["kb-sandbox-oneoff"] = {sandbox.LABEL_ID: "oneoff", sandbox.LABEL_MANAGED: "false"}

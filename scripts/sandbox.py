@@ -22,7 +22,8 @@ Configuration is read from ~/.kb-sandbox/config.json (KB_SANDBOX_HOME moves ~/.k
 Optional: "containerKbUrl" (how containers reach the KB; default kbUrl with localhost replaced by
 host.docker.internal), "image" (default kb-sandbox-codex, built from
 integrations/sandbox/Dockerfile) and "model" (the Codex model the agents run; default
-gpt-6.1-sol). Changing the model recreates the containers.
+gpt-6.1-sol; an agent's own model, set on the agent in the KB, replaces it for that agent in managed
+containers). Changing either model recreates the containers.
 
 The log is ~/.kb-sandbox/logs/runner.log, rotated daily and kept for 7 days. Runs on Windows and
 Linux.
@@ -631,6 +632,7 @@ def definition_hash(sandbox: Dict[str, Any], image_id: str, model: str) -> str:
     definition = json.dumps({
         "sessionKeyVersion": 3,
         "agentIds": sorted(sandbox.get("agentIds", [])),
+        "agentModels": sandbox.get("agentModels", {}),
         "projectId": str(sandbox.get("projectId", "")),
         "sandboxId": str(sandbox["sandboxId"]),
         "agentId": str(sandbox["agentId"]),

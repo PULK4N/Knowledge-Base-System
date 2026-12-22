@@ -56,11 +56,19 @@ class AgentMemory:
                        input=json.dumps(values), text=True, check=True, timeout=15)
 
 
+def agent_settings(config: dict, agent_id: str):
+    """The agent's model, or the container's CODEX_MODEL, and its reasoning effort; None leaves Codex's default."""
+    chosen = (config.get("agentModels") or {}).get(agent_id) or {}
+    model = (chosen.get("model") or "").strip() or os.environ.get("CODEX_MODEL", "").strip() or None
+    return model, (chosen.get("reasoning") or "").strip() or None
+
+
 class Agent:
-    def __init__(self, server, kb, agent_id, workspace, model, memory):
+    def __init__(self, server, kb, agent_id, workspace, model, effort, memory):
         self.id = agent_id
         self.kb = kb
         self.server = server
+        self.effort = effort
         self.codex = Supervisor(server, kb, None, workspace, model, memory)
         self.running: Dict[str, dict] = {}
 
@@ -82,9 +90,10 @@ class Agent:
         if message["kind"] == COMPACT:
             self.server.request("thread/compact/start", {"threadId": thread})
         else:
-            self.server.request("turn/start", {
-                "threadId": thread, "input": [{"type": "text", "text": message.get("text") or ""}],
-            })
+            turn = {"threadId": thread, "input": [{"type": "text", "text": message.get("text") or ""}]}
+            if self.effort:
+                turn["effort"] = self.effort
+            self.server.request("turn/start", turn)
         self.running[thread] = message
         inbox.finish(key)
 
@@ -109,7 +118,7 @@ def prepare_workspace(workspace: Path) -> None:
                         "-exec", "setfacl", "-m", common, "{}", "+"], check=True)
 
 
-def launch(agent_id: str, key: str, kb, workspace: Path, login: bytes, prepare: bool):
+def launch(agent_id: str, key: str, settings, kb, workspace: Path, login: bytes, prepare: bool):
     # The persisted folder is keyed by account ID so a rename does not move any threads.
     identifier = uuid.UUID(agent_id)
     name = "kb" + identifier.hex[:24]
@@ -131,7 +140,10 @@ def launch(agent_id: str, key: str, kb, workspace: Path, login: bytes, prepare: 
                        input=login, env=env, check=True)
         subprocess.run(command + ["/opt/kb-sandbox/entrypoint.sh", "prepare"], cwd=home, env=env, check=True)
     server = AppServer(command + ["codex", "app-server"], str(workspace), env=env)
-    worker = Agent(server, kb, agent_id, str(workspace), os.environ.get("CODEX_MODEL"), AgentMemory(command, env))
+    model, effort = settings
+    LOGGER.info("Agent %s runs on %s with %s reasoning.", agent_id, model or "Codex's default model",
+                effort or "the default")
+    worker = Agent(server, kb, agent_id, str(workspace), model, effort, AgentMemory(command, env))
     worker.codex.start()
     return worker
 
@@ -152,7 +164,8 @@ def main():
     prepare_workspace(workspace)
     login = (private / "auth.json").read_bytes()
     inbox = Inbox(state / "inbox.sqlite3")
-    workers = {aid: launch(aid, key, kb, workspace, login, True) for aid, key in keys.items()}
+    workers = {aid: launch(aid, key, agent_settings(config, aid), kb, workspace, login, True)
+               for aid, key in keys.items()}
     while True:
         try:
             for aid, worker in workers.items():
@@ -163,7 +176,7 @@ def main():
                     worker.event(event)
                 if not worker.server.alive:
                     LOGGER.warning("Restarting app-server for %s", aid)
-                    workers[aid] = launch(aid, keys[aid], kb, workspace, login, False)
+                    workers[aid] = launch(aid, keys[aid], agent_settings(config, aid), kb, workspace, login, False)
             for key, message in inbox.pending():
                 worker = workers.get(message["agentId"])
                 if worker is None:

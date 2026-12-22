@@ -4,10 +4,10 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from managed import Agent, Inbox
+from managed import Agent, Inbox, agent_settings
 from test_supervisor import FakeMemory, FakeServer
 
 
@@ -20,7 +20,7 @@ class ManagedAgentTests(unittest.TestCase):
         self.addCleanup(self.inbox.db.close)
         self.kb = Mock()
         self.server = FakeServer()
-        self.agent = Agent(self.server, self.kb, "dev", "/workspace", None, FakeMemory())
+        self.agent = Agent(self.server, self.kb, "dev", "/workspace", None, None, FakeMemory())
 
     def message(self, key, thread=None, kind="message"):
         return dict(messageId=key, agentId="dev", kind=kind, text="work", threadId=thread)
@@ -71,6 +71,30 @@ class ManagedAgentTests(unittest.TestCase):
         self.agent.event({"method": "thread/compacted", "params": {"threadId": "existing"}})
         self.dispatch()
         self.assertEqual([], self.inbox.pending())
+
+    def test_turns_carry_the_agents_reasoning_effort_only_when_it_has_one(self):
+        for effort, expected in (("high", "high"), (None, None)):
+            with self.subTest(effort=effort):
+                self.server = FakeServer()
+                self.agent = Agent(self.server, self.kb, "dev", "/workspace", "gpt-6.1-sol", effort, FakeMemory())
+                self.inbox.accept(self.message("effort-" + str(effort)))
+                self.dispatch()
+                turns = [params for method, params in self.server.requests if method == "turn/start"]
+                self.assertEqual([expected], [params.get("effort") for params in turns])
+                self.assertEqual("gpt-6.1-sol", next(
+                    params for method, params in self.server.requests if method == "thread/start").get("model"))
+
+    def test_an_agents_own_model_and_reasoning_replace_the_container_defaults(self):
+        config = {"agentModels": {"dev": {"model": " gpt-6.1-luna ", "reasoning": "high"},
+                                  "blank": {"model": "", "reasoning": ""}}}
+        cases = (("dev", "gpt-6.1-sol", ("gpt-6.1-luna", "high")),
+                 ("blank", "gpt-6.1-sol", ("gpt-6.1-sol", None)),
+                 ("missing", "gpt-6.1-sol", ("gpt-6.1-sol", None)),
+                 ("blank", "", (None, None)))
+        for agent_id, container_model, expected in cases:
+            with self.subTest(agent=agent_id, container=container_model):
+                with patch.dict("os.environ", {"CODEX_MODEL": container_model}):
+                    self.assertEqual(expected, agent_settings(config, agent_id))
 
     def test_a_redelivered_message_is_accepted_once(self):
         self.inbox.accept(self.message("a"))
