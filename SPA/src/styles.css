@@ -633,11 +633,11 @@ a {
   background: var(--canvas);
 }
 
-:root[data-theme="dark"] .workspace .markdown-content {
+:root[data-theme="dark"] .markdown-content {
   color: var(--text-strong);
 }
 
-:root[data-theme="dark"] .workspace .markdown-content :is(
+:root[data-theme="dark"] .markdown-content :is(
     h1,
     h2,
     h3,
@@ -652,58 +652,58 @@ a {
   color: var(--text-strong) !important;
 }
 
-:root[data-theme="dark"] .workspace .markdown-content :is(h1, h2) {
+:root[data-theme="dark"] .markdown-content :is(h1, h2) {
   border-color: var(--line);
 }
 
-:root[data-theme="dark"] .workspace .markdown-content a {
+:root[data-theme="dark"] .markdown-content a {
   color: var(--indigo);
 }
 
-:root[data-theme="dark"] .workspace .markdown-content hr {
+:root[data-theme="dark"] .markdown-content hr {
   background: var(--line);
 }
 
-:root[data-theme="dark"] .workspace .markdown-content blockquote {
+:root[data-theme="dark"] .markdown-content blockquote {
   color: var(--muted);
   border-left-color: var(--line);
   background: var(--surface-soft);
 }
 
-:root[data-theme="dark"] .workspace .markdown-content :not(pre) > code {
+:root[data-theme="dark"] .markdown-content :not(pre) > code {
   color: var(--accent);
   background: var(--canvas);
 }
 
-:root[data-theme="dark"] .workspace .markdown-content table {
+:root[data-theme="dark"] .markdown-content table {
   color: var(--text-strong);
 }
 
-:root[data-theme="dark"] .workspace .markdown-content :is(th, td) {
+:root[data-theme="dark"] .markdown-content :is(th, td) {
   border-color: var(--line);
 }
 
-:root[data-theme="dark"] .workspace .markdown-content th {
+:root[data-theme="dark"] .markdown-content th {
   background: var(--surface-soft);
 }
 
-:root[data-theme="dark"] .workspace .markdown-content td,
-:root[data-theme="dark"] .workspace .markdown-content tr:nth-child(even) td {
+:root[data-theme="dark"] .markdown-content td,
+:root[data-theme="dark"] .markdown-content tr:nth-child(even) td {
   background: var(--surface);
 }
 
-:root[data-theme="dark"] .workspace .markdown-content details {
+:root[data-theme="dark"] .markdown-content details {
   border-color: var(--line);
   background: var(--surface-soft);
 }
 
-:root[data-theme="dark"] .workspace .markdown-content kbd {
+:root[data-theme="dark"] .markdown-content kbd {
   border-color: var(--line);
   background: var(--surface-soft);
   box-shadow: inset 0 -1px 0 var(--line);
 }
 
-:root[data-theme="dark"] .workspace .markdown-content .mermaid {
+:root[data-theme="dark"] .markdown-content .mermaid {
   border-color: var(--line);
   background: var(--surface-soft);
   color: var(--text-strong);
@@ -711,7 +711,7 @@ a {
 
 /* Mermaid keeps its light "neutral" theme, so node and edge labels stay dark
    instead of taking the dark-mode span color. */
-:root[data-theme="dark"] .workspace .markdown-content .mermaid svg :is(span, p, div) {
+:root[data-theme="dark"] .markdown-content .mermaid svg :is(span, p, div) {
   color: #172039 !important;
 }
 
