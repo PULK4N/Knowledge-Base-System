@@ -210,6 +210,8 @@ internal sealed class PostgreSqlEventSourcingDbContext(
                 account.Property(entry => entry.UserName).IsRequired();
                 account.Property(entry => entry.DisplayName).IsRequired();
                 account.Property(entry => entry.Permissions).IsRequired();
+                account.Property(entry => entry.Model).IsRequired();
+                account.Property(entry => entry.Reasoning).IsRequired();
             }
         );
 

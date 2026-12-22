@@ -9,6 +9,8 @@ public sealed class AccountListEntry
     public bool IsAdministrator { get; set; }
     public bool IsAgent { get; set; }
     public List<string> Permissions { get; set; } = [];
+    public string Model { get; set; } = string.Empty;
+    public string Reasoning { get; set; } = string.Empty;
     public DateTime UpdatedAt { get; set; }
     public long ProjectedOrderNumber { get; set; }
 }

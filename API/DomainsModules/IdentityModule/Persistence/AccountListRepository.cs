@@ -93,6 +93,8 @@ public sealed class AccountListRepository(IIdentityModuleDbContext dbContext)
         IsAdministrator = update.Account.IsAdministrator,
         IsAgent = update.Account.IsAgent,
         Permissions = update.Account.Permissions.ToList(),
+        Model = update.Account.Model,
+        Reasoning = update.Account.Reasoning,
         UpdatedAt = update.UpdatedAt,
         ProjectedOrderNumber = update.OrderNumber
     };

@@ -279,12 +279,20 @@ namespace PostgreSqlModule.Migrations.EventSourcing
                     b.Property<bool>("IsAgent")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<List<string>>("Permissions")
                         .IsRequired()
                         .HasColumnType("text[]");
 
                     b.Property<long>("ProjectedOrderNumber")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("Reasoning")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
