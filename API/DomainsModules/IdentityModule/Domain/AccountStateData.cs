@@ -19,6 +19,12 @@ public sealed class AccountStateData(AggregateId id) : ISharedStateData
     public bool IsAdministrator { get; set; }
     public List<string> Permissions { get; set; } = [];
 
+    /// <summary>The model the agent's sandbox process runs on; empty means the runner's configured model.</summary>
+    public string Model { get; set; } = string.Empty;
+
+    /// <summary>The reasoning effort sent with each sandbox turn; empty means Codex's default.</summary>
+    public string Reasoning { get; set; } = string.Empty;
+
     /// <summary>Project ID to the agent's permissions there; each project holds the same grants.</summary>
     public Dictionary<AggregateId, HashSet<ProjectPermissionId>> ProjectPermissions { get; set; } = [];
 }

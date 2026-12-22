@@ -28,6 +28,10 @@ events:
       - AccountMustBeAgentValidator
       - AccountMustNotBeDeletedValidator
       - UserNameRequiredValidator
+  AgentModelSetV1:
+    preEventValidators:
+      - AccountMustBeAgentValidator
+      - AccountMustNotBeDeletedValidator
   AgentDeletedV1:
     preEventValidators:
       - AccountMustBeAgentValidator
