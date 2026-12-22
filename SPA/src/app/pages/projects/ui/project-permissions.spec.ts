@@ -10,6 +10,8 @@ const agent = (id: string, displayName: string): Agent => ({
   id,
   userName: displayName.toLowerCase(),
   displayName,
+  model: '',
+  reasoning: '',
   isAdministrator: false,
   permissions: [],
 });

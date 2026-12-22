@@ -14,6 +14,8 @@ const codex: Agent = {
   displayName: 'Codex',
   isAdministrator: false,
   permissions: ['memory.write'],
+  model: '',
+  reasoning: '',
 };
 
 const claude: Agent = {
@@ -22,6 +24,8 @@ const claude: Agent = {
   displayName: 'Claude',
   isAdministrator: true,
   permissions: [],
+  model: 'gpt-6.1-sol',
+  reasoning: 'high',
 };
 
 describe('AgentsService', () => {
@@ -69,6 +73,8 @@ describe('AgentsService', () => {
         displayName: '  ',
         isAdministrator: false,
         permissions: ['memory.write'],
+        model: '',
+        reasoning: '',
       }),
     );
     const create = http.expectOne('/api/agents');
@@ -79,6 +85,8 @@ describe('AgentsService', () => {
       displayName: null,
       isAdministrator: false,
       permissions: ['memory.write'],
+      model: '',
+      reasoning: '',
     });
     create.flush(codex);
     const reload = http.expectOne('/api/agents');
@@ -88,7 +96,7 @@ describe('AgentsService', () => {
     await expect(createdPromise).resolves.toEqual(codex);
   });
 
-  it('renames the agent, sets its permissions and updates the cached agent in the list', async () => {
+  it('renames the agent, sets its permissions and model and updates the cached agent in the list', async () => {
     const listPromise = firstValueFrom(service.watchAll().pipe(take(2), toArray()));
     http.expectOne('/api/agents').flush([codex]);
 
@@ -98,6 +106,8 @@ describe('AgentsService', () => {
         displayName: ' ',
         isAdministrator: false,
         permissions: ['skills.read'],
+        model: ' gpt-6.1-luna ',
+        reasoning: ' high ',
       }),
     );
     const request = http.expectOne(`/api/agents/${codex.id}`);
@@ -108,8 +118,13 @@ describe('AgentsService', () => {
       displayName: null,
       isAdministrator: false,
       permissions: ['skills.read'],
+      model: 'gpt-6.1-luna',
+      reasoning: 'high',
     });
-    const updated = { ...codex, userName: 'codex-cli', displayName: 'codex-cli', permissions: ['skills.read'] };
+    const updated = {
+      ...codex, userName: 'codex-cli', displayName: 'codex-cli', permissions: ['skills.read'],
+      model: 'gpt-6.1-luna', reasoning: 'high',
+    };
     request.flush(updated);
 
     await expect(updatedPromise).resolves.toEqual(updated);

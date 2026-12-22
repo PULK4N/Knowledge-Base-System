@@ -2,7 +2,7 @@ import { hierarchyChoices } from './agent-hierarchy';
 
 describe('hierarchyChoices', () => {
   const agents = ['lead', 'dev', 'review', 'test', 'docs'].map(id => ({
-    id, userName: id, displayName: id, permissions: [], isAdministrator: false,
+    id, userName: id, displayName: id, permissions: [], isAdministrator: false, model: '', reasoning: '',
   }));
 
   it('shows direct parents and explains both direct and indirect cycles', () => {

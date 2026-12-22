@@ -7,6 +7,8 @@ const codex: Agent = {
   displayName: 'Codex',
   isAdministrator: false,
   permissions: ['skills.read'],
+  model: '',
+  reasoning: '',
 };
 
 function reduce(...events: SessionKeyEvent[]): SessionKeyState {

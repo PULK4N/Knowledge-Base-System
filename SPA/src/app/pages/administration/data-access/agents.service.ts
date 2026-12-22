@@ -48,6 +48,8 @@ export class AgentsService {
         displayName: draft.displayName.trim() || null,
         isAdministrator: draft.isAdministrator,
         permissions: draft.permissions,
+        model: draft.model.trim(),
+        reasoning: draft.reasoning.trim(),
       })
       .pipe(
         tap(agent => this.store.upsert(AGENT_ENTITY_TYPE, agent)),
@@ -55,7 +57,7 @@ export class AgentsService {
       );
   }
 
-  /** Saves the agent's names and permissions in one request. */
+  /** Saves the agent's names, permissions, model and reasoning in one request. */
   update(agentId: string, draft: AgentDraft): Observable<Agent> {
     return this.http
       .put<Agent>(`${this.path}/${encodeURIComponent(agentId)}`, {
@@ -63,6 +65,8 @@ export class AgentsService {
         displayName: draft.displayName.trim() || null,
         isAdministrator: draft.isAdministrator,
         permissions: draft.permissions,
+        model: draft.model.trim(),
+        reasoning: draft.reasoning.trim(),
       })
       .pipe(tap(agent => this.store.upsert(AGENT_ENTITY_TYPE, agent)));
   }

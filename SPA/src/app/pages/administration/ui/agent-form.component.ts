@@ -7,7 +7,7 @@ import {
 } from '../data-access/agent-permissions';
 import { Agent, AgentDraft } from '../data-access/agents.models';
 
-/** Creates an agent, or edits an existing agent's names and permissions when an agent is given. */
+/** Creates an agent, or edits an existing agent's names, permissions and sandbox model when an agent is given. */
 @Component({
   selector: 'app-agent-form',
   imports: [ReactiveFormsModule],
@@ -24,6 +24,8 @@ export class AgentFormComponent {
       displayName: value?.displayName ?? '',
       isAdministrator: value?.isAdministrator ?? false,
       permissions: [...(value?.permissions ?? [])],
+      model: value?.model ?? '',
+      reasoning: value?.reasoning ?? '',
     });
   }
   @Output() readonly saved = new EventEmitter<AgentDraft>();
@@ -41,6 +43,8 @@ export class AgentFormComponent {
     displayName: new FormControl('', { nonNullable: true }),
     isAdministrator: new FormControl(false, { nonNullable: true }),
     permissions: new FormControl<string[]>([], { nonNullable: true, validators: [Validators.required] }),
+    model: new FormControl('', { nonNullable: true }),
+    reasoning: new FormControl('', { nonNullable: true }),
   });
 
   protected isChecked(permission: string): boolean {

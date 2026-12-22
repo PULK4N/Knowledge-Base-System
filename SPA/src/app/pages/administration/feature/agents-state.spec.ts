@@ -7,6 +7,8 @@ const codex: Agent = {
   displayName: 'Codex',
   isAdministrator: false,
   permissions: ['memory.write'],
+  model: '',
+  reasoning: '',
 };
 
 function reduce(...events: AgentsEvent[]): AgentsState {

@@ -51,6 +51,21 @@
       <p class="field-error" role="alert">Choose at least one permission, or make the agent an administrator.</p>
     }
 
+    <div class="identity-fields">
+      <div class="form-field">
+        <label for="agent-model">Model</label>
+        <input id="agent-model" type="text" autocomplete="off" formControlName="model"
+          placeholder="Runner default" aria-describedby="agent-model-help" />
+        <p id="agent-model-help" class="field-help">The model this agent runs on in a sandbox. A change recreates the sandbox container.</p>
+      </div>
+      <div class="form-field">
+        <label for="agent-reasoning">Reasoning</label>
+        <input id="agent-reasoning" type="text" autocomplete="off" formControlName="reasoning"
+          placeholder="Codex default" aria-describedby="agent-reasoning-help" />
+        <p id="agent-reasoning-help" class="field-help">For example low, medium or high.</p>
+      </div>
+    </div>
+
     <div class="editor-actions">
       <button type="button" class="secondary-button" (click)="cancelled.emit()">Cancel</button>
       <button type="submit" class="primary-action" [disabled]="saving">
