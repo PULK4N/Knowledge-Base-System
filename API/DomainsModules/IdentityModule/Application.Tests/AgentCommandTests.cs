@@ -107,6 +107,69 @@ public sealed class AgentCommandTests
         Assert.Equal((renamedUserName, renamedDisplayName), (agent.UserName, agent.DisplayName));
     }
 
+    [Theory]
+    [InlineData(null, null, null, null)]
+    [InlineData(" ", "", null, null)]
+    [InlineData(" gpt-6.1-sol ", " high ", "gpt-6.1-sol", "high")]
+    [InlineData(null, "low", "", "low")]
+    public async Task CreateAgent_AddsTheModelEventOnlyWhenAModelOrReasoningIsGiven(
+        string? model, string? reasoning, string? savedModel, string? savedReasoning)
+    {
+        var context = new IdentityTestContext();
+
+        var agent = await new CreateAgentCommand(context.Handler)
+        {
+            UserName = "codex",
+            Model = model,
+            Reasoning = reasoning
+        }.Execute(IdentityTestContext.Executor);
+
+        Assert.IsType<AgentCreatedV1>(context.Written[0].EventData);
+        if (savedModel is null)
+        {
+            Assert.Single(context.Written);
+            Assert.Equal(("", ""), (agent.Model, agent.Reasoning));
+            return;
+        }
+
+        var modelSet = Assert.IsType<AgentModelSetV1>(context.Written[1].EventData);
+        Assert.Equal(context.Written[0].EventExecutionInfo.AggregateId, context.Written[1].EventExecutionInfo.AggregateId);
+        Assert.Equal((savedModel, savedReasoning), (modelSet.Model, modelSet.Reasoning));
+        Assert.Equal((savedModel, savedReasoning), (agent.Model, agent.Reasoning));
+    }
+
+    [Theory]
+    [InlineData("gpt-6.1-sol", "high", false)]
+    [InlineData(" gpt-6.1-sol ", " high ", false)]
+    [InlineData("gpt-6.1-luna", "high", true)]
+    [InlineData("gpt-6.1-sol", null, true)]
+    [InlineData(null, null, true)]
+    public async Task UpdateAgent_SetsTheModelOnlyWhenItChanged(string? model, string? reasoning, bool changed)
+    {
+        var context = new IdentityTestContext()
+            .With(AgentId, new AgentCreatedV1("codex", "Codex", false, []))
+            .With(AgentId, new AgentModelSetV1("gpt-6.1-sol", "high"));
+
+        var agent = await new UpdateAgentCommand(context.Handler)
+        {
+            AgentId = AgentId.Value,
+            UserName = "codex",
+            DisplayName = "Codex",
+            Model = model,
+            Reasoning = reasoning
+        }.Execute(IdentityTestContext.Executor);
+
+        var expected = (model?.Trim() ?? "", reasoning?.Trim() ?? "");
+        Assert.IsType<AgentPermissionsSetV1>(context.Written[0].EventData);
+        Assert.Equal(changed ? 2 : 1, context.Written.Count);
+        if (changed)
+        {
+            var modelSet = Assert.IsType<AgentModelSetV1>(context.Written[1].EventData);
+            Assert.Equal(expected, (modelSet.Model, modelSet.Reasoning));
+        }
+        Assert.Equal(expected, (agent.Model, agent.Reasoning));
+    }
+
     [Fact]
     public async Task SetAgentPermissions_OnTheAdministratorAccount_IsRejectedAndWritesNothing()
     {
