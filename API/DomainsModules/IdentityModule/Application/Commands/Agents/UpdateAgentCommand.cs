@@ -10,8 +10,8 @@ using StateMachineIds = SharedModule.Constants.StateMachineIds;
 namespace IdentityModule.Application.Commands;
 
 /// <summary>
-/// Saves an agent's names and permissions in one write. The rename event is added only when the
-/// username or display name changed, so saving permissions alone leaves no rename in the history.
+/// Saves an agent's names, permissions and model in one write. The rename and model events are added
+/// only when those values changed, so saving permissions alone leaves no rename in the history.
 /// </summary>
 public sealed class UpdateAgentCommand(StateMachineHandler handler) : Command<AgentDto>
 {
@@ -20,6 +20,8 @@ public sealed class UpdateAgentCommand(StateMachineHandler handler) : Command<Ag
     public string? DisplayName { get; set; }
     public bool IsAdministrator { get; set; }
     public List<string> Permissions { get; set; } = [];
+    public string? Model { get; set; }
+    public string? Reasoning { get; set; }
 
     public override Task<bool> IsAuthorized(Executor executor) => Task.FromResult(executor.IsAdministrator);
 
@@ -31,13 +33,20 @@ public sealed class UpdateAgentCommand(StateMachineHandler handler) : Command<Ag
         var permissionsSet = EventPayload.Create(executor.Id, agentId, StateMachineIds.Identity,
             new AgentPermissionsSetV1(IsAdministrator, [..Permissions.Distinct()]));
 
+        var model = Model?.Trim() ?? string.Empty;
+        var reasoning = Reasoning?.Trim() ?? string.Empty;
+
         var stateInfos = await handler.ExecuteEvents(permissionsSet, states =>
         {
             var account = (AccountStateData)states.Single(state => state.AggregateId == agentId).StateData;
-            return account.UserName == userName && account.DisplayName == displayName
-                ? []
-                : [EventPayload.Create(executor.Id, agentId, StateMachineIds.Identity,
-                    new AgentRenamedV1(userName, displayName))];
+            var payloads = new List<EventPayload>();
+            if (account.UserName != userName || account.DisplayName != displayName)
+                payloads.Add(EventPayload.Create(executor.Id, agentId, StateMachineIds.Identity,
+                    new AgentRenamedV1(userName, displayName)));
+            if (account.Model != model || account.Reasoning != reasoning)
+                payloads.Add(EventPayload.Create(executor.Id, agentId, StateMachineIds.Identity,
+                    new AgentModelSetV1(model, reasoning)));
+            return payloads;
         });
 
         return AgentDto.FromStateData((AccountStateData)stateInfos[agentId].StateData);

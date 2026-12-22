@@ -7,9 +7,11 @@ public sealed record AgentDto(
     string UserName,
     string DisplayName,
     bool IsAdministrator,
-    List<string> Permissions)
+    List<string> Permissions,
+    string Model,
+    string Reasoning)
 {
     public static AgentDto FromStateData(AccountStateData account) =>
         new(account.Id.Value, account.UserName, account.DisplayName, account.IsAdministrator,
-            account.Permissions.ToList());
+            account.Permissions.ToList(), account.Model, account.Reasoning);
 }

@@ -18,7 +18,7 @@ public sealed class AccountListRepository(IIdentityModuleDbContext dbContext)
             .OrderByDescending(entry => entry.UpdatedAt)
             .ThenBy(entry => entry.UserName)
             .Select(entry => new AgentDto(entry.AccountId, entry.UserName, entry.DisplayName,
-                entry.IsAdministrator, entry.Permissions))
+                entry.IsAdministrator, entry.Permissions, entry.Model, entry.Reasoning))
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyDictionary<Guid, string>> GetNames(
