@@ -1,3 +1,4 @@
+using ProjectModule.Application.DTOs;
 using ProjectModule.Shared;
 
 namespace SandboxModule.Application.DTOs;
@@ -10,5 +11,6 @@ public sealed record RunnerSandboxDto(
     Guid AgentId,
     AgentCli AgentCli,
     List<Guid> AgentIds,
+    Dictionary<Guid, AgentModelDto> AgentModels,
     string RepositoryPath
 );

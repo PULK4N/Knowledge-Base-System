@@ -21,14 +21,16 @@ public sealed class ProvisionSandboxCommand(
     {
         var session = new SandboxSession(new ProjectId(ProjectId), new SandboxId(SandboxId));
         var keys = new Dictionary<Guid, string>();
+        var models = new Dictionary<Guid, AgentModelDto>();
         foreach (var user in await projects.Members(session))
         {
             var state = await handler.GetByAggregateId(AggregateId.FromDatabaseGuid(user.Value));
-            if (state?.StateData is not AccountStateData { IsCreated: true, IsAgent: true, IsDeleted: false })
+            if (state?.StateData is not AccountStateData { IsCreated: true, IsAgent: true, IsDeleted: false } account)
                 throw new InvalidOperationException("Every provisioned account must be an active agent.");
             keys.Add(user.Value, protector.Protect(user.Value, session));
+            models.Add(user.Value, new AgentModelDto(account.Model, account.Reasoning));
         }
 
-        return new SandboxProvisioningDto(protector.ProtectSupervisor(session), keys);
+        return new SandboxProvisioningDto(protector.ProtectSupervisor(session), keys, models);
     }
 }

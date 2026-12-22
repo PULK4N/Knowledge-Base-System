@@ -131,6 +131,10 @@ internal sealed class SandboxTestWorld
     public Commands.CompleteHostActionRequestCommand Complete(HostActionRequestDto request) =>
         new(Waiters, new AgentQueueSender(Queues, Projects)) { Request = request };
 
+    public Task SetModel(Executor agent, string model, string reasoning) =>
+        Handler.ExecuteEvents(EventPayload.Create(Administrator.Id, AggregateId.FromDatabaseGuid(agent.Id.Value),
+            StateMachineIds.Identity, new AgentModelSetV1(model, reasoning)));
+
     private async Task<Executor> CreateAgent(string userName)
     {
         var agentId = AggregateId.New();

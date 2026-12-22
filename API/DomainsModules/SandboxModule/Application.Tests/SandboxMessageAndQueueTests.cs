@@ -9,6 +9,7 @@ using ProjectModule.Shared;
 using EventSourcing.Shared.Models;
 using ProjectModule.Persistence.Interfaces;
 using ProjectModule.Application.Commands;
+using ProjectModule.Application.DTOs;
 using ProjectModule.Application.Queries;
 using SandboxModule.Application.Commands;
 using SandboxModule.Application.Queries;
@@ -138,12 +139,14 @@ public sealed class SandboxMessageAndQueueTests
     {
         var world = await SandboxTestWorld.Create(interrupt: false);
         var summaries = new StubProjectSummaries(world.ProjectId, Guid.NewGuid());
+        await world.SetModel(world.Agent, "gpt-6.1-sol", "high");
 
         var sandbox = Assert.Single(await new GetRunnerSandboxesQuery(summaries, world.Projects)
             .Execute(SandboxTestWorld.Administrator));
 
         Assert.Equal((world.ProjectId, world.SandboxId, world.Agent.Id.Value, SandboxTestWorld.RepositoryPath),
             (sandbox.ProjectId, sandbox.SandboxId, sandbox.AgentId, sandbox.RepositoryPath));
+        Assert.Equal(new AgentModelDto("gpt-6.1-sol", "high"), Assert.Single(sandbox.AgentModels).Value);
     }
 
     [Fact]
@@ -167,6 +170,7 @@ public sealed class SandboxMessageAndQueueTests
         {
             AgentId = world.Agent.Id.Value, Children = [world.OtherAgent.Id.Value]
         }.Execute(SandboxTestWorld.Administrator);
+        await world.SetModel(world.OtherAgent, "gpt-6.1-luna", "");
         var provision = new ProvisionSandboxCommand(world.Handler, world.Projects, keys)
         {
             ProjectId = world.ProjectId, SandboxId = world.SandboxId
@@ -174,6 +178,8 @@ public sealed class SandboxMessageAndQueueTests
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => provision.Execute(world.Agent));
         var bundle = await provision.Execute(SandboxTestWorld.Administrator);
         Assert.Equal(2, bundle.AgentKeys.Count);
+        Assert.Equal(new AgentModelDto("", ""), bundle.AgentModels[world.Agent.Id.Value]);
+        Assert.Equal(new AgentModelDto("gpt-6.1-luna", ""), bundle.AgentModels[world.OtherAgent.Id.Value]);
         Assert.True(keys.TryReadSupervisor(bundle.SupervisorKey, out var session));
         Assert.False(keys.TryUnprotect(bundle.SupervisorKey, out _));
         var supervisor = new Executor

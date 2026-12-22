@@ -30,7 +30,7 @@ public sealed class GetRunnerSandboxesQuery(
                 var members = await projects.Members(new SandboxSession(new ProjectId(summary.ProjectId), sandbox.Id));
                 sandboxes.Add(new RunnerSandboxDto(summary.ProjectId, project.ProjectName, sandbox.Id.Value,
                     config.CoordinatorAgentId.Value, sandbox.AgentCli, members.Select(id => id.Value).Order().ToList(),
-                    sandbox.RepositoryPath));
+                    await projects.AgentModels(members), sandbox.RepositoryPath));
             }
         }
 

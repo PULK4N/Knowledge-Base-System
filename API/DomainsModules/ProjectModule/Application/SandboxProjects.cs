@@ -7,6 +7,8 @@ using ActionModule.Shared.Models;
 using EventSourcing.Core;
 using EventSourcing.Shared.Models;
 using ProjectModule.Domain;
+using ProjectModule.Application.DTOs;
+using IdentityModule.Domain;
 using SharedModule.Constants;
 
 namespace ProjectModule.Application;
@@ -44,6 +46,20 @@ public sealed class SandboxProjects(StateMachineHandler stateMachineHandler) : I
             throw new InvalidOperationException("Configure this sandbox before provisioning it.");
         var graph = await AgentCoordination.Read(stateMachineHandler);
         return graph.ReachableFrom(config.CoordinatorAgentId);
+    }
+
+    /// <summary>The model and reasoning of each account; an account that is not an agent gets empty values.</summary>
+    public async Task<Dictionary<Guid, AgentModelDto>> AgentModels(IEnumerable<UserId> accountIds)
+    {
+        var models = new Dictionary<Guid, AgentModelDto>();
+        foreach (var accountId in accountIds)
+        {
+            var account = (await stateMachineHandler.GetByAggregateId(AggregateId.FromDatabaseGuid(accountId.Value)))
+                ?.StateData as AccountStateData;
+            models.Add(accountId.Value, new AgentModelDto(account?.Model ?? string.Empty, account?.Reasoning ?? string.Empty));
+        }
+
+        return models;
     }
 
     public async Task<ProjectStateData?> Get(Guid projectId) =>
