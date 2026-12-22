@@ -44,6 +44,10 @@ public sealed class AccountValidatorTests
         { [Agent], new AgentRenamedV1(" ", "Codex"), nameof(UserNameRequiredValidator) },
         { [Agent, Deleted], new AgentPermissionsSetV1(false, ["skills.read"]), nameof(AccountMustNotBeDeletedValidator) },
         { [Agent, Deleted], new AgentRenamedV1("codex-cli", "Codex CLI"), nameof(AccountMustNotBeDeletedValidator) },
+        { [Agent], new AgentModelSetV1("gpt-6.1-sol", "high"), null },
+        { [Agent], new AgentModelSetV1("", ""), null },
+        { [Administrator], new AgentModelSetV1("gpt-6.1-sol", "high"), nameof(AccountMustBeAgentValidator) },
+        { [Agent, Deleted], new AgentModelSetV1("gpt-6.1-sol", "high"), nameof(AccountMustNotBeDeletedValidator) },
 
         { [Agent], Deleted, null },
         { [Administrator], Deleted, nameof(AccountMustBeAgentValidator) },

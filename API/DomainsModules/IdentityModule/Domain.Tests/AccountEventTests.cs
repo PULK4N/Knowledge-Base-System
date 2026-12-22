@@ -88,4 +88,28 @@ public sealed class AccountEventTests
         Assert.True(account.IsAgent);
         Assert.Equal(["memory.write"], account.Permissions);
     }
+
+    public static TheoryData<IEvent[], string, string> AgentModelHistories => new()
+    {
+        { [new AgentCreatedV1("codex", "Codex", false, [])], "", "" },
+        { [new AgentCreatedV1("codex", "Codex", false, []), new AgentModelSetV1("gpt-6.1-sol", "high")], "gpt-6.1-sol", "high" },
+        {
+            [
+                new AgentCreatedV1("codex", "Codex", false, []),
+                new AgentModelSetV1("gpt-6.1-sol", "high"),
+                new AgentModelSetV1("", "low")
+            ],
+            "", "low"
+        }
+    };
+
+    [Theory]
+    [MemberData(nameof(AgentModelHistories))]
+    public void AgentModelSet_ReplacesModelAndReasoning(IEvent[] events, string model, string reasoning)
+    {
+        var account = IdentityStateMachine.Replay(AccountId, events);
+
+        Assert.Equal((model, reasoning), (account.Model, account.Reasoning));
+        Assert.Equal("codex", account.UserName);
+    }
 }
