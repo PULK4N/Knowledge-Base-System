@@ -41,6 +41,8 @@ public sealed class AgentsController(IExecutorProvider executorProvider) : Actio
         command.DisplayName = request.DisplayName;
         command.IsAdministrator = request.IsAdministrator;
         command.Permissions = request.Permissions;
+        command.Model = request.Model;
+        command.Reasoning = request.Reasoning;
         return Ok(await Execute(command));
     }
 
@@ -55,6 +57,8 @@ public sealed class AgentsController(IExecutorProvider executorProvider) : Actio
         command.DisplayName = request.DisplayName;
         command.IsAdministrator = request.IsAdministrator;
         command.Permissions = request.Permissions;
+        command.Model = request.Model;
+        command.Reasoning = request.Reasoning;
         return Ok(await Execute(command));
     }
 

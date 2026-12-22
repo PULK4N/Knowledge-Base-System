@@ -12,4 +12,8 @@ public sealed record UpdateAgentRequest
     public bool IsAdministrator { get; init; }
 
     public List<string> Permissions { get; init; } = [];
+
+    public string? Model { get; init; }
+
+    public string? Reasoning { get; init; }
 }
