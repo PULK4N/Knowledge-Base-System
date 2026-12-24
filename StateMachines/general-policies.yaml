@@ -1,6 +1,7 @@
 id: general-policies-state-machine
 stateData: GeneralPoliciesStateData
 initializationEvents:
+  - DefaultToolsPolicyUpdatedV1
   - GeneralPolicyAddedV1
   - GeneralPolicyAddedV2
   - TopicCreatedV1
@@ -12,6 +13,7 @@ projections:
   - TopicPolicyTextProjector
   - AgentFamilyPolicyTextProjector
 events:
+  DefaultToolsPolicyUpdatedV1: {}
   GeneralPolicyAddedV1:
     preEventValidators:
       - GeneralPolicyMustNotExistValidator
