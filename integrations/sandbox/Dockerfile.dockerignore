@@ -2,6 +2,7 @@
 !integrations/sandbox/marketplace.json
 !integrations/sandbox/supervisor.py
 !integrations/sandbox/managed.py
+!integrations/sandbox/server.py
 !integrations/sandbox/entrypoint.sh
 !integrations/codex/plugins/mcp-knowledge-base/**
 **/__pycache__

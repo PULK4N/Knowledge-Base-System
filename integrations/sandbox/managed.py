@@ -322,6 +322,9 @@ def main():
     inbox = Inbox(state / "inbox.sqlite3")
     workers = {aid: launch(aid, key, agent_settings(config, aid), kb, workspace, login, True)
                for aid, key in keys.items()}
+    # Imported here because the server module needs the classes above, and one-off runs of this file do not need it.
+    from server import create_app, is_address_of, serve
+    serve(create_app(workers, inbox, is_address_of(os.environ.get("KB_CONTAINER", "knowledge-base-api"))))
     while True:
         try:
             for aid, worker in workers.items():
@@ -355,4 +358,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # server.py imports this file as `managed`; running that same copy keeps its classes, such as Refused, one and the same.
+    import managed
+    managed.main()
