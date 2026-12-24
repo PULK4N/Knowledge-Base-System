@@ -128,7 +128,7 @@ public sealed class HostActionRequestCommandTests
         Assert.False(await world.Complete(world.QueuedRuns().Single()).IsAuthorized(world.Agent));
         Assert.False(await new PullHostActionRequestsQuery(world.Queues).IsAuthorized(world.Agent));
         Assert.False(await new GetRunnerSandboxesQuery(null!, null!).IsAuthorized(world.Agent));
-        Assert.False(await new SendSandboxMessageCommand(null!, world.Projects).IsAuthorized(world.Agent));
+        Assert.False(await new SendSandboxMessageCommand(world.Handler, null!, world.Projects).IsAuthorized(world.Agent));
     }
 
     private static Task<List<DTOs.HostActionRequestDto>> Pull(SandboxTestWorld world, params string[] paths) =>

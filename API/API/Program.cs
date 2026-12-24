@@ -1,3 +1,4 @@
+using ProjectModule.Application.Sandboxes;
 using ActionModule.API;
 using ActionModule.Shared;
 using AdministrationModule.API.Controllers;
@@ -163,6 +164,9 @@ builder.Services.RegisterActions(
 );
 builder.Services.RegisterSettingsModuleApplication();
 builder.Services.RegisterProjectModuleApplication();
+builder.Services.AddSingleton(new SandboxServerOptions(
+    builder.Configuration[SandboxServerOptions.ServerUrlKey] ?? SandboxServerOptions.DefaultServerUrl));
+builder.Services.AddHttpClient<ISandboxServer, HttpSandboxServer>(client => client.Timeout = TimeSpan.FromSeconds(60));
 builder.Services.RegisterSandboxModuleApplication();
 builder.Services.RegisterAgentTaskModuleApplication();
 builder.Services.RegisterMemoryModuleApi();

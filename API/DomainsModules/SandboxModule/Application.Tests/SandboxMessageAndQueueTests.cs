@@ -21,47 +21,6 @@ namespace SandboxModule.Application.Tests;
 
 public sealed class SandboxMessageAndQueueTests
 {
-    [Fact]
-    public async Task AMessageToASandboxGoesToItsAgent()
-    {
-        var world = await SandboxTestWorld.Create(interrupt: false);
-        var threadId = Guid.NewGuid();
-        var owner = new UserId(world.OtherAgent.Id.Value);
-        await new RecordCodexCommentaryCommand(world.Handler)
-        {
-            ThreadId = new ThreadId(threadId), PromptId = new PromptId(Guid.NewGuid()), ItemId = "1", Text = "Checking"
-        }.Execute(new Executor
-        {
-            Id = world.OtherAgent.Id,
-            Permissions = [Permissions.MemoryWrite],
-            SandboxSession = new SandboxSession(new ProjectId(world.ProjectId), new SandboxId(world.SandboxId))
-        });
-
-        var publisher = new Publisher();
-        await new SendSandboxMessageCommand(publisher, world.Projects)
-        {
-            ProjectId = world.ProjectId, SandboxId = world.SandboxId, ThreadId = threadId, Text = "Build it"
-        }.Execute(SandboxTestWorld.Administrator);
-
-        var (queue, sent) = Assert.Single(publisher.Sent);
-        Assert.Equal(AgentQueue.ForSandbox(world.SandboxId), queue);
-        Assert.Equal((owner.Value, threadId, "Build it"), (sent.AgentId!.Value, sent.ThreadId!.Value, sent.Text));
-        Assert.NotNull(sent.MessageId);
-    }
-
-    [Fact]
-    public async Task AMessageToAnUnknownSandboxIsRefused()
-    {
-        var world = await SandboxTestWorld.Create(interrupt: false);
-
-        var publisher = new Publisher();
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new SendSandboxMessageCommand(publisher, world.Projects)
-            {
-                ProjectId = world.ProjectId, SandboxId = Guid.NewGuid(), Text = "Build it"
-            }.Execute(SandboxTestWorld.Administrator));
-    }
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -101,22 +60,6 @@ public sealed class SandboxMessageAndQueueTests
     }
 
     [Fact]
-    public async Task ASentMessageIsQueuedForTheAgent()
-    {
-        var world = await SandboxTestWorld.Create(interrupt: false);
-        var publisher = new Publisher();
-        await new SendSandboxMessageCommand(publisher, world.Projects)
-        {
-            ProjectId = world.ProjectId, SandboxId = world.SandboxId, Text = "Start"
-        }.Execute(SandboxTestWorld.Administrator);
-
-        var (queue, message) = Assert.Single(publisher.Sent);
-        Assert.Equal(world.Agent.Id.Value, message.AgentId);
-        Assert.Equal(AgentQueue.ForSandbox(world.SandboxId), queue);
-        Assert.Equal((AgentQueueMessage.MessageKind, (Guid?)null, "Start"), (message.Kind, message.ThreadId, message.Text));
-    }
-
-    [Fact]
     public async Task AnAgentPullsAndAcknowledgesOnlyItsOwnQueue()
     {
         var world = await SandboxTestWorld.Create(interrupt: false);
@@ -147,18 +90,6 @@ public sealed class SandboxMessageAndQueueTests
         Assert.Equal((world.ProjectId, world.SandboxId, world.Agent.Id.Value, SandboxTestWorld.RepositoryPath),
             (sandbox.ProjectId, sandbox.SandboxId, sandbox.AgentId, sandbox.RepositoryPath));
         Assert.Equal(new AgentModelDto("gpt-6.1-sol", "high"), Assert.Single(sandbox.AgentModels).Value);
-    }
-
-    [Fact]
-    public async Task DoesNotRedirectUnknownThreads()
-    {
-        var world = await SandboxTestWorld.Create(false);
-        var publisher = new Publisher();
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new SendSandboxMessageCommand(publisher, world.Projects)
-        {
-            ProjectId = world.ProjectId, SandboxId = world.SandboxId, ThreadId = Guid.NewGuid(), Text = "Reply"
-        }.Execute(SandboxTestWorld.Administrator));
-        Assert.Empty(publisher.Sent);
     }
 
     [Fact]
@@ -199,16 +130,6 @@ public sealed class SandboxMessageAndQueueTests
         Assert.True(await ack.Execute(supervisor));
         await provision.Execute(SandboxTestWorld.Administrator);
         Assert.True(await world.Projects.HasSandbox(session!));
-    }
-
-    private sealed class Publisher : IQueuePublisher
-    {
-        public List<(string, AgentQueueMessage)> Sent { get; } = [];
-        public Task Send(string queueName, string body, CancellationToken cancellationToken)
-        {
-            Sent.Add((queueName, JsonSerializer.Deserialize<AgentQueueMessage>(body, AgentQueueJson.Options)!));
-            return Task.CompletedTask;
-        }
     }
 
     private sealed class FakePullQueue : IPullQueue

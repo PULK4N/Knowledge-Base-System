@@ -36,6 +36,26 @@ public sealed class SandboxProjects(StateMachineHandler stateMachineHandler) : I
             : null;
     }
 
+    public async Task<ProjectStateData> WithSandbox(Guid projectId, Guid sandboxId)
+    {
+        var project = await Get(projectId)
+            ?? throw new InvalidOperationException($"Project '{projectId}' does not exist.");
+        return project.Sandboxes.ContainsKey(new SandboxId(sandboxId))
+            ? project
+            : throw new InvalidOperationException($"The project has no sandbox '{sandboxId}'.");
+    }
+
+    /// <summary>The session of a thread that an agent of this sandbox owns; its agent is always set.</summary>
+    public async Task<MemoryStateData> SessionIn(SandboxId sandboxId, Guid threadId)
+    {
+        var session = await Session(threadId);
+        if (session is not { AgentId: not null })
+            throw new InvalidOperationException("The session has no sandbox agent to reply to.");
+        return session.SandboxId is { } owner && owner != sandboxId
+            ? throw new InvalidOperationException("The session belongs to another sandbox.")
+            : session;
+    }
+
     public async Task<bool> HasSandbox(SandboxSession session) =>
         (await Get(session.ProjectId.Value))?.SandboxConfiguration?.Sandboxes.ContainsKey(session.SandboxId) == true;
 
