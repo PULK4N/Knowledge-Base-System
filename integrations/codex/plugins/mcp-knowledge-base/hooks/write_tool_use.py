@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from load_policies import kb_repository_path
+from script_results import after_script
 from write_memory import (
     MemoryHookError,
     MemoryHookQueue,
@@ -192,6 +193,7 @@ def main() -> int:
         return 0
 
     try:
+        event = {}
         event = read_event(sys.stdin.buffer)
         if not isinstance(event, dict):
             raise MemoryHookError("Codex hook input was not a JSON object.")
@@ -204,6 +206,8 @@ def main() -> int:
             )
         }
 
+    if isinstance(event, dict):
+        output = after_script(event, output)
     if output is not None:
         print(json.dumps(output))
     return 0
