@@ -420,6 +420,7 @@ class ContainerSyncTests(unittest.TestCase):
         create = self.docker.commands[2]
         self.assertIn(f"{self.repo}:/workspace", create)
         self.assertIn("/workspace/.git", create)
+        self.assertIn(f"{Path(sandbox.__file__).resolve().parent}:/opt/Knowledge-Base-System/scripts:ro", create)
         self.assertNotIn("KB_API_KEY", " ".join(create))
         self.assertNotIn("secret", " ".join(create))
         self.assertIn("KB_MANAGED=1", create)
@@ -447,6 +448,7 @@ class ContainerSyncTests(unittest.TestCase):
         self.sync.create(entry, "image", managed=False)
         create = self.docker.commands[-2]
         self.assertIn("KB_API_KEY=key-a1", create)
+        self.assertIn(sandbox.SCRIPTS_MOUNT, create)
         self.assertIn("KB_PROJECT_ID=p1", create)
         self.assertIn("KB_SANDBOX_ID=s1", create)
         self.assertIn(f"KB_REPOSITORY_PATH={self.repo}", create)

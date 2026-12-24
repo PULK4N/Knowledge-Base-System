@@ -56,6 +56,7 @@ DEFAULT_MODEL = "gpt-6.1-sol"
 LABEL_ID = "kb-sandbox.id"
 LABEL_HASH = "kb-sandbox.hash"
 LABEL_MANAGED = "kb-sandbox.managed"
+SCRIPTS_MOUNT = f"{Path(__file__).resolve().parent}:/opt/Knowledge-Base-System/scripts:ro"
 CONTAINER_HOME = "/home/sandbox"
 PROJECT_REFRESH_SECONDS = 60.0
 HEAVY = "Heavy"
@@ -590,6 +591,7 @@ class ContainerSync:
             "--label", f"{LABEL_MANAGED}={'true' if managed else 'false'}",
             "-v", f"{sandbox['repositoryPath']}:/workspace",
             "-v", "/workspace/.git",
+            "-v", SCRIPTS_MOUNT,
             "-v", f"{logs}:/logs",
             *runtime,
             "-e", f"KB_URL={self.config.container_kb_url}",
@@ -631,6 +633,7 @@ def definition_hash(sandbox: Dict[str, Any], image_id: str, model: str) -> str:
     """Changes when anything the container is created from changes, including the image."""
     definition = json.dumps({
         "sessionKeyVersion": 3,
+        "scriptsMount": SCRIPTS_MOUNT,
         "agentIds": sorted(sandbox.get("agentIds", [])),
         "agentModels": sandbox.get("agentModels", {}),
         "projectId": str(sandbox.get("projectId", "")),
