@@ -14,6 +14,18 @@ import kb_mcp  # noqa: E402
 
 
 class McpDiagnosticsTests(unittest.TestCase):
+    @patch.dict(kb_mcp.os.environ, {"KB_MCP_DEBUG": ""})
+    def test_successful_response_is_not_echoed_by_default(self):
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = b'{"result":"once"}'
+        with patch.object(kb_mcp.urllib.request, "urlopen", return_value=response), \
+                contextlib.redirect_stderr(io.StringIO()) as stderr:
+            body = kb_mcp._McpSession("test-key")._send({"method": "tools/call"})
+        self.assertIn("once", body)
+        self.assertEqual("", stderr.getvalue())
+
+    @patch.dict(kb_mcp.os.environ, {"KB_MCP_DEBUG": "1"})
     def test_response_keeps_body_and_redacts_key_on_stderr(self) -> None:
         response = MagicMock()
         response.__enter__.return_value = response

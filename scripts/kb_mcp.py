@@ -33,8 +33,8 @@ import uuid
 from pathlib import Path
 from typing import Callable, NoReturn
 
-API_URL = "http://localhost:5231"
-MCP_URL = f"{API_URL}/mcp"
+API_URL = (os.environ.get("KB_URL", "").strip() or "http://localhost:5231").rstrip("/")
+MCP_URL = os.environ.get("MCP_KNOWLEDGE_BASE_URL", "").strip() or f"{API_URL}/mcp"
 PROTOCOL_VERSION = "2025-06-18"
 TIMEOUT_SECONDS = 60.0
 
@@ -62,7 +62,10 @@ def call_tool(tool: str, arguments: dict[str, object]) -> object:
         )
     finally:
         client.close()
-    return _tool_result(tool, result)
+    try:
+        return _tool_result(tool, result)
+    except KbMcpError as error:
+        raise KbMcpError(str(error).replace(api_key, "[REDACTED]")) from None
 
 
 def rest_get(path: str, timeout_seconds: float = TIMEOUT_SECONDS) -> object:
@@ -309,7 +312,8 @@ class _McpSession:
                 if session_header:
                     self._session_header = session_header
                 body = response.read().decode("utf-8")
-                self._print_response(payload, response.status, body)
+                if os.environ.get("KB_MCP_DEBUG") == "1":
+                    self._print_response(payload, response.status, body)
                 return body
         except urllib.error.HTTPError as error:
             detail = error.read().decode("utf-8", errors="replace").strip()

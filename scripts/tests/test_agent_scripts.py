@@ -1,0 +1,63 @@
+"""Offline checks for agent-facing scripts, including tools hidden from discovery."""
+
+from __future__ import annotations
+
+import ast
+import contextlib
+import io
+import os
+import re
+import runpy
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+SCRIPTS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SCRIPTS))
+
+import kb_mcp
+
+GROUPS = "feature policy skill memory project host task knowledge".split()
+ID = "00000000-0000-0000-0000-000000000001"
+
+
+class AgentScriptTests(unittest.TestCase):
+    def test_operation_coverage(self):
+        # Tool names are literals in each module's MCP registration, even for factory helpers.
+        modules = SCRIPTS.parent / "API" / "DomainsModules"
+        names = {name for file in modules.glob("*/MCP/**/*.cs")
+                 if "obj" not in file.parts and "bin" not in file.parts
+                 for name in re.findall(r'"([a-z]+_[a-z_]+)"', file.read_text(encoding="utf-8"))}
+        calls = set()
+        for group in GROUPS:
+            for script in (SCRIPTS / group).rglob("*.py"):
+                for node in ast.walk(ast.parse(script.read_text(encoding="utf-8"))):
+                    if isinstance(node, ast.Call) and (
+                        isinstance(node.func, ast.Attribute) and node.func.attr == "call_tool"
+                        or isinstance(node.func, ast.Name) and node.func.id == "read"
+                    ):
+                        calls.add(ast.literal_eval(node.args[0]))
+        self.assertTrue(names)
+        self.assertEqual(names, calls)
+
+    def test_read_arguments(self):
+        cases = [
+            ("feature/record/get", [ID, ID, ID, "--order-number", "8"], "feature_record_get",
+             {"featureId": ID, "recordIds": [ID, ID], "orderNumber": 8}),
+            ("skill/search", ["how to test", "test", "tests"], "skill_search",
+             {"query": "how to test", "keywords": ["test", "tests"]}),
+            ("memory/tool_call/search", ["--input-keywords", "a", "b", "--page", "2"],
+             "memory_tool_call_search", {"inputKeywords": ["a", "b"], "page": 2}),
+            ("host/action/list", [], "host_action_list", {"repositoryPath": "repo with spaces"}),
+            ("skill/list", [], "skill_list", {}),
+        ]
+        for path, args, name, expected in cases:
+            script = str(SCRIPTS / (path + ".py"))
+            with self.subTest(path=path), patch.object(sys, "argv", [script, *args]), \
+                    patch.dict(os.environ, KB_REPOSITORY_PATH="repo with spaces"), \
+                    patch.object(kb_mcp, "call_tool", return_value={}) as call, \
+                    contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as result:
+                runpy.run_path(script, run_name="__main__")
+            self.assertEqual(0, result.exception.code)
+            call.assert_called_once_with(name, expected)

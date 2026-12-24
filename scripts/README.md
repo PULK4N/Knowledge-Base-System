@@ -1,6 +1,6 @@
 # Knowledge Base scripts
 
-Scripts that write large content (plans, skills, references, overviews) to the Knowledge Base from a file, so the content never passes through an agent's context. They call the Knowledge Base MCP through the shared `scripts/kb_mcp.py`.
+Use the scripts for Knowledge Base reads and writes. Scripts that write large content read it from a file so it stays out of the agent context. They call the Knowledge Base MCP through the shared `scripts/kb_mcp.py`.
 
 ## Running a script
 
@@ -25,11 +25,11 @@ are missing or blank, the script exits with a message naming them.
 On success a script prints the tool result as JSON. On failure it prints the error
 to stderr and exits with code 1.
 
-The shared `kb_mcp.py` client always prints MCP HTTP response status and body to
+Set `KB_MCP_DEBUG=1` to print successful HTTP response status and body to
 stderr, including failures, with the API key redacted. Connection failures include
 their underlying error; when no response arrives, there is no HTTP body to print.
 Every Knowledge Base script inherits this behavior by calling `kb_mcp.call_tool`;
-individual scripts need no diagnostic argument or logging setup.
+individual scripts need no diagnostic argument or logging setup. By default successful calls print only their result. Use `KB_URL` for a separate API host and `MCP_KNOWLEDGE_BASE_URL` for an explicit MCP endpoint.
 
 ## Naming convention
 
@@ -49,7 +49,7 @@ After the area, the action words stay joined with `_`:
 | `skill_use_scenarios_set` | `scripts/skill/use_scenarios/set.py` |
 | `skill_reference_auto_load_update` | `scripts/skill/reference/auto_load_update.py` |
 
-Every MCP tool that writes has a script, including runtime tools such as `host_action_request`
+Every registered operation has a script, including runtime tools such as `host_action_request`
 (`scripts/host/action/request.py`) and `memory_summary_add` (`scripts/memory/summary/add.py`). The read tool
 `memory_prompt_window_get` has `scripts/memory/prompt_window/get.py`.
 Agents outside a sandbox wait for a host action's result with `scripts/host/action/wait.py
@@ -61,8 +61,7 @@ every field not given, and Lua scripts, schemas and templates are read from file
 
 A script that makes several calls takes the path of its main tool. Every tool that
 edits content also gets `append.py` and `prepend.py` next to its `update.py`
-(`scripts/skill/append.py`, `scripts/skill/reference/prepend.py`). Read tools get
-no script.
+(`scripts/skill/append.py`, `scripts/skill/reference/prepend.py`). Read scripts use positional arguments for required values and named options for optional filters. For instance, run `python scripts/skill/search.py "how to write a plan" plan` from this repository. Use `--help` for the script’s arguments.
 
 ## File formats
 
