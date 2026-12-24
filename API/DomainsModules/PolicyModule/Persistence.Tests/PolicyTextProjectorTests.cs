@@ -61,6 +61,7 @@ public sealed class PolicyTextProjectorTests
         var text = await new PolicyTextRepository(context).Get("claude", [new TopicName("cloud")]);
 
         Assert.Equal(string.Empty, text.GeneralText);
+        Assert.Empty(text.ToolsTemplate);
         Assert.Equal(string.Empty, text.AgentFamilyText);
         Assert.Empty(text.TopicTexts);
     }
@@ -94,6 +95,19 @@ public sealed class PolicyTextProjectorTests
             topicText,
             context.TopicPolicyTexts.Single(text => text.TopicName == "cloud").Text
         );
+    }
+
+    [Fact]
+    public async Task Replay_keeps_one_unexpanded_tools_template()
+    {
+        await using var context = CreateContext();
+        var repository = new PolicyTextRepository(context);
+        var state = CreateGeneralPolicies("General");
+        state.DefaultToolsPolicy = "{{skill_scripts}}";
+        await Project(repository, state);
+        await Project(repository, state);
+        Assert.Equal(state.DefaultToolsPolicy, (await repository.Get(null, [])).ToolsTemplate);
+        Assert.Single(context.GeneralPolicyTexts);
     }
 
     private static async Task Project(
