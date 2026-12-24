@@ -13,7 +13,9 @@ projections:
   - TopicPolicyTextProjector
   - AgentFamilyPolicyTextProjector
 events:
-  DefaultToolsPolicyUpdatedV1: {}
+  DefaultToolsPolicyUpdatedV1:
+    preEventValidators:
+      - DefaultToolsPolicyValidator
   GeneralPolicyAddedV1:
     preEventValidators:
       - GeneralPolicyMustNotExistValidator
