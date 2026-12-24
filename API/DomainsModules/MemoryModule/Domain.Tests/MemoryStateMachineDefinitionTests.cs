@@ -19,6 +19,7 @@ public sealed class MemoryStateMachineDefinitionTests
         EventTypeContainer.AddEventType(typeof(CodexPromptHookRecordedV1));
         EventTypeContainer.AddEventType(typeof(MemorySandboxAssignedV1));
         EventTypeContainer.AddEventType(typeof(MemoryTaskAssignedV1));
+        EventTypeContainer.AddEventType(typeof(SandboxSessionStartedV1));
         EventTypeContainer.AddEventType(typeof(MemoryRootTaskArchivedV1));
         EventTypeContainer.AddEventType(typeof(MemoryProjectAssignedV1));
         EventTypeContainer.AddEventType(typeof(CodexToolCallRecordedV1));
@@ -38,6 +39,7 @@ public sealed class MemoryStateMachineDefinitionTests
         EventValidatorContainer.AddEventValidator(typeof(PromptUsageMustBeValidValidator));
         EventValidatorContainer.AddEventValidator(typeof(MemorySandboxCanBeAssignedValidator));
         EventValidatorContainer.AddEventValidator(typeof(MemoryTaskCanBeAssignedValidator));
+        EventValidatorContainer.AddEventValidator(typeof(SandboxSessionCanBeStartedValidator));
         EventValidatorContainer.AddEventValidator(typeof(MemoryRootTaskCanBeArchivedValidator));
         EventValidatorContainer.AddEventValidator(typeof(MemoryProjectCanBeAssignedValidator));
         EventValidatorContainer.AddEventValidator(typeof(PromptUsageMustNotBeSetValidator));
@@ -93,6 +95,7 @@ public sealed class MemoryStateMachineDefinitionTests
         Assert.Equal(
             [
                 nameof(MemoryTaskAssignedV1),
+                nameof(SandboxSessionStartedV1),
                 nameof(CodexPromptHookRecordedV1),
                 nameof(CodexToolCallRecordedV1),
                 nameof(CodexCommentaryRecordedV1),
