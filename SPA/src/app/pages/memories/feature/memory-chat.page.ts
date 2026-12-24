@@ -1,6 +1,6 @@
 import { AsyncPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   Observable,
   catchError,
@@ -16,8 +16,8 @@ import {
   switchMap,
 } from 'rxjs';
 import { LoadState, toUserMessage } from '../../../core/http/load-state';
-import { SandboxTarget } from '../../projects/data-access/project-sandbox.models';
-import { SandboxMessageFormComponent } from '../../projects/ui/sandbox-message-form.component';
+import { SandboxTarget, UnsentMessage } from '../../projects/data-access/project-sandbox.models';
+import { SandboxMessageFormComponent, UNSENT_MESSAGE_STATE } from '../../projects/ui/sandbox-message-form.component';
 import { MarkdownContentComponent } from '../../skills/ui/markdown-content.component';
 import { MemoryLiveService } from '../data-access/memory-live.service';
 import { MemoryLightConversation, MemoryTaskRoot } from '../data-access/memory.models';
@@ -102,6 +102,10 @@ export class MemoryChatPage {
   private readonly live = inject(MemoryLiveService);
 
   protected readonly emptyBlocks = [];
+
+  /** Read from the navigation, not from the browser history, so a reload does not bring the text back. */
+  protected readonly unsent = (inject(Router).currentNavigation()?.extras.state?.[UNSENT_MESSAGE_STATE] ??
+    null) as UnsentMessage | null;
 
   /**
    * Fetches the light session on open and again on every live update. Each

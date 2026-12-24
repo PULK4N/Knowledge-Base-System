@@ -1,5 +1,5 @@
-@if (send$ | async; as sending) {
-  <form class="stacked-form sandbox-message-form" (submit)="$event.preventDefault(); send()">
+@if (request$ | async; as sending) {
+  <form class="stacked-form sandbox-message-form" (submit)="$event.preventDefault(); send(false)">
     @if (targets().length > 1) {
       <label>
         <span>Sandbox</span>
@@ -23,19 +23,41 @@
         [placeholder]="hint()"
         [value]="text()"
         (input)="text.set($any($event.target).value)"
-        (keydown.control.enter)="send()"
+        (keydown.control.enter)="send(false)"
       ></textarea>
     </label>
     <div class="item-actions">
       <button class="primary-button" type="submit" [disabled]="!canSend() || sending.status === 'saving'">
-        {{ sending.status === 'saving' ? 'Sending…' : 'Send' }}
+        {{ sending.status === 'saving' && sending.kind === 'send' ? 'Sending…' : 'Send' }}
       </button>
-      @if (sending.status === 'idle' && sentCount() > 0) {
-        <span class="muted" role="status">Sent. The agent picks it up when its current turn ends.</span>
+      @if (threadId() !== null) {
+        <button
+          class="secondary-button"
+          type="button"
+          title="Stops what the agent is doing, then sends the message"
+          [disabled]="!canSend() || sending.status === 'saving'"
+          (click)="send(true)"
+        >
+          {{ sending.status === 'saving' && sending.kind === 'interrupt' ? 'Sending…' : 'Stop and send' }}
+        </button>
+        <button
+          class="secondary-button"
+          type="button"
+          title="Stops what the agent is doing"
+          [disabled]="selected() === null || sending.status === 'saving'"
+          (click)="stop()"
+        >
+          {{ sending.status === 'saving' && sending.kind === 'stop' ? 'Stopping…' : 'Stop' }}
+        </button>
+      }
+      @if (sending.status === 'idle' && notice()) {
+        <span class="muted" role="status">{{ notice() }}</span>
       }
     </div>
     @if (sending.status === 'error') {
       <p class="form-error" role="alert">{{ sending.message }}</p>
+    } @else if (unsentError()) {
+      <p class="form-error" role="alert">{{ unsentError() }}</p>
     }
   </form>
 }

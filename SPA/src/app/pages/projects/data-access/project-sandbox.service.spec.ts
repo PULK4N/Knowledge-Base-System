@@ -72,12 +72,19 @@ describe('ProjectSandboxService', () => {
   });
 
   it('sends a message with its thread and trimmed text', async () => {
-    const result = firstValueFrom(service.sendMessage(projectId, 's1', '  build it ', 'thread-1'));
+    const result = firstValueFrom(service.sendMessage(projectId, 's1', '  build it ', 'thread-1', true));
     const request = http.expectOne(`${path}/s1/messages`);
 
-    expect(request.request.body).toEqual({ threadId: 'thread-1', text: 'build it' });
-    request.flush({ messageId: 'm1' });
+    expect(request.request.body).toEqual({ threadId: 'thread-1', text: 'build it', interrupt: true });
+    request.flush({ sessionId: 'memory-1', error: null });
 
-    await expect(result).resolves.toBeUndefined();
+    await expect(result).resolves.toEqual({ sessionId: 'memory-1', error: null });
+  });
+
+  it('stops the turn of a session', async () => {
+    const result = firstValueFrom(service.stopSession(projectId, 's1', 'thread-1'));
+    http.expectOne({ method: 'POST', url: `${path}/s1/sessions/thread-1/stop` }).flush(null);
+
+    await result;
   });
 });

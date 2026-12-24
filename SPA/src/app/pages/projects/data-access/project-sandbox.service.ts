@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 import {
   HostActionRequest,
   ProjectSandboxConfiguration,
+  SandboxMessageSent,
   SandboxRequest,
 } from './project-sandbox.models';
 
@@ -56,14 +57,28 @@ export class ProjectSandboxService {
     return this.http.delete<void>(`${this.path(projectId)}/${encodeURIComponent(sandboxId)}`);
   }
 
-  /** Without a thread the sandbox starts a new one; with one, the text continues that thread. */
-  sendMessage(projectId: string, sandboxId: string, text: string, threadId: string | null): Observable<void> {
-    return this.http
-      .post<unknown>(`${this.path(projectId)}/${encodeURIComponent(sandboxId)}/messages`, {
-        threadId,
-        text: text.trim(),
-      })
-      .pipe(map(() => undefined));
+  /**
+   * Without a thread the sandbox starts a new session; with one, the text joins its running turn or starts
+   * the next one. `interrupt` stops the running turn before the text is sent.
+   */
+  sendMessage(
+    projectId: string,
+    sandboxId: string,
+    text: string,
+    threadId: string | null,
+    interrupt: boolean,
+  ): Observable<SandboxMessageSent> {
+    return this.http.post<SandboxMessageSent>(
+      `${this.path(projectId)}/${encodeURIComponent(sandboxId)}/messages`,
+      { threadId, text: text.trim(), interrupt },
+    );
+  }
+
+  stopSession(projectId: string, sandboxId: string, threadId: string): Observable<void> {
+    return this.http.post<void>(
+      `${this.path(projectId)}/${encodeURIComponent(sandboxId)}/sessions/${encodeURIComponent(threadId)}/stop`,
+      null,
+    );
   }
 
   private path(projectId: string): string {

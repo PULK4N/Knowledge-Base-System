@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { provideKnowledgeMarkdown } from '../../../shared/markdown/markdown.providers';
-import { SandboxTarget } from '../../projects/data-access/project-sandbox.models';
+import { SandboxTarget, UnsentMessage } from '../../projects/data-access/project-sandbox.models';
 import { MemoryLiveService } from '../data-access/memory-live.service';
 import {
   MemoryLightConversation,
@@ -266,7 +266,10 @@ describe('MemoryChatPage reply box', () => {
     await TestBed.configureTestingModule({
       imports: [MemoryChatPage],
       providers: [
-        provideRouter([{ path: 'sessions/:memoryId', component: MemoryChatPage }]),
+        provideRouter([
+          { path: '', pathMatch: 'full', children: [] },
+          { path: 'sessions/:memoryId', component: MemoryChatPage },
+        ]),
         ...provideKnowledgeMarkdown(),
         {
           provide: MemoryService,
@@ -300,6 +303,28 @@ describe('MemoryChatPage reply box', () => {
     const element = await render(sandboxId, null);
 
     expect(element.querySelector('.chat-reply')).toBeNull();
+  });
+
+  it('keeps a first message that did not reach the agent, only in its own session', async () => {
+    await render('s2', target('s2', '/repos/spa'));
+    const unsentMessage: UnsentMessage = { sessionId: 'memory-2', text: 'Build it', error: 'Codex failed.' };
+    const router = TestBed.inject(Router);
+    const open = async (url: string) => {
+      await router.navigateByUrl(url, { state: { unsentMessage } });
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+      return harness.fixture.nativeElement.querySelector('.chat-reply') as HTMLElement;
+    };
+
+    await router.navigateByUrl('/');
+    const own = await open('/sessions/memory-2');
+    expect(own.querySelector('textarea')?.value).toBe('Build it');
+    expect(own.querySelector('[role=alert]')?.textContent).toContain('Codex failed.');
+
+    await router.navigateByUrl('/');
+    const other = await open('/sessions/memory-3');
+    expect(other.querySelector('textarea')?.value).toBe('');
+    expect(other.querySelector('[role=alert]')).toBeNull();
   });
 
   it('shows no task panels for a session without task assignments', async () => {

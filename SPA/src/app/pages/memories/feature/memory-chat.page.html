@@ -95,6 +95,7 @@
               <app-sandbox-message-form
                 [targets]="targets"
                 [threadId]="state.data.header.threadId"
+                [unsent]="unsent?.sessionId === state.data.memoryId ? unsent : null"
                 hint="Continues this conversation in its sandbox"
               />
             </section>

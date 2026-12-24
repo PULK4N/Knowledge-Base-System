@@ -51,3 +51,16 @@ export interface SandboxTarget {
   readonly projectName: string;
   readonly sandbox: Sandbox;
 }
+
+/** The session a message went to; `error` says why the first text of a new session did not reach the agent. */
+export interface SandboxMessageSent {
+  readonly sessionId: string;
+  readonly error: string | null;
+}
+
+/** The first text of a new session that did not reach the agent; its page keeps it for another try. */
+export interface UnsentMessage {
+  readonly sessionId: string;
+  readonly text: string;
+  readonly error: string;
+}

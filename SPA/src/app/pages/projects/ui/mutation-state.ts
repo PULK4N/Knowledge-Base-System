@@ -8,6 +8,7 @@ export type MutationState<TKind extends string> =
 
 export interface MutationRequest<TKind extends string> {
   readonly kind: TKind;
+  /** Work that needs the response goes into a `tap` here. */
   readonly request: Observable<unknown>;
   /** Runs after the request succeeds, for example to close an editor. */
   readonly done?: () => void;

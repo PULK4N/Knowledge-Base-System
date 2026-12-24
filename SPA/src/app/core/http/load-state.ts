@@ -20,11 +20,16 @@ export function toUserMessage(error: unknown): string {
 }
 
 /**
- * The message for a failed command: the validator reasons the API reports
- * (lines after "Reason:", for example which definitions of done block a plan
- * from completing), otherwise the general message.
+ * The message for a failed command: the `message` the API sends for an expected
+ * failure, or the validator reasons it reports (lines after "Reason:", for
+ * example which definitions of done block a plan from completing), otherwise
+ * the general message.
  */
 export function toCommandErrorMessage(error: unknown): string {
+  if (error instanceof HttpErrorResponse && typeof error.error?.message === 'string' && error.error.message) {
+    return error.error.message;
+  }
+
   if (error instanceof HttpErrorResponse && typeof error.error === 'string') {
     const reasons = [...error.error.matchAll(/Reason:\s*([\s\S]*?)(?=\r?\n\s+at |\r?\nValidatorName:|$)/g)]
       .map(match => match[1].trim())
