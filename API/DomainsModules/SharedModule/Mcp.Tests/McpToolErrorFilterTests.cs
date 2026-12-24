@@ -97,7 +97,26 @@ public sealed class McpToolErrorFilterTests
         Assert.Equal("find: a b", Text(result));
     }
 
-    private static async Task<CallToolResult> Call(
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Empty_discovery_preserves_direct_call_authorization(bool administrator)
+    {
+        var result = await CallAs(administrator, "protected", new());
+        if (administrator)
+            Assert.Equal("allowed", Text(result));
+        else
+        {
+            Assert.True(result.IsError);
+            Assert.Contains("not authorized", Text(result));
+        }
+    }
+
+    private static Task<CallToolResult> Call(string name, Dictionary<string, object?> arguments) =>
+        CallAs(false, name, arguments);
+
+    private static async Task<CallToolResult> CallAs(
+        bool administrator,
         string toolName,
         Dictionary<string, object?> arguments
     )
@@ -112,7 +131,8 @@ public sealed class McpToolErrorFilterTests
                 clientToServer.Reader.AsStream(),
                 serverToClient.Writer.AsStream()
             )
-            .WithTools(CreateTools())
+            .WithTools(CreateTools(administrator))
+            .WithEmptyToolList()
             .WithToolErrorHandling();
 
         await using var provider = services.BuildServiceProvider();
@@ -130,6 +150,9 @@ public sealed class McpToolErrorFilterTests
             )
         )
         {
+            var list = await client.ListToolsAsync(new ListToolsRequestParams(), stop.Token);
+            Assert.Empty(list.Tools);
+            Assert.Null(list.NextCursor);
             var result = await client.CallToolAsync(
                 toolName,
                 arguments,
@@ -144,8 +167,12 @@ public sealed class McpToolErrorFilterTests
         }
     }
 
-    private static List<McpServerTool> CreateTools() =>
+    private static List<McpServerTool> CreateTools(bool administrator) =>
     [
+        McpServerTool.Create(
+            (Func<string>)(() => administrator ? "allowed" : throw new UnauthorizedAccessException()),
+            new McpServerToolCreateOptions { Name = "protected" }
+        ),
         McpServerTool.Create(
             (Func<string, List<string>, string>)Search,
             new McpServerToolCreateOptions { Name = "search" }

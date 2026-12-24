@@ -204,6 +204,7 @@ builder.Services
                     )
             )
     )
+    .WithEmptyToolList()
     .WithToolErrorHandling();
 
 var app = builder.Build();
