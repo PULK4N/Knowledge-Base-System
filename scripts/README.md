@@ -146,7 +146,8 @@ machine; it serves every project repository that exists on that machine.
    A key the KB rejects, or one that is not an administrator's, makes it wait the same way.
 
 Each run writes `<repo>/.sandbox/<actionName>_<requestId>/output.log`, plus any files the script
-puts in `$SANDBOX_OUTPUT_DIR`. `.sandbox/` is added to the repository's `.git/info/exclude`. The
+puts in `$SANDBOX_OUTPUT_DIR`. The log ends with `finished: <status>, exit code <code>`; an agent gets
+the result as a message only for an action with **Interrupt** on. `.sandbox/` is added to the repository's `.git/info/exclude`. The
 runner's own log is `~/.kb-sandbox/logs/runner.log`, kept for 7 days. `KB_SANDBOX_HOME` moves
 `~/.kb-sandbox`.
 
@@ -168,6 +169,9 @@ Each container:
 - runs as the host user, so files it writes belong to you;
 - gets a new session key of its agent, and a copy of `~/.codex/auth.json` in
   `~/.kb-sandbox/codex/<container>/` (log in to Codex on the host first);
+- joins the Docker network `knowledge-base-sandboxes`, which `docker compose up -d` creates. The API
+  sends the messages written in the web app to port 8700 there; the port is not published on the host,
+  and the container refuses every caller but the `knowledge-base-api` container;
 - writes `supervisor.log` to `~/.kb-sandbox/logs/<container>/`.
 
 `python scripts/sandbox.py create --agent-id <id> --repository <path>` starts a one-off container
