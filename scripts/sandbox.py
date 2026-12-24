@@ -58,6 +58,8 @@ LABEL_HASH = "kb-sandbox.hash"
 LABEL_MANAGED = "kb-sandbox.managed"
 SCRIPTS_MOUNT = f"{Path(__file__).resolve().parent}:/opt/Knowledge-Base-System/scripts:ro"
 CONTAINER_HOME = "/home/sandbox"
+# docker-compose.yml creates it; the KB API calls the managed containers over it.
+SANDBOX_NETWORK = "knowledge-base-sandboxes"
 PROJECT_REFRESH_SECONDS = 60.0
 HEAVY = "Heavy"
 OUTPUT_LOG = "output.log"
@@ -531,6 +533,8 @@ class ContainerSync:
 
     def sync(self) -> None:
         image_id = self.run_docker(["image", "inspect", "--format", "{{.Id}}", self.config.image]).strip()
+        # Checked before any container is removed: without the network none could be created again.
+        self.run_docker(["network", "inspect", "--format", "{{.Id}}", SANDBOX_NETWORK])
         wanted = {
             str(sandbox["sandboxId"]): sandbox
             for sandbox in self.client.runner_sandboxes()
@@ -575,7 +579,8 @@ class ContainerSync:
             temporary.replace(private / "provision.json")
             shutil.copy2(auth, private / "auth.json")
             runtime = ["-v", f"{private}:/root/provision:ro", "-v", f"{name}-homes:/home/agents",
-                       "-e", "KB_MANAGED=1", "--security-opt", "no-new-privileges"]
+                       "-e", "KB_MANAGED=1", "--security-opt", "no-new-privileges",
+                       "--network", SANDBOX_NETWORK]
             if os.name != "nt":
                 runtime += ["-e", f"KB_HOST_UID={os.getuid()}"]
         else:
@@ -634,6 +639,7 @@ def definition_hash(sandbox: Dict[str, Any], image_id: str, model: str) -> str:
     definition = json.dumps({
         "sessionKeyVersion": 3,
         "scriptsMount": SCRIPTS_MOUNT,
+        "network": SANDBOX_NETWORK,
         "agentIds": sorted(sandbox.get("agentIds", [])),
         "agentModels": sandbox.get("agentModels", {}),
         "projectId": str(sandbox.get("projectId", "")),

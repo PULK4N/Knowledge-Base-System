@@ -361,7 +361,7 @@ class FakeDocker:
         return ""
 
     def verbs(self) -> List[str]:
-        return [command[0] for command in self.commands if command[0] not in ("image", "ps")]
+        return [command[0] for command in self.commands if command[0] not in ("image", "network", "ps")]
 
 
 class FakeSandboxKb:
@@ -417,13 +417,15 @@ class ContainerSyncTests(unittest.TestCase):
         self.sync.sync()
 
         self.assertEqual(["create", "start"], self.docker.verbs())
-        create = self.docker.commands[2]
+        create = next(command for command in self.docker.commands if command[0] == "create")
         self.assertIn(f"{self.repo}:/workspace", create)
         self.assertIn("/workspace/.git", create)
         self.assertIn(f"{Path(sandbox.__file__).resolve().parent}:/opt/Knowledge-Base-System/scripts:ro", create)
         self.assertNotIn("KB_API_KEY", " ".join(create))
         self.assertNotIn("secret", " ".join(create))
         self.assertIn("KB_MANAGED=1", create)
+        self.assertEqual("knowledge-base-sandboxes", create[create.index("--network") + 1])
+        self.assertNotIn("--publish", create)
         self.assertFalse(any(arg.startswith(("KB_REPOSITORY_PATH=", "KB_PROJECT_ID=", "KB_SANDBOX_ID=")) for arg in create))
         self.assertIn("KB_URL=http://host.docker.internal:5231", create)
         self.assertIn("CODEX_MODEL=gpt-6.1-sol", create)
@@ -442,6 +444,21 @@ class ContainerSyncTests(unittest.TestCase):
 
         self.assertEqual([], self.docker.verbs())
         self.assertEqual(["p1/s1"], self.kb.keys)
+
+    def test_without_the_network_no_container_is_removed(self) -> None:
+        entry = self.add_sandbox()
+        self.sync.sync()
+        entry["agentId"] = "a2"
+
+        def no_network(arguments: List[str]) -> str:
+            if arguments[0] == "network":
+                raise sandbox.DockerError("network not found")
+            return self.docker(arguments)
+
+        self.sync.run_docker = no_network
+        with self.assertRaises(sandbox.DockerError):
+            self.sync.sync()
+        self.assertEqual({"kb-sandbox-s1"}, set(self.docker.containers))
 
     def test_one_off_container_keeps_its_account_key_and_host_path(self) -> None:
         entry = self.add_sandbox()

@@ -34,8 +34,12 @@ services:
       OutboxProcessing__UserName: artemis
       OutboxProcessing__Password: artemis
       OutboxProcessing__BatchSize: 10
+      Sandboxes__ServerUrl: http://kb-sandbox-{sandboxId}:8700
     ports:
       - "5231:8080"
+    networks:
+      - default
+      - sandboxes
     depends_on:
       postgres:
         condition: service_healthy
@@ -160,6 +164,11 @@ services:
     command:
       - pull
       - qwen3-embedding:0.6b
+
+networks:
+  # The API and the sandbox containers scripts/sandbox.py creates. The sandboxes reach no other service here.
+  sandboxes:
+    name: knowledge-base-sandboxes
 
 volumes:
   knowledge-base-artemis-data:
