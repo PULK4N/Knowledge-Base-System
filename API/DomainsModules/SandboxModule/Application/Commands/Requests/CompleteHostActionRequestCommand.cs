@@ -10,7 +10,7 @@ namespace SandboxModule.Application.Commands;
 
 /// <summary>
 /// The runner reports how a run ended, sending the run back as it received it. The result wakes whoever waits
-/// for the request and goes to the requesting thread.
+/// for the request, and goes to the requesting thread when the run asks for it.
 /// </summary>
 public sealed class CompleteHostActionRequestCommand(HostActionWaiters waiters, AgentQueueSender sender)
     : Command<bool>
@@ -48,6 +48,8 @@ public sealed class CompleteHostActionRequestCommand(HostActionWaiters waiters, 
                 ["files"] = Files.Count == 0 ? null : string.Join(", ", Files.Where(file => !string.IsNullOrWhiteSpace(file)))
             });
         waiters.Complete(request.Id, result);
+        if (!request.SendResult)
+            return true;
         await sender.Send(new ProjectId(request.ProjectId),
             request.SandboxId is { } sandbox ? new SandboxId(sandbox) : null, new UserId(request.AgentId),
             new AgentQueueMessage(AgentQueueMessage.ResultKind, request.SessionId, result, request.Id));

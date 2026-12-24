@@ -25,14 +25,17 @@ public sealed class HostActionRequestCommandTests
         Assert.Equal($".sandbox/build_{requestId}", run.OutputFolder);
     }
 
-    [Fact]
-    public async Task WithoutAToolResponseTheDefaultTextIsReturned()
+    [Theory]
+    [InlineData(true, "arrives as a new message")]
+    [InlineData(false, "No message follows")]
+    public async Task WithoutAToolResponseTheDefaultTextSaysHowToGetTheResult(bool interrupt, string expected)
     {
-        var world = await SandboxTestWorld.Create(interrupt: false);
+        var world = await SandboxTestWorld.Create(interrupt: interrupt);
 
         var result = await world.Request("""{"target":"API"}""").Execute(world.Agent);
 
         Assert.StartsWith($"Host action build started as {result.RequestId}", result.Message);
+        Assert.Contains(expected, result.Message);
     }
 
     [Theory]

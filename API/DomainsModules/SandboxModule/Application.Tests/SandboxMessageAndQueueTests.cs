@@ -42,10 +42,28 @@ public sealed class SandboxMessageAndQueueTests
         Assert.Equal(Guid.Parse("55555555-5555-5555-5555-555555555555"), message.ThreadId);
     }
 
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, true)]
+    [InlineData(false, false, false)]
+    public async Task OnlyAnInterruptActionSendsItsResult(bool interrupt, bool preventInterrupt, bool expected)
+    {
+        var world = await SandboxTestWorld.Create(interrupt: interrupt, autoCompact: false);
+        var agent = new Executor
+        {
+            Id = world.Agent.Id, Permissions = preventInterrupt ? [Permissions.MessagePreventInterrupt] : []
+        };
+        await world.Request("""{"target":"API"}""").Execute(agent);
+
+        await world.Complete(world.QueuedRuns().Single()).Execute(SandboxTestWorld.Administrator);
+
+        Assert.Equal(expected, world.Queues.AgentMessages(AgentQueue.NameFor(world.Agent.Id.Value)).Count == 1);
+    }
+
     [Fact]
     public async Task ACompletedRequestQueuesTheRenderedResultForItsThread()
     {
-        var world = await SandboxTestWorld.Create(interrupt: false, autoCompact: false,
+        var world = await SandboxTestWorld.Create(interrupt: true, autoCompact: false,
             resultMessage: "{actionName} {status} {exitCode} {files} {outputDir}");
         var requestId = (await world.Request("""{"target":"API"}""").Execute(world.Agent)).RequestId!.Value;
         var complete = world.Complete(world.QueuedRuns().Single());

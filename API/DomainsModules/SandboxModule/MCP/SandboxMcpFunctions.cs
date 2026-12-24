@@ -46,8 +46,8 @@ public static class SandboxMcpFunctions
                 Description =
                     "Runs one of the project's host actions on the host machine, in the background. "
                     + "host_action_list lists the actions you may run and host_action_get gives the JSON Schema "
-                    + "of their arguments. The reply comes at once; the result arrives later as a message in "
-                    + "this thread.",
+                    + "of their arguments. The reply comes at once and says how to get the result: as a later "
+                    + "message in this thread, or from output.log in the action's output folder.",
                 // The plugin hook fills these in; the agent never chooses them.
                 ConfigureParameterBinding = parameter =>
                     parameter.Name is "repositoryPath" or "sessionId"

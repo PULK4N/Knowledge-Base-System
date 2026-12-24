@@ -353,6 +353,7 @@ class Runner:
             LOGGER.info("Request %s (%s) was running before a restart; reporting it failed.",
                         run.request_id, request.get("actionName"))
             self._write_note(run, "The runner restarted while this action was running; it did not finish.")
+            self._write_finished(run, "Failed", None)
             self.unreported.append(Completion(request, "Failed", None, list_files(run.output_dir)))
         self._save()
         self._retry_unreported()
@@ -418,6 +419,7 @@ class Runner:
         if reason is not None:
             LOGGER.warning("Request %s could not start: %s", run.request_id, reason)
             self._write_note(run, reason)
+            self._write_finished(run, "CouldNotStart", None)
             self._report(Completion(request, "CouldNotStart", None, list_files(run.output_dir)))
             return None
 
@@ -442,6 +444,7 @@ class Runner:
             del self.running[run.request_id]
             outcome = "TimedOut" if run.timed_out else "Succeeded" if exit_code == 0 else "Failed"
             LOGGER.info("Request %s finished: %s, exit code %s.", run.request_id, outcome, exit_code)
+            self._write_finished(run, outcome, exit_code)
             self._report(Completion(run.request, outcome, exit_code, list_files(run.output_dir)))
 
     def stop(self) -> None:
@@ -451,6 +454,7 @@ class Runner:
             kill_process_tree(run.process)
             run.log.close()
             self._write_note(run, "The runner was stopped while this action was running.")
+            self._write_finished(run, "Failed", run.process.returncode)
             del self.running[run.request_id]
             self._report(Completion(run.request, "Failed", run.process.returncode, list_files(run.output_dir)))
 
@@ -479,6 +483,11 @@ class Runner:
         temporary = self.journal.with_suffix(".tmp")
         temporary.write_text(json.dumps(held), encoding="utf-8")
         os.replace(temporary, self.journal)
+
+    def _write_finished(self, run: Run, outcome: str, exit_code: Optional[int]) -> None:
+        """The log's last line. An agent that gets no result message waits for it, so every run must write it."""
+        status = outcome[0].lower() + outcome[1:]
+        self._write_note(run, f"finished: {status}, exit code {'n/a' if exit_code is None else exit_code}")
 
     def _write_note(self, run: Run, text: str) -> None:
         try:

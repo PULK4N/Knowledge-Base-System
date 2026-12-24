@@ -29,6 +29,10 @@ public sealed class RequestHostActionCommand(
         "Host action {actionName} started as {actionId}; it runs in the background. Its result arrives as a "
         + "new message in this thread, and its output is written to {outputDir}.";
 
+    public const string DefaultToolResponseWithoutResult =
+        "Host action {actionName} started as {actionId}; it runs in the background. No message follows: its output "
+        + "is written to {outputDir}, and output.log there ends with a line 'finished: <status>, exit code <code>'.";
+
     public string Action { get; set; } = string.Empty;
 
     /// <summary>The arguments as a JSON object.</summary>
@@ -70,7 +74,8 @@ public sealed class RequestHostActionCommand(
         var request = new HostActionRequestDto(
             requestId, project.Id.Value, action.Name, RepositoryPath, build.Shell!, build.Script!, action.Weight,
             action.Timeout.TotalSeconds, ".sandbox/" + HostActionOutput.FolderName(action.Name, requestId),
-            executor.Id.Value, SessionId, sandboxId?.Value, action.ResultMessage);
+            executor.Id.Value, SessionId, sandboxId?.Value, action.ResultMessage,
+            action.Interrupt);
         // Before the run is queued, so a run that finishes at once still finds its waiter.
         waiters.TryAdd(requestId);
         await publisher.Send(HostActionQueue.ForRepository(RepositoryPath),
@@ -80,7 +85,8 @@ public sealed class RequestHostActionCommand(
                 new AgentQueueMessage(AgentQueueMessage.CompactKind, SessionId, null, requestId));
 
         var response = HostActionTemplate.Render(
-            string.IsNullOrWhiteSpace(action.ToolResponse) ? DefaultToolResponse : action.ToolResponse,
+            !string.IsNullOrWhiteSpace(action.ToolResponse) ? action.ToolResponse
+                : action.Interrupt ? DefaultToolResponse : DefaultToolResponseWithoutResult,
             new Dictionary<string, string?>
             {
                 ["actionName"] = action.Name,

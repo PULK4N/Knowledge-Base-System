@@ -48,6 +48,10 @@
       <input name="interrupt" type="checkbox" [(ngModel)]="draft.interrupt" />
       <span>Stop the agent's turn as soon as it requests this action</span>
     </label>
+    <span class="section-hint">
+      When this is on, the result is sent to the thread and starts a new turn. When it is off, no message is sent;
+      the agent reads the result from the output folder.
+    </span>
   </div>
 
   <label>
@@ -79,7 +83,7 @@
     <span>Result message</span>
     <textarea name="resultMessage" rows="2" placeholder="Empty uses the default." [(ngModel)]="draft.resultMessage"></textarea>
     <span class="section-hint">
-      Sent to the thread when the action finishes. Adds <code>&#123;status&#125;</code>,
+      Sent to the thread when an action that stops the turn finishes. Adds <code>&#123;status&#125;</code>,
       <code>&#123;exitCode&#125;</code> and <code>&#123;files&#125;</code>.
     </span>
   </label>

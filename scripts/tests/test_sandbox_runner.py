@@ -96,6 +96,7 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(["changes.diff", "output.log"], result["files"])
         log = (self.repo / ".sandbox" / f"build_{request_id}" / "output.log").read_text()
         self.assertIn("built", log)
+        self.assertEqual("finished: succeeded, exit code 0", log.splitlines()[-1])
         self.assertIn(str(self.repo), log)
         self.assertIn("/.sandbox/", (self.repo / ".git" / "info" / "exclude").read_text().splitlines())
 
@@ -108,6 +109,7 @@ class RunnerTests(unittest.TestCase):
                                          self.kb.completed[request_id]["exitCode"]))
         log = (self.repo / ".sandbox" / f"build_{request_id}" / "output.log").read_text()
         self.assertIn("broken", log)
+        self.assertEqual("finished: failed, exit code 3", log.splitlines()[-1])
 
     def test_a_script_past_its_timeout_is_stopped_with_everything_it_started(self) -> None:
         marker = Path(self._temp.name) / "child-survived"
@@ -121,6 +123,7 @@ class RunnerTests(unittest.TestCase):
         self.assertFalse(marker.exists(), "the child process outlived the timeout")
         log = (self.repo / ".sandbox" / f"build_{request_id}" / "output.log").read_text()
         self.assertIn("timeout", log)
+        self.assertIn("finished: timedOut, exit code ", log.splitlines()[-1])
 
     def test_one_action_runs_per_repository_folder(self) -> None:
         first = self.kb.add(self.repo, "sleep 0.5")
@@ -161,6 +164,7 @@ class RunnerTests(unittest.TestCase):
                                                        self.kb.completed[request_id]["exitCode"]))
         log = (self.repo / ".sandbox" / f"build_{no_shell}" / "output.log").read_text()
         self.assertIn("not installed", log)
+        self.assertEqual("finished: couldNotStart, exit code n/a", log.splitlines()[-1])
 
     def test_after_a_restart_running_runs_are_reported_failed_and_waiting_runs_start(self) -> None:
         journal = Path(self._temp.name) / "runs.json"
@@ -179,7 +183,9 @@ class RunnerTests(unittest.TestCase):
         self.run_until_idle()
 
         self.assertEqual(("Failed", None), (self.kb.completed[heavy]["outcome"], self.kb.completed[heavy]["exitCode"]))
-        self.assertIn("restarted", (self.repo / ".sandbox" / f"build_{heavy}" / "output.log").read_text())
+        log = (self.repo / ".sandbox" / f"build_{heavy}" / "output.log").read_text()
+        self.assertIn("restarted", log)
+        self.assertEqual("finished: failed, exit code n/a", log.splitlines()[-1])
         self.assertEqual("Succeeded", self.kb.completed[waiting]["outcome"])
         self.assertEqual([], self.kb.queued_ids())
 
@@ -202,6 +208,8 @@ class RunnerTests(unittest.TestCase):
 
         self.assertEqual("Failed", self.kb.completed[request_id]["outcome"])
         self.assertEqual({}, self.runner.running)
+        log = (self.repo / ".sandbox" / f"build_{request_id}" / "output.log").read_text()
+        self.assertIn("finished: failed, exit code ", log.splitlines()[-1])
 
     def test_the_exclude_line_is_added_once(self) -> None:
         exclude = self.repo / ".git" / "info" / "exclude"

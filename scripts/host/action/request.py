@@ -4,8 +4,9 @@
 Calls the Knowledge Base MCP tool host_action_request. The repository path is
 KB_REPOSITORY_PATH when set (inside a sandbox container), otherwise the current
 folder; it must be one of a project's repository paths. The reply comes at once;
-the result arrives later as a message in the agent's thread. The agent needs the
-action's project permission.
+for an action with Interrupt on, the result arrives later as a message in the
+agent's thread, otherwise output.log in the action's output folder ends with a
+"finished:" line. The agent needs the action's project permission.
 
 Examples:
     python scripts/host/action/request.py build
