@@ -65,6 +65,8 @@ class AppServer:
         self._lock = threading.Lock()
         self._responses: Dict[int, "queue.Queue[Dict[str, Any]]"] = {}
         self.events: "queue.Queue[Dict[str, Any]]" = queue.Queue()
+        # Called on the reader thread, which also delivers the answers to requests: it must never wait for one.
+        self.on_event: Optional[Callable[[Dict[str, Any]], None]] = None
         threading.Thread(target=self._read, daemon=True).start()
 
     def request(self, method: str, params: Dict[str, Any], timeout: float = 120) -> Any:
@@ -125,6 +127,8 @@ class AppServer:
                 if waiter is not None:
                     waiter.put(message)
             else:
+                if self.on_event is not None:
+                    self.on_event(message)
                 self.events.put(message)
         self.events.put({"method": "supervisor/appServerExited"})
 
