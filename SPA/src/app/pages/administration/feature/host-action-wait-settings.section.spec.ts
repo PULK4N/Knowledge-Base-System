@@ -1,9 +1,11 @@
+import { vi } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { EntityStore } from '../../../core/store/entity-store.service';
 import { HostActionWaitSettingsSection } from './host-action-wait-settings.section';
+import { provideKnowledgeMarkdown } from '../../../shared/markdown/markdown.providers';
 import { SettingsPage } from './settings.page';
 
 const endpoint = '/api/settings/host-action-wait';
@@ -95,15 +97,19 @@ describe('HostActionWaitSettingsSection', () => {
 });
 
 describe('SettingsPage', () => {
+  beforeEach(() => { vi.stubGlobal('mermaid', { initialize: vi.fn(), run: vi.fn() }); });
+  afterEach(() => vi.unstubAllGlobals());
+
   it('shows the code reviewer settings and the Default Wait Time below them', async () => {
     await TestBed.configureTestingModule({
       imports: [SettingsPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), ...provideKnowledgeMarkdown()],
     }).compileComponents();
     const fixture = TestBed.createComponent(SettingsPage);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
 
+    http.expectOne('/api/settings/default-tools-policy').flush({ template: '# Tools', variables: {} });
     http.expectOne('/api/settings/code-review').flush({ batchSize: 5, taskMessage: 'Review' });
     http.expectOne(endpoint).flush({ defaultWaitMinutes: 50 });
     await fixture.whenStable();
@@ -111,7 +117,7 @@ describe('SettingsPage', () => {
 
     const headings = Array.from(fixture.nativeElement.querySelectorAll('h2') as NodeListOf<HTMLElement>)
       .map(heading => heading.textContent?.trim());
-    expect(headings).toEqual(['Code reviewers', 'Default Wait Time']);
+    expect(headings).toEqual(['Code reviewers', 'Default Wait Time', 'Default Tools Policy']);
     http.verify();
   });
 });

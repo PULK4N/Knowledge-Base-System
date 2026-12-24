@@ -1,0 +1,32 @@
+<section class="settings-panel surface-card">
+  <div class="panel-heading">
+    <h2>Default Tools Policy</h2>
+    <p>This policy appears before general policies for all agents.</p>
+  </div>
+
+  @if (vm$ | async; as vm) {
+    @if (vm.load.status === 'loading') {
+      <p class="panel-message" role="status">Loading the tools policy…</p>
+    } @else if (vm.load.status === 'error') {
+      <div class="panel-result error" role="alert">
+        <strong>The policy could not be loaded</strong>
+        <span>{{ vm.load.message }}</span>
+        <button type="button" class="retry-button" (click)="reload()">Try again</button>
+      </div>
+    } @else if (vm.save.status === 'view') {
+      <div><button type="button" (click)="edit()">Edit</button></div>
+      <app-markdown-content [blocks]="[]" [markdown]="markdown(vm.load.data)"
+        emptyMessage="No tools policy has been set." />
+    } @else {
+      <app-tools-policy-form
+        [settings]="vm.load.data"
+        [saving]="vm.save.status === 'saving'"
+        (saveRequested)="save($event)"
+      />
+    }
+
+    @if (vm.save.status === 'error') {
+      <p class="panel-result error" role="alert">{{ vm.save.message }}</p>
+    }
+  }
+</section>

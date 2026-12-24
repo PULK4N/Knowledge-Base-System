@@ -1,0 +1,15 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <fieldset [disabled]="saving">
+    <legend>Insert a script group</legend>
+    <div class="variables">
+      @for (name of names; track name) {
+        <button type="button" (click)="insert(editor, name)">{{ name }}</button>
+      }
+    </div>
+    <div class="form-field">
+      <label for="tools-template">Markdown template</label>
+      <textarea id="tools-template" #editor rows="18" spellcheck="false" formControlName="template"></textarea>
+    </div>
+    <div><button type="submit">{{ saving ? 'Saving…' : 'Save' }}</button></div>
+  </fieldset>
+</form>
