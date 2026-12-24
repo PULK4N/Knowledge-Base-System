@@ -15,4 +15,11 @@
     <ProjectReference Include="../../IdentityModule/Shared/Shared.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <AgentScript Include="../../../../scripts/**/*.py" />
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>AgentScript</_Parameter1>
+      <_Parameter2>@(AgentScript->'%(RecursiveDir)%(Filename)%(Extension)', '|')</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
 </Project>
