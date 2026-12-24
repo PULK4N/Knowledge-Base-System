@@ -112,6 +112,7 @@ public sealed partial class ProjectCommandTests
         policyTextRepository.AgentFamilies.Add(agentFamily);
         policyTextRepository.Projects[projectAggregateId] = new(string.Empty, []);
         policyTextRepository.Session = new(
+            "# Tools",
             "# General policies\n\n## General policy\nApplies everywhere.",
             string.Empty,
             []
@@ -555,6 +556,7 @@ public sealed partial class ProjectCommandTests
             ["cloud"]
         );
         policyTextRepository.Session = new(
+            "# Tools",
             "# General policies\n\n"
                 + "## General policy\nApplies to every project.",
             string.Empty,
@@ -578,7 +580,7 @@ public sealed partial class ProjectCommandTests
         }.Execute(Executor);
 
         Assert.Equal(
-            "# General policies\n\n"
+            "# Tools\n\n# General policies\n\n"
                 + "## General policy\nApplies to every project.\n\n"
                 + "# Project \"Policy project\" policies\n\n"
                 + "## Project policy\nApplies only to this project.\n\n"
@@ -677,6 +679,7 @@ public sealed partial class ProjectCommandTests
             []
         );
         policyTextRepository.Session = new(
+            "# Tools",
             "# General policies\n\n"
                 + "## General policy\nApplies to every project.",
             string.Empty,
@@ -696,7 +699,7 @@ public sealed partial class ProjectCommandTests
             AgentFamily = "claude"
         }.Execute(Executor);
         Assert.Equal(
-            "# General policies\n\n"
+            "# Tools\n\n# General policies\n\n"
                 + "## General policy\nApplies to every project.\n\n"
                 + "# Project \"Policy project\" policies\n\n"
                 + "## Project policy\nApplies only to this project.",
@@ -971,7 +974,7 @@ public sealed partial class ProjectCommandTests
         : IProjectPolicyTextRepository, ISessionPolicyTextService
     {
         public Dictionary<AggregateId, ProjectPolicyTextEntry> Projects { get; } = [];
-        public SessionPolicyText Session { get; set; } = new(string.Empty, string.Empty, []);
+        public SessionPolicyText Session { get; set; } = new("# Tools", string.Empty, string.Empty, []);
         public AggregateId? LastProjectId { get; private set; }
         public string? LastAgentFamily { get; private set; }
         public List<TopicName> LastTopics { get; private set; } = [];

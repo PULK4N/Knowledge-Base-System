@@ -17,6 +17,7 @@ public sealed class GeneralPolicyTextProjector(
 
         await repository.ReplaceGeneral(
             generalPolicies.Id,
+            generalPolicies.DefaultToolsPolicy,
             PolicyTextCompiler.CompileGeneral(
                 generalPolicies.Policies.Values
             )

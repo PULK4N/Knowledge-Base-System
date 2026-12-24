@@ -52,7 +52,7 @@ public sealed partial class ProjectCommandTests
                 RepositoryPath = path
             }.Execute(managed);
 
-            Assert.Equal(name, result.Policies);
+            Assert.Equal("# Tools\n\n" + name, result.Policies);
             Assert.Equal(project, policies.LastProjectId);
             Assert.Equal(repository, result.RepositoryPath);
             Assert.Equal(name, byRepository?.ProjectName);

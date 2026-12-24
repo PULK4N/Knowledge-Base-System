@@ -54,7 +54,7 @@ public sealed class AgentsMdGoldenTests
         );
 
     private const string GeneralText =
-        "# General policies\n\n"
+        "# Tools\n\n# General policies\n\n"
         + "## General one\nGeneral one text.\n\n"
         + "## General two\nGeneral two text.";
 
@@ -305,6 +305,7 @@ public sealed class AgentsMdGoldenTests
     private static GeneralPoliciesStateData CreateGeneralPolicies()
     {
         var state = new GeneralPoliciesStateData(ProjectId);
+        state.DefaultToolsPolicy = "# Tools";
         AddPolicy(state.Policies, 1, "General one");
         AddPolicy(state.Policies, 2, "General two");
         AddTopic(state, "cloud", ("Cloud one", 3));

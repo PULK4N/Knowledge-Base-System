@@ -360,6 +360,10 @@ namespace PostgreSqlModule.Migrations.EventSourcing
                     b.Property<Guid>("AggregateId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("DefaultToolsPolicy")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasColumnType("text");

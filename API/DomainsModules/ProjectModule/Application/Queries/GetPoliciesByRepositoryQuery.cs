@@ -80,6 +80,7 @@ public sealed class GetPoliciesByRepositoryQuery(
             "\n\n",
             new[]
                 {
+                    ScriptGroups.Expand(sessionText.ToolsTemplate),
                     sessionText.GeneralText,
                     projectText.Text,
                     sessionText.AgentFamilyText

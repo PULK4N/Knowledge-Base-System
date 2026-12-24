@@ -17,7 +17,6 @@ public sealed class PolicyTextRepository(
     {
         var generalText = await dbContext.GeneralPolicyTexts
             .AsNoTracking()
-            .Select(policyText => policyText.Text)
             .SingleOrDefaultAsync();
         var normalizedAgentFamilyName = string.IsNullOrWhiteSpace(agentFamilyName)
             ? null
@@ -44,7 +43,8 @@ public sealed class PolicyTextRepository(
             );
 
         return new SessionPolicyText(
-            generalText ?? string.Empty,
+            generalText?.DefaultToolsPolicy ?? string.Empty,
+            generalText?.Text ?? string.Empty,
             agentFamilyText ?? string.Empty,
             topicNames
                 .Where(topicTexts.ContainsKey)
@@ -66,6 +66,7 @@ public sealed class PolicyTextRepository(
 
     public async Task ReplaceGeneral(
         AggregateId aggregateId,
+        string defaultToolsPolicy,
         string text
     )
     {
@@ -78,6 +79,7 @@ public sealed class PolicyTextRepository(
             new GeneralPolicyText
             {
                 AggregateId = aggregateGuid,
+                DefaultToolsPolicy = defaultToolsPolicy,
                 Text = text
             }
         );
