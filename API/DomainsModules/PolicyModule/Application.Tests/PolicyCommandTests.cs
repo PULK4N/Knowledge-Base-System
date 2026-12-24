@@ -57,6 +57,7 @@ public sealed partial class PolicyCommandTests
         );
         Assert.Equal(
             [
+                nameof(DefaultToolsPolicyUpdatedV1),
                 nameof(GeneralPolicyAddedV1), nameof(GeneralPolicyAddedV2),
                 nameof(TopicCreatedV1), nameof(TopicCreatedV2),
                 nameof(AgentFamilyCreatedV1), nameof(AgentFamilyCreatedV2)
