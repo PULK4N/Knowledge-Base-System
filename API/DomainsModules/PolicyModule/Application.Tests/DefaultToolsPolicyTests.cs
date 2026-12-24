@@ -1,3 +1,6 @@
+using ActionModule.Shared.Models;
+using PolicyModule.Application.Commands;
+using PolicyModule.Application.Queries;
 using EventSourcing.Shared.Models;
 using PolicyModule.Domain;
 using PolicyModule.Domain.Events;
@@ -47,5 +50,41 @@ public sealed partial class PolicyCommandTests
             Assert.Equal(text, state.DefaultToolsPolicy);
             Assert.Empty(state.Policies);
         }
+    }
+
+    [Fact]
+    public async Task Settings_require_an_administrator_and_return_the_latest_template()
+    {
+        var store = new CapturingEventStoreWithOutbox();
+        var admin = new Executor { Id = Executor.Id, IsAdministrator = true };
+        var query = new GetDefaultToolsPolicyQuery(CreateCalculator(), store);
+        var command = new UpdateDefaultToolsPolicyCommand(CreateHandler(store))
+        {
+            Template = "{{skill_scripts}}"
+        };
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => query.Execute(Executor));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => command.Execute(Executor));
+        Assert.Equal(0, store.WriteCount);
+        var settings = await query.Execute(admin);
+        Assert.Empty(settings.Template);
+        Assert.Contains("update.py", settings.Variables[command.Template]);
+        Assert.Equal(settings.Variables[command.Template], ScriptGroups.Expand(command.Template));
+        Assert.Contains("sandbox/", settings.Variables["{{project_scripts}}"]);
+        Assert.Contains("agent_spawn.py", settings.Variables["{{task_scripts}}"]);
+        await command.Execute(admin);
+        Assert.Equal(command.Template, (await query.Execute(admin)).Template);
+    }
+
+    [Fact]
+    public void Script_groups_include_all_operations_and_expand_repeated_variables()
+    {
+        var text = ScriptGroups.Expand("{{policy_scripts}}+{{policy_scripts}}");
+        var trees = text.Split('+');
+        Assert.Equal(trees[0], trees[1]);
+        Assert.Contains("general/", trees[0]);
+        Assert.Contains("update.py", trees[0]);
+        Assert.Contains("delete.py", trees[0]);
+        Assert.DoesNotContain("scripts/", trees[0]);
+        Assert.DoesNotContain("{{", text);
     }
 }
