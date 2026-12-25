@@ -5,6 +5,7 @@ import { EMPTY, Observable, Subject, catchError, map, of, startWith, switchMap }
 import { LoadState, toUserMessage } from '../../core/http/load-state';
 import { PolicyService } from '../policies/data-access/policy.service';
 import { policySearchRequests } from '../policies/feature/policy-search-requests';
+import { NewChatComponent } from '../projects/feature/new-chat.component';
 import { SkillService } from '../skills/data-access/skill.service';
 
 function loadWidget<T>(source: Observable<T>): Observable<LoadState<T>> {
@@ -17,7 +18,7 @@ function loadWidget<T>(source: Observable<T>): Observable<LoadState<T>> {
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [AsyncPipe, RouterLink],
+  imports: [AsyncPipe, NewChatComponent, RouterLink],
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

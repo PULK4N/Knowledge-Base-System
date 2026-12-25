@@ -1,0 +1,44 @@
+@if (state$ | async; as state) {
+  @switch (state.status) {
+    @case ('loading') {
+      <p class="muted" role="status">Loading sandboxes…</p>
+    }
+    @case ('error') {
+      <p class="form-error" role="alert">{{ state.message }}</p>
+    }
+    @case ('success') {
+      @if (state.data.length > 0) {
+        @let project = selectedProject(state.data);
+        @let target = selectedTarget(project);
+        <div class="stacked-form chat-target">
+          <label>
+            <span>Project</span>
+            <select name="project" (change)="projectId.set($any($event.target).value)">
+              @for (item of state.data; track item.id) {
+                <option [value]="item.id" [selected]="item.id === project.id">{{ item.name }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span>Sandbox</span>
+            <select name="sandbox" (change)="sandboxId.set($any($event.target).value)">
+              @for (item of project.targets; track item.sandbox.id) {
+                <option [value]="item.sandbox.id" [selected]="item.sandbox.id === target.sandbox.id">
+                  {{ item.sandbox.repositoryPath }}
+                </option>
+              }
+            </select>
+          </label>
+        </div>
+        <app-sandbox-message-form
+          [targets]="[target]"
+          hint="Starts a new session and opens it"
+        />
+      } @else {
+        <p class="muted">
+          No sandbox to chat with yet. Add one on a project's Sandbox tab and turn on auto-create.
+        </p>
+      }
+    }
+  }
+}

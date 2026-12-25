@@ -52,6 +52,16 @@ export interface SandboxTarget {
   readonly sandbox: Sandbox;
 }
 
+/** One entry of the runner's list: a sandbox whose container is kept running. */
+export interface RunnerSandbox {
+  readonly projectId: string;
+  readonly projectName: string;
+  readonly sandboxId: string;
+  readonly agentId: string;
+  readonly agentCli: AgentCli;
+  readonly repositoryPath: string;
+}
+
 /** The session a message went to; `error` says why the first text of a new session did not reach the agent. */
 export interface SandboxMessageSent {
   readonly sessionId: string;

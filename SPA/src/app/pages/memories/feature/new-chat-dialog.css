@@ -1,0 +1,27 @@
+.chat-dialog {
+  width: min(calc(100vw - 32px), 640px);
+  padding: 0;
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--panel);
+}
+.chat-dialog::backdrop { background: rgb(16 26 53 / 45%); }
+/* The padding is on the content, so a click on the dialog itself is always a click on the backdrop. */
+.chat-dialog-content { padding: 22px 26px 26px; }
+.chat-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.chat-dialog h2 { margin: 0; font-size: 21px; }
+.chat-dialog header button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--secondary);
+  background: none;
+  cursor: pointer;
+}
+.chat-dialog header button:hover { background: var(--highlight); }

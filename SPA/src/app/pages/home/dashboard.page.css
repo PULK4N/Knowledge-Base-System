@@ -1,4 +1,5 @@
 :host {
+  --indigo: var(--accent);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
@@ -17,6 +18,10 @@ section {
 
 .projects {
   grid-row: span 2;
+}
+
+.chat {
+  grid-column: 1 / -1;
 }
 
 header, label, .row {

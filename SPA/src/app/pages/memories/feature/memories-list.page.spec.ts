@@ -147,4 +147,20 @@ describe('MemoriesListPage', () => {
       replaceUrl: true,
     });
   });
+
+  it.each([
+    ['the backdrop', true],
+    ['something inside the window', false],
+  ])('a click on %s never cancels the click itself', (_case, onBackdrop) => {
+    const page = fixture.componentInstance as unknown as {
+      closeOnBackdrop(event: Event, dialog: HTMLDialogElement): unknown;
+    };
+    const close = vi.fn();
+    const dialog = { close } as unknown as HTMLDialogElement;
+
+    const result = page.closeOnBackdrop({ target: onBackdrop ? dialog : {} } as unknown as Event, dialog);
+
+    expect(result).toBeUndefined();
+    expect(close).toHaveBeenCalledTimes(onBackdrop ? 1 : 0);
+  });
 });

@@ -1,0 +1,4 @@
+.chat-target {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  margin-bottom: 14px;
+}

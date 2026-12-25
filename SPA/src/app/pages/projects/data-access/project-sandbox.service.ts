@@ -4,8 +4,10 @@ import { Observable, map } from 'rxjs';
 import {
   HostActionRequest,
   ProjectSandboxConfiguration,
+  RunnerSandbox,
   SandboxMessageSent,
   SandboxRequest,
+  SandboxTarget,
 } from './project-sandbox.models';
 
 /** A project's host actions, sandboxes and messages to them; the API allows only the administrator. */
@@ -15,6 +17,19 @@ export class ProjectSandboxService {
 
   get(projectId: string): Observable<ProjectSandboxConfiguration> {
     return this.http.get<ProjectSandboxConfiguration>(this.path(projectId));
+  }
+
+  /** The sandboxes of every project with auto-create on, which are the ones that take direct messages. */
+  managedTargets(): Observable<readonly SandboxTarget[]> {
+    return this.http.get<readonly RunnerSandbox[]>('/api/sandbox/runner/sandboxes').pipe(
+      map(sandboxes =>
+        sandboxes.map(({ projectId, projectName, sandboxId, agentId, agentCli, repositoryPath }) => ({
+          projectId,
+          projectName,
+          sandbox: { id: sandboxId, agentId, agentCli, repositoryPath },
+        })),
+      ),
+    );
   }
 
   /** Sets the project's coordinator or replaces it; its sandboxes keep running under the new one. */

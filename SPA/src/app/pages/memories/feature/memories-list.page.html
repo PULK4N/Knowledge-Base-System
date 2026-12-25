@@ -37,6 +37,8 @@
             (click)="sort(vm.request, vm.request.sortBy)">{{ vm.request.sortDirection === 'Ascending' ? '↑' : '↓' }}</button>
         }
       </div>
+      <button class="create" type="button" aria-haspopup="dialog"
+        (click)="chatOpened.set(true); chatDialog.showModal()">+ New chat</button>
     </div>
     <div id="memory-filters" [hidden]="!filtersOpen()">
       <app-list-filters class="compact"
@@ -110,3 +112,16 @@
     }
   </section>
 }
+
+<dialog #chatDialog class="chat-dialog" aria-labelledby="new-chat-title"
+  (click)="closeOnBackdrop($event, chatDialog)">
+  <div class="chat-dialog-content">
+    <header>
+      <h2 id="new-chat-title">New chat</h2>
+      <button type="button" aria-label="Close" (click)="chatDialog.close()">✕</button>
+    </header>
+    @if (chatOpened()) {
+      <app-new-chat />
+    }
+  </div>
+</dialog>

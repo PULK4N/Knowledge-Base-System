@@ -81,6 +81,16 @@ describe('ProjectSandboxService', () => {
     await expect(result).resolves.toEqual({ sessionId: 'memory-1', error: null });
   });
 
+  it('lists the managed sandboxes of every project as message targets', async () => {
+    const result = firstValueFrom(service.managedTargets());
+    const { id: sandboxId, ...rest } = sandbox;
+    http.expectOne('/api/sandbox/runner/sandboxes').flush([
+      { projectId, projectName: 'KB', sandboxId, ...rest, agentIds: [], agentModels: {} },
+    ]);
+
+    await expect(result).resolves.toEqual([{ projectId, projectName: 'KB', sandbox }]);
+  });
+
   it('stops the turn of a session', async () => {
     const result = firstValueFrom(service.stopSession(projectId, 's1', 'thread-1'));
     http.expectOne({ method: 'POST', url: `${path}/s1/sessions/thread-1/stop` }).flush(null);

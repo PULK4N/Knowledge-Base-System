@@ -26,6 +26,7 @@ import {
 import { nextDirection } from '../../../shared/list-state/column-sort';
 import { ListSortDirection } from '../../../shared/list-state/list-state';
 import { PaginationComponent } from '../../../shared/pagination/pagination.component';
+import { NewChatComponent } from '../../projects/feature/new-chat.component';
 import {
   MemorySearchRequest,
   MemorySearchSortField,
@@ -72,11 +73,12 @@ interface MemoryListItem extends MemorySummary {
     ListControlsComponent,
     ListFiltersComponent,
     MemoriesTabsComponent,
+    NewChatComponent,
     PaginationComponent,
     RouterLink,
   ],
   templateUrl: './memories-list.page.html',
-  styleUrls: ['../../../shared/list-state/directory.css', './memory-directory.css'],
+  styleUrls: ['../../../shared/list-state/directory.css', './memory-directory.css', './new-chat-dialog.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MemoriesListPage {
@@ -85,6 +87,8 @@ export class MemoriesListPage {
   private readonly memories = inject(MemoryService);
 
   protected readonly filtersOpen = signal(false);
+  /** Stays set after closing, so the text typed in the window is kept. */
+  protected readonly chatOpened = signal(false);
   protected readonly pageSizes = MEMORY_PAGE_SIZES;
 
   private readonly request$ = this.route.queryParamMap.pipe(
@@ -132,6 +136,11 @@ export class MemoriesListPage {
     state: this.state$,
     models: this.models$,
   }).pipe(shareReplay({ bufferSize: 1, refCount: true }));
+
+  /** A template expression would return false here, and Angular would then cancel the click on Send. */
+  protected closeOnBackdrop(event: Event, dialog: HTMLDialogElement): void {
+    if (event.target === dialog) dialog.close();
+  }
 
   protected sortOptions(
     request: MemorySearchRequest,

@@ -182,3 +182,27 @@ export function sandboxDraftError(draft: SandboxDraft): string | null {
 function wholeNumber(value: number): boolean {
   return Number.isInteger(Number(value)) && Number(value) >= 0;
 }
+
+/** A project with at least one sandbox to chat with. */
+export interface ChatProject {
+  readonly id: string;
+  readonly name: string;
+  readonly targets: readonly SandboxTarget[];
+}
+
+/** Groups the targets by project, in the order of the given projects; unlisted projects come last. */
+export function chatProjects(
+  targets: readonly SandboxTarget[],
+  projectIds: readonly string[],
+): readonly ChatProject[] {
+  const position = (project: ChatProject) => {
+    const index = projectIds.indexOf(project.id);
+    return index < 0 ? projectIds.length : index;
+  };
+  return [...new Set(targets.map(target => target.projectId))]
+    .map(id => {
+      const own = targets.filter(target => target.projectId === id);
+      return { id, name: own[0].projectName, targets: own };
+    })
+    .sort((left, right) => position(left) - position(right));
+}
