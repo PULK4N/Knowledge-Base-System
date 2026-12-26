@@ -57,6 +57,41 @@ public sealed class AgentTaskFlowTests
     }
 
     [Fact]
+    public async Task Separate_spawns_share_one_step_and_the_coordinator_waits_for_both_results()
+    {
+        var world = await AgentTaskTestWorld.Create();
+        var first = await Spawn(world, "Review policies");
+        var second = await Spawn(world, "Review skills");
+        await world.RunHooks();
+
+        var root = (await world.Session(world.LeadThread)).RootTaskId!.Value;
+        var taskStateData = await world.GetTaskStateData(root.Value);
+        Assert.Equal(root, Assert.Single(Assert.Single(taskStateData.Steps).AgentIds));
+        Assert.Equal([first, second], taskStateData.Agents[root].Children.Select(id => id.Value));
+        Assert.Equal([first, second], world.Sent.Where(message => message.Kind == AgentQueueMessage.TaskKind)
+            .Select(message => message.TaskId!.Value));
+
+        var firstThread = await Bind(world, first);
+        var secondThread = await Bind(world, second);
+        await world.Hook(secondThread, "Skills done.", assistant: true);
+        await world.Hook(firstThread, "Policies done.", assistant: true);
+        await world.RunHooks();
+        var replies = world.Sent.Where(message => message.Kind == AgentQueueMessage.MessageKind).ToList();
+        Assert.Equal([second, first], replies.Select(message => AgentResultMessage.ChildOf(message.Text!)!.Value.Value));
+
+        await world.Hook(world.LeadThread, replies[0].Text!, assistant: false);
+        await world.Hook(world.LeadThread, "Waiting.", assistant: true);
+        await world.RunHooks();
+        Assert.Equal(TaskRunStatus.Running, (await world.GetTaskStateData(root.Value)).Status);
+
+        await world.Hook(world.LeadThread, replies[1].Text!, assistant: false);
+        await world.Hook(world.LeadThread, "Both done.", assistant: true);
+        await world.RunHooks();
+        Assert.Equal(TaskRunStatus.Completed, (await world.GetTaskStateData(root.Value)).Status);
+        Assert.Null((await world.Session(world.LeadThread)).RootTaskId);
+    }
+
+    [Fact]
     public async Task Sessions_page_reads_the_tree_with_session_links_but_a_sandbox_key_cannot()
     {
         var world = await AgentTaskTestWorld.Create();
