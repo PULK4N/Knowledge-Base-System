@@ -1,0 +1,3 @@
+namespace TaskModule.Application.DTOs;
+
+public sealed record SpawnAgentTaskDto(string Agent, string Prompt);

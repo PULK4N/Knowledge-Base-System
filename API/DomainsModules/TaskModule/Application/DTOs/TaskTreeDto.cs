@@ -1,0 +1,13 @@
+using TaskModule.Domain;
+
+namespace TaskModule.Application.DTOs;
+
+public sealed record TaskTreeDto(
+    Guid TaskId,
+    string Agent,
+    bool IsCompleted,
+    string? Response,
+    Guid? MemoryId,
+    List<AgentTaskNote> Notes,
+    List<TaskTreeDto> Children
+);

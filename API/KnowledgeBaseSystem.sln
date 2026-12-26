@@ -33,23 +33,23 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Persistence.Tests", "Domain
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Persistence", "DomainsModules\AdministrationModule\Persistence\Persistence.csproj", "{D2AD04C3-0B89-4C1B-A05B-665EA5A32F10}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "AgentTaskModule", "AgentTaskModule", "{A86DC0E5-C0A3-46DF-A506-F90C1C86EC69}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "TaskModule", "TaskModule", "{A86DC0E5-C0A3-46DF-A506-F90C1C86EC69}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "API", "DomainsModules\AgentTaskModule\API\API.csproj", "{063C331D-88F5-4736-A334-900E08A3205A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "API", "DomainsModules\TaskModule\API\API.csproj", "{063C331D-88F5-4736-A334-900E08A3205A}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Application.Tests", "DomainsModules\AgentTaskModule\Application.Tests\Application.Tests.csproj", "{95E953CE-5E91-453C-B639-7520817B03CE}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Application.Tests", "DomainsModules\TaskModule\Application.Tests\Application.Tests.csproj", "{95E953CE-5E91-453C-B639-7520817B03CE}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Application", "DomainsModules\AgentTaskModule\Application\Application.csproj", "{7AC45EEF-9193-4D66-A25E-937F734BCB02}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Application", "DomainsModules\TaskModule\Application\Application.csproj", "{7AC45EEF-9193-4D66-A25E-937F734BCB02}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Domain.Tests", "DomainsModules\AgentTaskModule\Domain.Tests\Domain.Tests.csproj", "{21B262B1-E8C5-4F94-BA09-F4BFB4784111}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Domain.Tests", "DomainsModules\TaskModule\Domain.Tests\Domain.Tests.csproj", "{21B262B1-E8C5-4F94-BA09-F4BFB4784111}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Domain", "DomainsModules\AgentTaskModule\Domain\Domain.csproj", "{9560D092-5CE9-449B-A854-84A9C8FF298C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Domain", "DomainsModules\TaskModule\Domain\Domain.csproj", "{9560D092-5CE9-449B-A854-84A9C8FF298C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MCP.Tests", "DomainsModules\AgentTaskModule\MCP.Tests\MCP.Tests.csproj", "{50387A69-9A6A-49DE-A260-78F492B853A1}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MCP.Tests", "DomainsModules\TaskModule\MCP.Tests\MCP.Tests.csproj", "{50387A69-9A6A-49DE-A260-78F492B853A1}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MCP", "DomainsModules\AgentTaskModule\MCP\MCP.csproj", "{CC0AF6E5-2B37-4D6A-BCD4-C603AC6CAE3F}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MCP", "DomainsModules\TaskModule\MCP\MCP.csproj", "{CC0AF6E5-2B37-4D6A-BCD4-C603AC6CAE3F}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Shared", "DomainsModules\AgentTaskModule\Shared\Shared.csproj", "{68546C97-2268-4E1A-9436-0E8C8828219C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Shared", "DomainsModules\TaskModule\Shared\Shared.csproj", "{68546C97-2268-4E1A-9436-0E8C8828219C}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "AttachmentsModule", "AttachmentsModule", "{46E51AD5-DC4E-4188-86A2-886E9BEAA11A}"
 EndProject

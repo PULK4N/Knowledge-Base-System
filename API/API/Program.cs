@@ -49,11 +49,11 @@ using ProjectModule.Application;
 using ProjectModule.Application.Commands;
 using ProjectModule.Domain;
 using ProjectModule.MCP;
-using AgentTaskModule.API.Controllers;
-using AgentTaskModule.Application;
-using AgentTaskModule.Application.Commands;
-using AgentTaskModule.Domain;
-using AgentTaskModule.MCP;
+using TaskModule.API.Controllers;
+using TaskModule.Application;
+using TaskModule.Application.Commands;
+using TaskModule.Domain;
+using TaskModule.MCP;
 using SandboxModule.API.Controllers;
 using SandboxModule.Application;
 using SandboxModule.Application.Commands;
@@ -114,7 +114,7 @@ builder.Services
     .AddApplicationPart(typeof(GeneralPoliciesController).Assembly)
     .AddApplicationPart(typeof(ProjectPoliciesController).Assembly)
     .AddApplicationPart(typeof(SandboxRunnerController).Assembly)
-    .AddApplicationPart(typeof(AgentTasksController).Assembly);
+    .AddApplicationPart(typeof(TasksController).Assembly);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -146,7 +146,7 @@ builder.Services.RegisterEventSourcingCore(
     typeof(ProjectStateData).Assembly,
     typeof(SettingsStateData).Assembly,
     typeof(AccountStateData).Assembly,
-    typeof(AgentTaskStateData).Assembly
+    typeof(TaskStateData).Assembly
 );
 builder.Services.RegisterActions(
     typeof(QueueProjectionReplayCommand).Assembly,
@@ -168,7 +168,7 @@ builder.Services.AddSingleton(new SandboxServerOptions(
     builder.Configuration[SandboxServerOptions.ServerUrlKey] ?? SandboxServerOptions.DefaultServerUrl));
 builder.Services.AddHttpClient<ISandboxServer, HttpSandboxServer>(client => client.Timeout = TimeSpan.FromSeconds(60));
 builder.Services.RegisterSandboxModuleApplication();
-builder.Services.RegisterAgentTaskModuleApplication();
+builder.Services.RegisterTaskModuleApplication();
 builder.Services.RegisterMemoryModuleApi();
 builder.Services.AddSingleton<
     IPasswordHasher<AccountStateData>,

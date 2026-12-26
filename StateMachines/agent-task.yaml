@@ -1,5 +1,5 @@
 id: agent-task-state-machine
-stateData: AgentTaskStateData
+stateData: TaskStateData
 initializationEvents:
   - AgentTaskCreatedV1
 events:

@@ -1,4 +1,4 @@
-using AgentTaskModule.Shared;
+using TaskModule.Shared;
 using EventSourcing.Shared.Exceptions;
 using EventSourcing.Shared.Models;
 using IdentityModule.Shared;
@@ -33,15 +33,15 @@ public sealed class MemoryTaskTests
     {
         var store = new MemoryTestStore();
         var id = AggregateId.New();
-        var first = new AgentTaskId(Guid.NewGuid());
-        var second = new AgentTaskId(Guid.NewGuid());
+        var first = new TaskId(Guid.NewGuid());
+        var second = new TaskId(Guid.NewGuid());
 
         await store.Append(id, Assigned(first, first));
         await store.Append(id, new MemoryRootTaskArchivedV1(first));
         await store.Append(id, Assigned(second, second));
 
         var memory = await store.Read(id);
-        Assert.Equal((Agent, (AgentTaskId?)second, (AgentTaskId?)second), (memory.AgentId!.Value, memory.TaskId, memory.RootTaskId));
+        Assert.Equal((Agent, (TaskId?)second, (TaskId?)second), (memory.AgentId!.Value, memory.TaskId, memory.RootTaskId));
         Assert.Equal([first, second], memory.RootTaskAssignments.Keys);
     }
 
@@ -50,8 +50,8 @@ public sealed class MemoryTaskTests
     {
         var store = new MemoryTestStore();
         var id = AggregateId.New();
-        var root = new AgentTaskId(Guid.NewGuid());
-        var child = new AgentTaskId(Guid.NewGuid());
+        var root = new TaskId(Guid.NewGuid());
+        var child = new TaskId(Guid.NewGuid());
         await store.Append(id, Assigned(child, root));
 
         await Assert.ThrowsAsync<EventValidationException>(() => store.Append(id, new MemoryRootTaskArchivedV1(child)));
@@ -66,11 +66,11 @@ public sealed class MemoryTaskTests
         var id = AggregateId.New();
         await store.Append(id, new CodexCommentaryRecordedV1(Thread, new PromptId(Guid.NewGuid()), "item", "Checking"));
         await store.Append(id, new MemorySandboxAssignedV1(Project, Sandbox), EventExecutor.FromDatabaseGuid(Guid.NewGuid()));
-        var task = new AgentTaskId(Guid.NewGuid());
+        var task = new TaskId(Guid.NewGuid());
 
         await Assert.ThrowsAsync<EventValidationException>(() => store.Append(id, Assigned(task, task)));
     }
 
-    private static MemoryTaskAssignedV1 Assigned(AgentTaskId task, AgentTaskId root) =>
+    private static MemoryTaskAssignedV1 Assigned(TaskId task, TaskId root) =>
         new(Thread, Project, Sandbox, Agent, task, root);
 }

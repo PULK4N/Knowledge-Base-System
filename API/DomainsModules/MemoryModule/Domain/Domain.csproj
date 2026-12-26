@@ -10,7 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../../EventSourcing/Shared/Shared.csproj" />
-    <ProjectReference Include="../../AgentTaskModule/Shared/Shared.csproj" />
+    <ProjectReference Include="../../TaskModule/Shared/Shared.csproj" />
     <ProjectReference Include="../../IdentityModule/Shared/Shared.csproj" />
     <ProjectReference Include="../../ProjectModule/Shared/Shared.csproj" />
     <ProjectReference Include="../../SharedModule/Constants/Constants.csproj" />
