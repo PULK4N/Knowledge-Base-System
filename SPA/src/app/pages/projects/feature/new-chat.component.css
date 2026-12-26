@@ -2,3 +2,9 @@
   grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   margin-bottom: 14px;
 }
+
+@container dashboard-chat (min-width: 560px) {
+  .chat-target {
+    grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr);
+  }
+}

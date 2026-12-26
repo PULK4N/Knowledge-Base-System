@@ -1,3 +1,12 @@
+<section class="chat" aria-labelledby="chat-title">
+  <header>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11c0 5-4 8-9 8l-4-.6L3 21l1.2-5C-1 7 7 2 12 3c5 0 9 3 9 8Z"/></svg>
+    <h2 id="chat-title">New chat</h2>
+    <a routerLink="/sessions" aria-label="View all sessions">Sessions →</a>
+  </header>
+  <app-new-chat />
+</section>
+
 <section class="projects" aria-labelledby="projects-title">
   @let projects = projects$ | async;
   <header>
@@ -72,13 +81,4 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2q0-4 7-4t7 4v2M16 4q7 4 0 8m3 4q3 1 3 5"/></svg>
     Agent families
   </a>
-</section>
-
-<section class="chat" aria-labelledby="chat-title">
-  <header>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11c0 5-4 8-9 8l-4-.6L3 21l1.2-5C-1 7 7 2 12 3c5 0 9 3 9 8Z"/></svg>
-    <h2 id="chat-title">New chat</h2>
-    <a routerLink="/sessions" aria-label="View all sessions">Sessions →</a>
-  </header>
-  <app-new-chat />
 </section>
