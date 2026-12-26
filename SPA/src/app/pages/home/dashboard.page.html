@@ -37,25 +37,25 @@
   <a class="create" routerLink="/projects/new">+ New project</a>
 </section>
 
-<section aria-labelledby="skills-title">
-  @let skills = skills$ | async;
+<section aria-labelledby="features-title">
+  @let features = features$ | async;
   <header>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18"/></svg>
-    <h2 id="skills-title">Skills</h2>
-    @if (skills?.status === 'success') { <span>{{ skills.data.totalCount }}</span> }
-    <a routerLink="/skills" aria-label="View all skills">View all →</a>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7 12 2l10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+    <h2 id="features-title">Features</h2>
+    @if (features?.status === 'success') { <span>{{ features.data.totalCount }}</span> }
+    <a routerLink="/features" aria-label="View all features">View all →</a>
   </header>
-  @switch (skills?.status) {
+  @switch (features?.status) {
     @case ('success') {
-      @for (skill of skills.data.items; track skill.id) {
-        <a class="row" [routerLink]="['/skills', skill.id]">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18"/></svg>
-          {{ skill.name }}
+      @for (feature of features.data.items; track feature.id) {
+        <a class="row" [routerLink]="['/features', feature.id]">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7 12 2l10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+          {{ feature.name }}
         </a>
-      } @empty { <p role="status">No skills found.</p> }
+      } @empty { <p role="status">No features found.</p> }
     }
-    @case ('error') { <p role="alert">{{ skills.message }}</p> }
-    @default { <p role="status">Loading skills…</p> }
+    @case ('error') { <p role="alert">{{ features.message }}</p> }
+    @default { <p role="status">Loading features…</p> }
   }
 </section>
 

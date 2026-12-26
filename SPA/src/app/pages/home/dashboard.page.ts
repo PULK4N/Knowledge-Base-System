@@ -3,10 +3,11 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Observable, Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { LoadState, toUserMessage } from '../../core/http/load-state';
+import { FeatureService } from '../features/data-access/feature.service';
+import { DEFAULT_FEATURE_SEARCH_REQUEST } from '../features/feature/feature-list-state';
 import { PolicyService } from '../policies/data-access/policy.service';
 import { policySearchRequests } from '../policies/feature/policy-search-requests';
 import { NewChatComponent } from '../projects/feature/new-chat.component';
-import { SkillService } from '../skills/data-access/skill.service';
 
 function loadWidget<T>(source: Observable<T>): Observable<LoadState<T>> {
   return source.pipe(
@@ -33,14 +34,7 @@ export class DashboardPage {
     ),
   );
 
-  protected readonly skills$ = loadWidget(inject(SkillService).search({
-    page: 1,
-    pageSize: 4,
-    search: '',
-    tag: '',
-    hasReferences: null,
-    hasAttachments: null,
-    sortBy: 'Name',
-    sortDirection: 'Ascending',
-  }));
+  protected readonly features$ = loadWidget(
+    inject(FeatureService).search({ ...DEFAULT_FEATURE_SEARCH_REQUEST, pageSize: 4 }),
+  );
 }
