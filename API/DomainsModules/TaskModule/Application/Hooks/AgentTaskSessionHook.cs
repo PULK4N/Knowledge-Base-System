@@ -23,27 +23,51 @@ public sealed class AgentTaskSessionHook(StateMachineHandler handler, TaskReader
         if (session?.RootTaskId is null || PromptHookPayload.Find(recorded.Payload) is not { } message)
             return;
 
-        var events = message.Role == PromptHookMessageRoles.Assistant
-            ? await Complete(payload.EventExecutionInfo.EventExecutor, session, message.Text)
-            : await MarkResultHandled(payload.EventExecutionInfo.EventExecutor, session, message.Text);
+        if (message.Role == PromptHookMessageRoles.Assistant)
+        {
+            await Complete(payload.EventExecutionInfo.EventExecutor, session, message.Text);
+            return;
+        }
+
+        var events = await MarkResultHandled(payload.EventExecutionInfo.EventExecutor, session, message.Text);
         if (events.Count > 0)
             await handler.ExecuteEvents(events);
     }
 
-    private async Task<List<EventPayload>> Complete(EventExecutor executor, MemoryStateData session, string response)
+    private async Task Complete(EventExecutor executor, MemoryStateData session, string response)
     {
         var taskStateData = await reader.GetTaskStateData(session.RootTaskId!.Value);
         var task = taskStateData.Agents[session.TaskId!.Value];
-        if (task.CurrentAttempt.IsCompleted || AgentTaskHierarchy.HasUnfinishedChildren(taskStateData, task))
-            return [];
+        if (task.CurrentAttempt.IsCompleted || task.CurrentAttempt.ThreadId != session.ThreadId.Value ||
+            AgentTaskHierarchy.HasUnfinishedChildren(taskStateData, task))
+            return;
 
-        var events = new List<EventPayload>
+        var completed = EventPayload.Create(executor, taskStateData.Id, StateMachineIds.Tasks,
+            new AgentTaskCompletedV1(task.Id, response));
+        if (taskStateData.CurrentStepNumber > 0 && task.ParentId is null)
         {
-            EventPayload.Create(executor, taskStateData.Id, StateMachineIds.Tasks, new AgentTaskCompletedV1(task.Id, response))
-        };
-        if (task.ParentId is null)
+            if (!SequenceProgress.IsInCurrentStep(taskStateData, task) || string.IsNullOrWhiteSpace(response))
+                return;
+
+            // Decide advancement from the state that includes this reply, in the same write.
+            await handler.ExecuteEvents(completed, states =>
+            {
+                var updatedTaskStateData = (TaskStateData)states[0].StateData;
+                if (!SequenceProgress.CurrentStepFinished(updatedTaskStateData))
+                    return [];
+
+                IEvent next = updatedTaskStateData.CurrentStepNumber == updatedTaskStateData.Steps.Count
+                    ? new TaskSequenceCompletedV1()
+                    : new TaskStepStartedV1(updatedTaskStateData.CurrentStepNumber + 1);
+                return [EventPayload.Create(executor, updatedTaskStateData.Id, StateMachineIds.Tasks, next)];
+            });
+            return;
+        }
+
+        var events = new List<EventPayload> { completed };
+        if (task.Id == session.RootTaskId)
             events.Add(EventPayload.Create(executor, session.Id, StateMachineIds.Memory, new MemoryRootTaskArchivedV1(task.Id)));
-        return events;
+        await handler.ExecuteEvents(events);
     }
 
     private async Task<List<EventPayload>> MarkResultHandled(EventExecutor executor, MemoryStateData session, string prompt)

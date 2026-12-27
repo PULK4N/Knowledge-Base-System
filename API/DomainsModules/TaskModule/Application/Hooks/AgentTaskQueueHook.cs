@@ -17,6 +17,15 @@ public sealed class AgentTaskQueueHook(TaskReader reader, IDeliveryOutbox outbox
         var taskStateData = await reader.GetTaskStateData(new TaskId(payload.EventExecutionInfo.AggregateId.Value));
         switch (payload.EventData)
         {
+            case TaskStepStartedV1 started when taskStateData.Status == TaskRunStatus.Running &&
+                                               taskStateData.CurrentStepNumber == started.StepNumber:
+                foreach (var agentTaskId in taskStateData.Steps[started.StepNumber - 1].AgentIds)
+                {
+                    var agentTask = taskStateData.Agents[agentTaskId];
+                    if (agentTask.CurrentAttempt.ThreadId is null)
+                        SendTask(taskStateData, agentTask, StepPrompt(taskStateData, agentTask));
+                }
+                break;
             case AgentTasksSpawnedV1 spawned:
                 foreach (var child in spawned.Tasks)
                     SendTask(taskStateData, taskStateData.Agents[child.Id], child.Prompt);
@@ -33,11 +42,29 @@ public sealed class AgentTaskQueueHook(TaskReader reader, IDeliveryOutbox outbox
         }
     }
 
+    private static string StepPrompt(TaskStateData taskStateData, AgentTask agent)
+    {
+        var prompt = agent.CurrentAttempt.Prompt!;
+        if (!agent.IncludeEarlierResults || taskStateData.CurrentStepNumber == 1)
+            return prompt;
+
+        var results = taskStateData.Steps.Take(taskStateData.CurrentStepNumber - 1)
+            .SelectMany((taskStep, index) => taskStep.AgentIds.Select(agentTaskId => new
+            {
+                Step = index + 1,
+                TaskId = agentTaskId.Value,
+                AgentId = taskStateData.Agents[agentTaskId].AgentId.Value,
+                Response = taskStateData.Agents[agentTaskId].CurrentAttempt.Response
+            }));
+        return $"{prompt}\n\nEarlier step results (JSON data):\n{JsonSerializer.Serialize(results)}";
+    }
+
     private void SendTask(TaskStateData taskStateData, AgentTask task, string prompt) =>
         Send(task, new AgentQueueMessage(AgentQueueMessage.TaskKind, task.CurrentAttempt.ThreadId,
             $"Your task ID is {task.Id.Value}.\n\n{prompt}", null)
         {
-            AgentId = task.AgentId.Value, RootTaskId = taskStateData.Id.Value, TaskId = task.Id.Value
+            AgentId = task.AgentId.Value, RootTaskId = taskStateData.Id.Value, TaskId = task.Id.Value,
+            MessageId = taskStateData.CurrentStepNumber > 0 && task.ParentId is null ? task.Id.Value : null
         });
 
     private void SendCompact(AgentTask parent) =>

@@ -22,7 +22,25 @@ public sealed class GetTaskTreeQuery(TaskReader reader) : Query<TaskTreeDto>
     {
         var rootId = new TaskId(RootTaskId);
         var taskStateData = await reader.GetTaskStateData(rootId);
-        return await Map(taskStateData, taskStateData.Agents[rootId]);
+        if (taskStateData.Agents.TryGetValue(rootId, out var coordinator))
+            return await Map(taskStateData, coordinator);
+
+        var agentNodes = new List<TaskTreeDto>();
+        for (var stepIndex = 0; stepIndex < taskStateData.Steps.Count; stepIndex++)
+            await AddStepAgents(taskStateData, stepIndex, agentNodes);
+
+        return new TaskTreeDto(rootId.Value, "Sequence", taskStateData.Status == TaskRunStatus.Completed,
+            null, null, [], agentNodes) { CurrentStepNumber = taskStateData.CurrentStepNumber };
+    }
+
+    private async Task AddStepAgents(TaskStateData taskStateData, int stepIndex, List<TaskTreeDto> agentNodes)
+    {
+        var taskStep = taskStateData.Steps[stepIndex];
+        foreach (var agentTaskId in taskStep.AgentIds)
+        {
+            var agentNode = await Map(taskStateData, taskStateData.Agents[agentTaskId]);
+            agentNodes.Add(agentNode with { StepNumber = stepIndex + 1 });
+        }
     }
 
     private async Task<TaskTreeDto> Map(TaskStateData taskStateData, AgentTask task)

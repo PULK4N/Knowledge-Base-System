@@ -10,7 +10,7 @@ using SharedModule.Constants;
 
 namespace TaskModule.Application.Commands;
 
-/// <summary>The supervisor started a new Codex thread for a child task; link both before the prompt is sent.</summary>
+/// <summary>Link a delegated or predefined agent to its thread before the supervisor sends the prompt.</summary>
 public sealed class BindAgentTaskThreadCommand(StateMachineHandler handler, TaskReader reader) : Command<bool>
 {
     public Guid RootTaskId { get; set; }
@@ -34,6 +34,9 @@ public sealed class BindAgentTaskThreadCommand(StateMachineHandler handler, Task
 
         var thread = new ThreadId(ThreadId);
         var session = await reader.Session(ThreadId);
+        if (taskStateData.CurrentStepNumber > 0 && task.CurrentAttempt.ThreadId == ThreadId &&
+            session?.RootTaskId == rootId && session.TaskId == task.Id)
+            return true;
         var memoryId = session?.Id ?? AggregateId.New();
         var events = new List<EventPayload>
         {

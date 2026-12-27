@@ -10,4 +10,8 @@ public sealed record TaskTreeDto(
     Guid? MemoryId,
     List<AgentTaskNote> Notes,
     List<TaskTreeDto> Children
-);
+)
+{
+    public int CurrentStepNumber { get; init; }
+    public int StepNumber { get; init; }
+}
