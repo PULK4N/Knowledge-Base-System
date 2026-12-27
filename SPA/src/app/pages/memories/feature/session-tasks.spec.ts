@@ -84,6 +84,51 @@ describe('SessionTasksComponent', () => {
     getTree = vi.fn(() => of(tree));
   });
 
+  it('shows the active step on a sequence without a session and labels each agent by step', async () => {
+    const sequence: TaskTree = {
+      ...task('sequence', null, false, [
+        { ...task('build', 'session-a', true), stepNumber: 1 },
+        { ...task('review', 'session-b', false), stepNumber: 2 },
+        { ...task('verify', null, false), stepNumber: 2 },
+        { ...task('report', null, false), stepNumber: 3 },
+      ]),
+      agent: 'Sequence',
+      currentStepNumber: 2,
+    };
+    getTree.mockReturnValue(of(sequence));
+    const fixture = await render('session-b', [root('sequence', '2026-12-21T10:00:00Z', false)]);
+
+    const element = await open(fixture, 0);
+
+    const rows = [...element.querySelectorAll('.task-row')];
+    expect(rows.map(row => row.querySelector('.muted')?.textContent?.trim())).toEqual([
+      'Step 2', 'Step 1', 'Step 2', 'Step 2', 'Step 3',
+    ]);
+    expect(rows.map(row => row.querySelector('.task-status')?.textContent)).toEqual([
+      'Running', 'Completed', 'Running', 'Not started', 'Not started',
+    ]);
+    expect(rows[0].querySelector('a')).toBeNull();
+    expect(rows[2].textContent).toContain('This session');
+    expect(rows[4].querySelector('a')).toBeNull();
+  });
+
+  it('removes active progress when a sequence finishes and keeps the agent step labels', async () => {
+    const sequence: TaskTree = {
+      ...task('sequence', null, true, [{ ...task('build', 'session-a', true), stepNumber: 1 }]),
+      agent: 'Sequence',
+      currentStepNumber: 1,
+    };
+    getTree.mockReturnValue(of(sequence));
+    const fixture = await render('session-a', [root('sequence', '2026-12-21T10:00:00Z', false)]);
+
+    const element = await open(fixture, 0);
+
+    const [sequenceRow, agentRow] = element.querySelectorAll('.task-row');
+    expect(sequenceRow.textContent).toContain('Completed');
+    expect(sequenceRow.textContent).not.toContain('Step 1');
+    expect(agentRow.textContent).toContain('Step 1');
+  });
+
   it('requests nothing until a panel opens, then shows the active assignment with session links', async () => {
     const fixture = await render('session-b', [root('root', '2026-12-21T10:00:00Z', false)]);
     expect(getTree).not.toHaveBeenCalled();
