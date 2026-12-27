@@ -1,3 +1,6 @@
+using TaskModule.Persistence;
+using TaskModule.Application.Queries;
+using EventSourcing.Shared.Interfaces;
 using AdministrationModule.Application.Persistence;
 using AdministrationModule.Application.Persistence.ToolCalls;
 using AdministrationModule.Persistence;
@@ -100,6 +103,9 @@ public static class InjectionSetup
             AttachmentContentStorage
         >();
         services.RegisterSkillsModulePersistence();
+        services.AddScoped<ISequenceList, PostgreSqlSequenceRepository>();
+        services.AddScoped<ISequenceWriter, PostgreSqlSequenceRepository>();
+        services.AddScoped<IProjector, SequenceListProjector>();
         services.AddScoped<
             ISkillSearchRepository,
             PostgreSqlSkillSearchRepository

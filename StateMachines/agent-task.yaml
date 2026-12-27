@@ -3,6 +3,8 @@ stateData: TaskStateData
 initializationEvents:
   - AgentTaskCreatedV1
   - TaskCreatedV1
+projections:
+  - SequenceListProjector
 events:
   AgentTaskCreatedV1:
     preEventValidators:

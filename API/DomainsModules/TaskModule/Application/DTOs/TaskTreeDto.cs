@@ -12,6 +12,7 @@ public sealed record TaskTreeDto(
     List<TaskTreeDto> Children
 )
 {
+    public string Name { get; init; } = string.Empty;
     public int CurrentStepNumber { get; init; }
     public int StepNumber { get; init; }
 }

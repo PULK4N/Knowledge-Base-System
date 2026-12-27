@@ -1010,6 +1010,23 @@ namespace PostgreSqlModule.Migrations.EventSourcing
                     b.ToTable("EntityRelations", (string)null);
                 });
 
+            modelBuilder.Entity("TaskModule.Persistence.SequenceEntry", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("timestamp with time zone");
+                    b.Property<int>("CurrentStepNumber").HasColumnType("integer");
+                    b.Property<bool>("IsCompleted").HasColumnType("boolean");
+                    b.Property<string>("Name").IsRequired().HasColumnType("text");
+                    b.Property<long>("ProjectedOrderNumber").HasColumnType("bigint");
+                    b.Property<Guid>("ProjectId").HasColumnType("uuid");
+                    b.Property<int>("StepCount").HasColumnType("integer");
+                    b.Property<DateTime>("UpdatedAt").HasColumnType("timestamp with time zone");
+                    b.HasKey("Id");
+                    b.HasIndex("IsCompleted", "UpdatedAt");
+                    b.HasIndex("ProjectId", "IsCompleted", "UpdatedAt");
+                    b.ToTable("TaskSequences");
+                });
+
             modelBuilder.Entity("SkillsModule.Persistence.Models.SkillListEntry", b =>
                 {
                     b.Property<int>("Id")

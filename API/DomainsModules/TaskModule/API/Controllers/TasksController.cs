@@ -1,5 +1,6 @@
 using ActionModule.API;
 using ActionModule.Shared;
+using ActionModule.Shared.Models;
 using TaskModule.API.Requests;
 using TaskModule.Application.Commands;
 using TaskModule.Application.DTOs;
@@ -12,6 +13,18 @@ namespace TaskModule.API.Controllers;
 [Route("api/agent-tasks")]
 public sealed class TasksController(IExecutorProvider executorProvider) : ActionController(executorProvider)
 {
+    [HttpGet("sequences")]
+    public async Task<ActionResult<PagedResult<SequenceSummary>>> List(
+        [FromQuery] SequenceListRequest request, [FromServices] ListSequencesQuery query)
+    {
+        query.ProjectId = request.ProjectId;
+        query.Completed = request.Completed;
+        query.Search = request.Search;
+        query.Page = request.Page;
+        query.PageSize = request.PageSize;
+        return await Execute(query);
+    }
+
     [HttpPost("sequences")]
     public async Task<ActionResult<Guid>> StartSequence([FromBody] StartAgentSequenceRequest body,
         [FromServices] StartAgentSequenceCommand command)

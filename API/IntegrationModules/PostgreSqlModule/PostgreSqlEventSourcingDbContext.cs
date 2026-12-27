@@ -1,3 +1,4 @@
+using TaskModule.Persistence;
 using EventSourcing.Persistence;
 using EventSourcing.Persistence.Models;
 using FeatureModule.Persistence;
@@ -58,6 +59,14 @@ internal sealed class PostgreSqlEventSourcingDbContext(
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<SequenceEntry>(entry =>
+        {
+            entry.ToTable("TaskSequences");
+            entry.HasKey(sequence => sequence.Id);
+            entry.Property(sequence => sequence.Id).ValueGeneratedNever();
+            entry.HasIndex(sequence => new { sequence.IsCompleted, sequence.UpdatedAt });
+            entry.HasIndex(sequence => new { sequence.ProjectId, sequence.IsCompleted, sequence.UpdatedAt });
+        });
         modelBuilder.HasPostgresExtension("vector");
         modelBuilder.HasPostgresExtension("pg_trgm");
 

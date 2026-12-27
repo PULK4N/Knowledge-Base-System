@@ -30,7 +30,7 @@ public sealed class GetTaskTreeQuery(TaskReader reader) : Query<TaskTreeDto>
             await AddStepAgents(taskStateData, stepIndex, agentNodes);
 
         return new TaskTreeDto(rootId.Value, "Sequence", taskStateData.Status == TaskRunStatus.Completed,
-            null, null, [], agentNodes) { CurrentStepNumber = taskStateData.CurrentStepNumber };
+            null, null, [], agentNodes) { Name = taskStateData.Name, CurrentStepNumber = taskStateData.CurrentStepNumber };
     }
 
     private async Task AddStepAgents(TaskStateData taskStateData, int stepIndex, List<TaskTreeDto> agentNodes)
