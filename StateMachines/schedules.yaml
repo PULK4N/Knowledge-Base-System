@@ -1,0 +1,13 @@
+id: schedules-state-machine
+stateData: ScheduleStateData
+initializationEvents:
+  - ScheduleCreatedV1
+events:
+  ScheduleCreatedV1: {}
+  ScheduleEditedV1: {}
+  SchedulePausedV1: {}
+  ScheduleResumedV1: {}
+  ScheduleCancelledV1: {}
+  ScheduleRunStartedV1: {}
+  ScheduleRunSkippedV1: {}
+  ScheduleFinishedV1: {}
