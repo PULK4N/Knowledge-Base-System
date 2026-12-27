@@ -70,7 +70,7 @@ public sealed class SpawnAgentsCommand(
         return
         [
             EventPayload.Create(executor.Id, AggregateId.FromDatabaseGuid(rootTaskId.Value), StateMachineIds.Tasks,
-                new AgentTaskCreatedV1(sandbox.SandboxId, caller.AgentId, caller.Session.ThreadId.Value)),
+                TaskCreatedFactory.ForChat(rootTaskId, sandbox.SandboxId, caller.AgentId, caller.Session.ThreadId.Value)),
             EventPayload.Create(executor.Id, caller.Session.Id, StateMachineIds.Memory,
                 new MemoryTaskAssignedV1(caller.Session.ThreadId, sandbox.ProjectId, sandbox.SandboxId, caller.AgentId,
                     rootTaskId, rootTaskId))
