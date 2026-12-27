@@ -1,4 +1,6 @@
 using System.Text.Json;
+using TaskModule.Domain.Events;
+using TaskModule.Shared;
 using EventSourcing.Core;
 using EventSourcing.Core.Interfaces;
 using EventSourcing.Core.Providers;
@@ -15,17 +17,26 @@ public sealed class TaskReplayTests
     static TaskReplayTests() =>
         new ServiceCollection().RegisterEventSourcingCore(typeof(TaskStateData).Assembly);
 
-    [Fact]
-    public void Stored_v1_chat_replays_both_replies_in_one_thread_and_completes_only_with_the_coordinator()
+    internal static StateCalculator Calculator()
     {
         var definitions = new YamlStateMachineDefinitionProvider(Path.Combine(AppContext.BaseDirectory, "StateMachines"));
-        var calculator = new StateCalculator(new OrderNumberHelper(), new StateProvider(),
+        return new StateCalculator(new OrderNumberHelper(), new StateProvider(),
             new EventValidatorProvider(definitions), definitions);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Stored_v1_chat_replays_both_replies_in_one_thread_and_completes_only_with_the_coordinator(bool useTaskCreated)
+    {
+        var calculator = Calculator();
 
         // Pin the stored names and fields independently of today's event constructors.
         List<EventPayload> history =
         [
-            Stored("AgentTaskCreatedV1", new { SandboxId = Sandbox, AgentId = Coordinator, ThreadId = RootThread }),
+            useTaskCreated
+                ? Stored("TaskCreatedV1", TaskCreatedFactory.ForChat(Root, Sandbox, Coordinator, RootThread))
+                : Stored("AgentTaskCreatedV1", new { SandboxId = Sandbox, AgentId = Coordinator, ThreadId = RootThread }),
             Stored("AgentTasksSpawnedV1", new
             {
                 ParentId = Root,
@@ -67,6 +78,44 @@ public sealed class TaskReplayTests
             Assert.Equal(DeveloperThread, attempt.ThreadId);
             Assert.True(attempt.IsCompleted);
             Assert.True(attempt.IsResultHandledByParent);
+        });
+    }
+
+    [Fact]
+    public void Predefined_steps_replay_in_order_without_starting_or_delegating_work()
+    {
+        var build = new ScriptTask(new TaskId(Guid.NewGuid()), "/repo", "sh", "dotnet build");
+        var check = new ScriptTask(new TaskId(Guid.NewGuid()), "/repo", "sh", "dotnet test");
+        var created = new TaskCreatedV1([
+            new TaskStepDefinition([
+                new AgentTaskDefinition(Developer, Sandbox, DeveloperAgent, "Review.", null),
+                new AgentTaskDefinition(Tester, Sandbox, Coordinator, "Check.", null)
+            ], [build]),
+            new TaskStepDefinition([], [check])
+        ]);
+        var payload = Stored("TaskCreatedV1", created);
+        payload.EventExecutionInfo.OrderNumber = 1;
+
+        var taskStateData = (TaskStateData)Calculator().Calculate([payload], []).StateData;
+
+        Assert.Equal(TaskRunStatus.Waiting, taskStateData.Status);
+        Assert.Equal(2, taskStateData.Steps.Count);
+        Assert.Equal([Developer, Tester], taskStateData.Steps[0].AgentIds);
+        Assert.Equal(build.Id, Assert.Single(taskStateData.Steps[0].ScriptIds));
+        Assert.Empty(taskStateData.Steps[1].AgentIds);
+        Assert.Equal(check.Id, Assert.Single(taskStateData.Steps[1].ScriptIds));
+        Assert.Equal(build, taskStateData.Scripts[build.Id]);
+        Assert.Equal(check, taskStateData.Scripts[check.Id]);
+        Assert.Equal(2, taskStateData.Agents.Count);
+        Assert.Equal(DeveloperAgent, taskStateData.Agents[Developer].AgentId);
+        Assert.Equal("Review.", taskStateData.Agents[Developer].CurrentAttempt.Prompt);
+        Assert.Equal("Check.", taskStateData.Agents[Tester].CurrentAttempt.Prompt);
+        Assert.All(taskStateData.Agents.Values, agent =>
+        {
+            Assert.Equal(Sandbox, agent.SandboxId);
+            Assert.Null(agent.ParentId);
+            Assert.Empty(agent.Children);
+            Assert.Null(Assert.Single(agent.Attempts).ThreadId);
         });
     }
 
