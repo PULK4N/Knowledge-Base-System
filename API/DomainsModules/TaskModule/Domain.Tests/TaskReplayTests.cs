@@ -82,6 +82,51 @@ public sealed class TaskReplayTests
     }
 
     [Fact]
+    public void Sequence_replay_advances_only_on_explicit_step_and_completion_events()
+    {
+        var calculator = Calculator();
+        var taskCreated = new TaskCreatedV1([
+            new([new(Developer, Sandbox, DeveloperAgent, "Build.", null)], []),
+            new([new(Tester, Sandbox, Coordinator, "Review.", null) { IncludeEarlierResults = true }], [])
+        ]);
+        List<EventPayload> history =
+        [
+            Stored("TaskCreatedV1", taskCreated),
+            Stored("TaskStepStartedV1", new { StepNumber = 1 }),
+            Stored("AgentTaskThreadBoundV1", new { TaskId = Developer, ThreadId = DeveloperThread }),
+            Stored("AgentTaskCompletedV1", new { TaskId = Developer, Response = "Built." }),
+            Stored("TaskStepStartedV1", new { StepNumber = 2 }),
+            Stored("AgentTaskThreadBoundV1", new { TaskId = Tester, ThreadId = RootThread }),
+            Stored("AgentTaskCompletedV1", new { TaskId = Tester, Response = "Reviewed." }),
+            Stored("TaskSequenceCompletedV1", new { })
+        ];
+        for (var index = 0; index < history.Count; index++)
+            history[index].EventExecutionInfo.OrderNumber = (uint)index + 1;
+
+        TaskStateData After(int eventCount) =>
+            (TaskStateData)calculator.Calculate(history.Take(eventCount).ToList(), []).StateData;
+
+        Assert.Equal(TaskRunStatus.Waiting, After(1).Status);
+        Assert.Equal(1, After(2).CurrentStepNumber);
+        var firstStepFinished = After(4);
+        Assert.Equal(1, firstStepFinished.CurrentStepNumber);
+        Assert.True(SequenceProgress.CurrentStepFinished(firstStepFinished));
+        Assert.False(firstStepFinished.Agents[Developer].IncludeEarlierResults);
+        Assert.True(firstStepFinished.Agents[Tester].IncludeEarlierResults);
+        Assert.Null(firstStepFinished.Agents[Tester].CurrentAttempt.ThreadId);
+
+        var secondStepStarted = After(5);
+        Assert.Equal(2, secondStepStarted.CurrentStepNumber);
+        Assert.False(SequenceProgress.CurrentStepFinished(secondStepStarted));
+        Assert.Equal(TaskRunStatus.Running, After(7).Status);
+        var completed = After(8);
+        Assert.Equal(TaskRunStatus.Completed, completed.Status);
+        Assert.Equal(2, completed.CurrentStepNumber);
+        Assert.Equal("Built.", completed.Agents[Developer].CurrentAttempt.Response);
+        Assert.Equal("Reviewed.", completed.Agents[Tester].CurrentAttempt.Response);
+    }
+
+    [Fact]
     public void Predefined_steps_replay_in_order_without_starting_or_delegating_work()
     {
         var build = new ScriptTask(new TaskId(Guid.NewGuid()), "/repo", "sh", "dotnet build");
