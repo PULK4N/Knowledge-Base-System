@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ScheduleModule.Application</AssemblyName>
+    <RootNamespace>ScheduleModule.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Domain/Domain.csproj" />
+    <ProjectReference Include="../../TaskModule/Application/Application.csproj" />
+    <ProjectReference Include="../../../ActionModule/Shared/Shared.csproj" />
+  </ItemGroup>
+</Project>
