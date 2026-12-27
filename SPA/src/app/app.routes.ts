@@ -53,6 +53,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'tasks',
+        loadChildren: () =>
+          import('./pages/tasks/tasks.routes').then(
+            module => module.TASKS_ROUTES,
+          ),
+      },
+      {
         path: 'administration',
         loadChildren: () =>
           import('./pages/administration/administration.routes').then(

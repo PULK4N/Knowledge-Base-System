@@ -84,7 +84,7 @@ describe('SessionTasksComponent', () => {
     getTree = vi.fn(() => of(tree));
   });
 
-  it('shows the active step on a sequence without a session and labels each agent by step', async () => {
+  it('shows the active step on a sequence, links to its page and labels each agent by step', async () => {
     const sequence: TaskTree = {
       ...task('sequence', null, false, [
         { ...task('build', 'session-a', true), stepNumber: 1 },
@@ -107,7 +107,7 @@ describe('SessionTasksComponent', () => {
     expect(rows.map(row => row.querySelector('.task-status')?.textContent)).toEqual([
       'Running', 'Completed', 'Running', 'Not started', 'Not started',
     ]);
-    expect(rows[0].querySelector('a')).toBeNull();
+    expect(rows[0].querySelector('a')?.getAttribute('href')).toBe('/tasks/executions/sequence');
     expect(rows[2].textContent).toContain('This session');
     expect(rows[4].querySelector('a')).toBeNull();
   });

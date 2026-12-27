@@ -58,3 +58,5 @@
 
 .project-tabs { scrollbar-width: none; }
 app-policy-collection { display: block; margin-top: 20px; }
+.task-links { display: flex; gap: 16px; }
+.task-links a { color: var(--accent); }

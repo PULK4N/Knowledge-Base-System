@@ -18,6 +18,10 @@
     @case ('success') {
       <header class="page-header">
         <h1 class="page-heading">{{ vm.state.data.name }}</h1>
+        <nav class="task-links" aria-label="Project tasks">
+          <a routerLink="/tasks/executions" [queryParams]="{ projectId: vm.state.data.id }">Tasks</a>
+          <a routerLink="/tasks/schedules" [queryParams]="{ projectId: vm.state.data.id }">Schedules</a>
+        </nav>
       </header>
 
       <app-tab-scroller>

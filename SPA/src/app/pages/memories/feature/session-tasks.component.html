@@ -31,7 +31,11 @@
               @if (row.task.stepNumber) {
                 <span class="muted">Step {{ row.task.stepNumber }}</span>
               }
-              <strong>{{ row.task.agent }}</strong>
+              @if (row.task.currentStepNumber) {
+                <strong><a [routerLink]="['/tasks/executions', row.task.taskId]">{{ row.task.name || row.task.agent }}</a></strong>
+              } @else {
+                <strong>{{ row.task.agent }}</strong>
+              }
               @if (row.task.currentStepNumber && !row.task.isCompleted) {
                 <span class="muted">Step {{ row.task.currentStepNumber }}</span>
               }
