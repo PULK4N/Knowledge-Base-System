@@ -2,8 +2,10 @@ id: agent-task-state-machine
 stateData: TaskStateData
 initializationEvents:
   - AgentTaskCreatedV1
+  - TaskCreatedV1
 events:
   AgentTaskCreatedV1: {}
+  TaskCreatedV1: {}
   AgentTasksSpawnedV1:
     hooks:
       - AgentTaskQueueHook

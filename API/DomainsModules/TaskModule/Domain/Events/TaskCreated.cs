@@ -1,0 +1,74 @@
+using System.Collections.Immutable;
+using TaskModule.Shared;
+using EventSourcing.Shared.Interfaces;
+using EventSourcing.Shared.Models;
+
+namespace TaskModule.Domain.Events;
+
+public interface ITaskCreated : IEvent;
+
+public sealed record TaskCreatedV1(ImmutableArray<TaskStepDefinition> Steps) : ITaskCreated
+{
+    public object Apply(object stateData, EventExecutionInfo eventExecutionInfo)
+    {
+        var taskStateData = (TaskStateData)stateData;
+        foreach (var stepDefinition in Steps)
+        {
+            var taskStep = new TaskStep();
+            taskStateData.Steps.Add(taskStep);
+            AddAgents(taskStateData, taskStep, stepDefinition.Agents);
+            AddScripts(taskStateData, taskStep, stepDefinition.Scripts);
+        }
+
+        taskStateData.Status = taskStateData
+            .Agents
+            .ContainsKey(new TaskId(taskStateData.Id.Value))
+            ? TaskRunStatus.Running
+            : TaskRunStatus.Waiting;
+        return taskStateData;
+    }
+
+    private static void AddAgents(
+        TaskStateData taskStateData,
+        TaskStep taskStep,
+        ImmutableArray<AgentTaskDefinition> agentDefinitions
+    )
+    {
+        foreach (var agentDefinition in agentDefinitions)
+        {
+            taskStep.AgentIds.Add(agentDefinition.Id);
+            taskStateData
+                .Agents
+                .Add(
+                    agentDefinition.Id,
+                    new AgentTask
+                    {
+                        Id = agentDefinition.Id,
+                        SandboxId = agentDefinition.SandboxId,
+                        AgentId = agentDefinition.AgentId,
+                        Attempts =
+                        [
+                            new AgentAttempt
+                            {
+                                Prompt = agentDefinition.Prompt,
+                                ThreadId = agentDefinition.ThreadId
+                            }
+                        ]
+                    }
+                );
+        }
+    }
+
+    private static void AddScripts(
+        TaskStateData taskStateData,
+        TaskStep taskStep,
+        ImmutableArray<ScriptTask> taskScripts
+    )
+    {
+        foreach (var taskScript in taskScripts)
+        {
+            taskStep.ScriptIds.Add(taskScript.Id);
+            taskStateData.Scripts.Add(taskScript.Id, taskScript);
+        }
+    }
+}
