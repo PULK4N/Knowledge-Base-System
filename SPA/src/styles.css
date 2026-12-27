@@ -675,6 +675,11 @@ a {
   background: var(--canvas);
 }
 
+:root[data-theme="dark"] .markdown-content :is(pre, .code-block, .code-language) {
+  border-color: var(--line);
+  background: var(--canvas);
+}
+
 :root[data-theme="dark"] .markdown-content table {
   color: var(--text-strong);
 }
