@@ -28,4 +28,8 @@
     <None Include="../../../../StateMachines/schedules.yaml" Link="StateMachines/schedules.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScheduleModule.MCP.Tests" />
+  </ItemGroup>
+
 </Project>

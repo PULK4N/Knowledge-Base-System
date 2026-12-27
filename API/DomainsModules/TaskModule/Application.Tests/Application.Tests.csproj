@@ -29,6 +29,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="ScheduleModule.Application.Tests" />
+    <InternalsVisibleTo Include="ScheduleModule.MCP.Tests" />
   </ItemGroup>
 
   <ItemGroup>

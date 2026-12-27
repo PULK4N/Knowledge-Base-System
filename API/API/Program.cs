@@ -53,6 +53,7 @@ using ScheduleModule.API.Controllers;
 using ScheduleModule.Application;
 using ScheduleModule.Application.Commands;
 using ScheduleModule.Domain;
+using ScheduleModule.MCP;
 using TaskModule.API.Controllers;
 using TaskModule.Application;
 using TaskModule.Application.Commands;
@@ -209,6 +210,7 @@ builder.Services
             .Concat(KnowledgeSearchMcpFunctions.Create())
             .Concat(SandboxMcpFunctions.Create())
             .Concat(AgentTaskMcpFunctions.Create())
+            .Concat(ScheduleMcpFunctions.Create())
             .Select(
                 function =>
                     ModelContextProtocol.Server.McpServerTool.Create(
