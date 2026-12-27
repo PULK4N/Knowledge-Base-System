@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Cronos" Version="0.11.1" />
     <ProjectReference Include="../../TaskModule/Shared/Shared.csproj" />
     <ProjectReference Include="../../ProjectModule/Shared/Shared.csproj" />
     <ProjectReference Include="../../IdentityModule/Shared/Shared.csproj" />

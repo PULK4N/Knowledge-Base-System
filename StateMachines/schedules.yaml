@@ -3,11 +3,27 @@ stateData: ScheduleStateData
 initializationEvents:
   - ScheduleCreatedV1
 events:
-  ScheduleCreatedV1: {}
-  ScheduleEditedV1: {}
-  SchedulePausedV1: {}
-  ScheduleResumedV1: {}
-  ScheduleCancelledV1: {}
-  ScheduleRunStartedV1: {}
-  ScheduleRunSkippedV1: {}
-  ScheduleFinishedV1: {}
+  ScheduleCreatedV1:
+    preEventValidators:
+      - ScheduleCanBeCreatedValidator
+  ScheduleEditedV1:
+    preEventValidators:
+      - ScheduleCanBeEditedValidator
+  SchedulePausedV1:
+    preEventValidators:
+      - ScheduleCanBePausedValidator
+  ScheduleResumedV1:
+    preEventValidators:
+      - ScheduleCanBeResumedValidator
+  ScheduleCancelledV1:
+    preEventValidators:
+      - ScheduleCanBeCancelledValidator
+  ScheduleRunStartedV1:
+    preEventValidators:
+      - ScheduleRunCanStartValidator
+  ScheduleRunSkippedV1:
+    preEventValidators:
+      - ScheduleRunCanBeSkippedValidator
+  ScheduleFinishedV1:
+    preEventValidators:
+      - ScheduleCanBeFinishedValidator
