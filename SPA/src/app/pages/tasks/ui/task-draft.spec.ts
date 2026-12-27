@@ -1,15 +1,16 @@
 import { Agent } from '../../administration/data-access/agents.models';
 import { SandboxTarget } from '../../projects/data-access/project-sandbox.models';
 import { Schedule } from '../data-access/schedule.models';
-import { TaskDraft, changeProject, draftError, draftFrom, newDraft, newStep, sandboxAgents, toSubmission } from './task-draft';
+import { TaskDraft, changeProject, draftError, draftFrom, newDraft, newScript, newStep, sandboxAgents, toSubmission } from './task-draft';
 
 const target = (id: string, agentId: string): SandboxTarget => ({
   projectId: 'p1', projectName: 'P', sandbox: { id, agentId, agentCli: 'Codex', repositoryPath: `/${id}` },
 });
+const places = { targets: [target('b1', 'a1')], repositoryPaths: ['/one', '/two'] };
 const now = new Date('2027-01-04T07:00:00Z');
 const filled = (change: Partial<TaskDraft> = {}): TaskDraft => {
-  const draft = newDraft('p1', 'now', [target('b1', 'a1')]);
-  const steps = [draft.steps[0], newStep([target('b1', 'a1')])].map(step => ({
+  const draft = newDraft('p1', 'now', places);
+  const steps = [draft.steps[0], newStep(places)].map(step => ({
     ...step, agents: step.agents.map(agent => ({ ...agent, prompt: ' Go ', includeEarlierResults: true })),
   }));
   return { ...draft, name: ' Nightly ', steps, ...change };
@@ -31,7 +32,7 @@ describe('task draft', () => {
 
   it('names the step with a missing prompt', () => {
     const draft = filled();
-    expect(draftError({ ...draft, steps: [draft.steps[0], newStep([target('b1', 'a1')])] }, now)).toContain('step 2');
+    expect(draftError({ ...draft, steps: [draft.steps[0], newStep(places)] }, now)).toContain('step 2');
   });
 
   it('sends only what the chosen start needs and never earlier replies for step one', () => {
@@ -57,8 +58,43 @@ describe('task draft', () => {
   });
 
   it('keeps prompts but not sandboxes when the project changes', () => {
-    const agent = changeProject(filled(), 'p2', [target('b2', 'a2')]).steps[1].agents[0];
+    const agent = changeProject(filled(), 'p2', { targets: [target('b2', 'a2')], repositoryPaths: [] }).steps[1].agents[0];
     expect(agent).toMatchObject({ sandboxId: 'b2', agentId: 'a2', prompt: ' Go ' });
+  });
+
+  it('starts a project without sandboxes with a script', () => {
+    const step = newStep({ targets: [], repositoryPaths: ['/one'] });
+    expect(step.agents).toEqual([]);
+    expect(step.scripts).toMatchObject([{ repositoryPath: '/one', shell: 'bash', timeoutMinutes: 60 }]);
+  });
+
+  it.each([
+    [{}, null],
+    [{ repositoryPath: '' }, 'Choose a folder'],
+    [{ script: ' ' }, 'write the script'],
+    [{ timeoutMinutes: 0 }, 'whole minutes'],
+    [{ timeoutMinutes: 1.5 }, 'whole minutes'],
+    [{ timeoutMinutes: Number.NaN }, 'whole minutes'],
+  ])('checks a script with %o', (change, expected) => {
+    const script = { ...newScript(['/one']), script: 'make', ...change };
+    const error = draftError(filled({ steps: [{ key: 1, agents: [], scripts: [script] }] }), now);
+    if (expected) expect(error).toContain(expected);
+    else expect(error).toBeNull();
+  });
+
+  it('refuses an empty step', () => {
+    expect(draftError(filled({ steps: [{ key: 1, agents: [], scripts: [] }] }), now)).toContain('step 1');
+  });
+
+  it('sends a script exactly as written, also after the schedule is opened again', () => {
+    const script = { repositoryPath: '/two', shell: 'pwsh' as const, script: '  make\n', timeoutMinutes: 5 };
+    const steps = [{ key: 1, agents: [], scripts: [{ key: 2, ...script }] }];
+    const sent = toSubmission(filled({ timing: 'recurring', steps }));
+    expect(sent.kind === 'schedule' && sent.input.steps).toEqual([{ agents: [], scripts: [script] }]);
+    const reopened = draftFrom({ ...(sent.kind === 'schedule' && sent.input) } as unknown as Schedule);
+    expect(toSubmission(reopened)).toEqual(sent);
+    expect(changeProject(reopened, 'p2', { targets: [], repositoryPaths: ['/new'] }).steps[0].scripts)
+      .toMatchObject([{ repositoryPath: '/new', script: '  make\n' }]);
   });
 
   it('offers the sandbox agent and everyone it can delegate to, also in a loop', () => {

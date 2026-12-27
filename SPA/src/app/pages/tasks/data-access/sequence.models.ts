@@ -8,9 +8,20 @@ export interface SequenceAgent {
   readonly includeEarlierResults: boolean;
 }
 
-/** Its agents work at the same time; the next step starts when all of them have replied. */
+export type ScriptShell = 'bash' | 'pwsh';
+
+/** Runs on the host, in one of the project's repository folders. */
+export interface SequenceScript {
+  readonly repositoryPath: string;
+  readonly shell: ScriptShell;
+  readonly script: string;
+  readonly timeoutMinutes: number;
+}
+
+/** Everything in it runs at the same time; the next step starts when all agents replied and all scripts succeeded. */
 export interface SequenceStep {
   readonly agents: readonly SequenceAgent[];
+  readonly scripts: readonly SequenceScript[];
 }
 
 export interface SequenceSummary {
@@ -19,7 +30,9 @@ export interface SequenceSummary {
   readonly name: string;
   readonly currentStepNumber: number;
   readonly stepCount: number;
+  /** The sequence has ended, successfully or not. */
   readonly isCompleted: boolean;
+  readonly isFailed: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

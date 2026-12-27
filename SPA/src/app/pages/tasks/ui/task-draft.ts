@@ -1,7 +1,8 @@
 import { Agent, AgentHierarchy } from '../../administration/data-access/agents.models';
 import { SandboxTarget } from '../../projects/data-access/project-sandbox.models';
 import { Schedule, ScheduleInput } from '../data-access/schedule.models';
-import { SequenceStep, StartSequenceRequest } from '../data-access/sequence.models';
+import { ScriptShell, SequenceStep, StartSequenceRequest } from '../data-access/sequence.models';
+import { TaskProject } from './task-project';
 
 export type TaskTiming = 'now' | 'once' | 'recurring';
 
@@ -14,9 +15,18 @@ export interface AgentDraft {
   readonly includeEarlierResults: boolean;
 }
 
+export interface ScriptDraft {
+  readonly key: number;
+  readonly repositoryPath: string;
+  readonly shell: ScriptShell;
+  readonly script: string;
+  readonly timeoutMinutes: number;
+}
+
 export interface StepDraft {
   readonly key: number;
   readonly agents: readonly AgentDraft[];
+  readonly scripts: readonly ScriptDraft[];
 }
 
 export interface TaskDraft {
@@ -33,6 +43,11 @@ export interface TaskDraft {
 export type TaskSubmission =
   | { readonly kind: 'start'; readonly request: StartSequenceRequest }
   | { readonly kind: 'schedule'; readonly input: ScheduleInput };
+
+/** Where the work of a step can run. */
+export type TaskPlaces = Pick<TaskProject, 'targets' | 'repositoryPaths'>;
+
+const DEFAULT_TIMEOUT_MINUTES = 60;
 
 let lastKey = 0;
 
@@ -57,14 +72,27 @@ export function newAgent(targets: readonly SandboxTarget[]): AgentDraft {
   };
 }
 
-export function newStep(targets: readonly SandboxTarget[]): StepDraft {
-  return { key: ++lastKey, agents: [newAgent(targets)] };
+export function newScript(repositoryPaths: readonly string[]): ScriptDraft {
+  return {
+    key: ++lastKey,
+    repositoryPath: repositoryPaths[0] ?? '',
+    shell: 'bash',
+    script: '',
+    timeoutMinutes: DEFAULT_TIMEOUT_MINUTES,
+  };
+}
+
+/** Starts with an agent, or with a script when the project has no sandbox. */
+export function newStep({ targets, repositoryPaths }: TaskPlaces): StepDraft {
+  return targets.length > 0
+    ? { key: ++lastKey, agents: [newAgent(targets)], scripts: [] }
+    : { key: ++lastKey, agents: [], scripts: [newScript(repositoryPaths)] };
 }
 
 export function newDraft(
   projectId: string,
   timing: TaskTiming,
-  targets: readonly SandboxTarget[],
+  places: TaskPlaces,
 ): TaskDraft {
   return {
     name: '',
@@ -73,7 +101,7 @@ export function newDraft(
     runAt: '',
     cron: '0 7 * * *',
     timeZone: browserTimeZone(),
-    steps: [newStep(targets)],
+    steps: [newStep(places)],
   };
 }
 
@@ -88,23 +116,26 @@ export function draftFrom(schedule: Schedule): TaskDraft {
     steps: schedule.steps.map(step => ({
       key: ++lastKey,
       agents: step.agents.map(agent => ({ ...agent, key: ++lastKey })),
+      scripts: step.scripts.map(script => ({ ...script, key: ++lastKey })),
     })),
   };
 }
 
-/** A sandbox belongs to one project, so another project keeps only the prompts. */
+/** Sandboxes and folders belong to one project, so another project keeps only the prompts and script texts. */
 export function changeProject(
   draft: TaskDraft,
   projectId: string,
-  targets: readonly SandboxTarget[],
+  { targets, repositoryPaths }: TaskPlaces,
 ): TaskDraft {
   const { sandboxId, agentId } = newAgent(targets);
+  const repositoryPath = repositoryPaths[0] ?? '';
   return {
     ...draft,
     projectId,
     steps: draft.steps.map(step => ({
       ...step,
       agents: step.agents.map(agent => ({ ...agent, sandboxId, agentId })),
+      scripts: step.scripts.map(script => ({ ...script, repositoryPath })),
     })),
   };
 }
@@ -134,8 +165,15 @@ export function draftError(draft: TaskDraft, now: Date): string | null {
     return 'The cron expression needs five fields.';
   }
   for (const [index, step] of draft.steps.entries()) {
+    if (step.agents.length + step.scripts.length === 0) return `Add an agent or a script to step ${index + 1}.`;
     if (step.agents.some(agent => !agent.sandboxId || !agent.agentId || !agent.prompt.trim())) {
       return `Choose a sandbox and an agent and write a prompt for every agent of step ${index + 1}.`;
+    }
+    if (step.scripts.some(script => !script.repositoryPath || !script.script.trim())) {
+      return `Choose a folder and write the script for every script of step ${index + 1}.`;
+    }
+    if (step.scripts.some(script => !Number.isInteger(script.timeoutMinutes) || script.timeoutMinutes < 1)) {
+      return `Give every script of step ${index + 1} a time limit in whole minutes.`;
     }
   }
   return null;
@@ -169,6 +207,12 @@ function toSteps(steps: readonly StepDraft[]): readonly SequenceStep[] {
       agentId,
       prompt: prompt.trim(),
       includeEarlierResults: index > 0 && includeEarlierResults,
+    })),
+    scripts: step.scripts.map(({ repositoryPath, shell, script, timeoutMinutes }) => ({
+      repositoryPath,
+      shell,
+      script,
+      timeoutMinutes,
     })),
   }));
 }

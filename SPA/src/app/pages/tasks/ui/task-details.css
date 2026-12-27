@@ -14,7 +14,7 @@
 .status[data-status='Completed'], .status[data-status='Enabled'] { color: var(--success); }
 .status[data-status='Running'] { color: var(--accent); }
 .status[data-status='Paused'] { color: var(--amber); }
-.status[data-status='Cancelled'] { color: var(--danger); }
+.status[data-status='Cancelled'], .status[data-status='Failed'] { color: var(--danger); }
 .facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -29,7 +29,18 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.reply > summary, .notes > summary { cursor: pointer; }
+.item summary { cursor: pointer; }
+pre {
+  max-height: 420px;
+  margin: 10px 0 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .reply app-markdown-content { margin-top: 10px; }
 .notes ol { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
 a.secondary-button { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }

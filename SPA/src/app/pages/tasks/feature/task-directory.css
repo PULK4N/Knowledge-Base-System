@@ -8,3 +8,4 @@ app-list-controls { max-width: 740px; }
   --small-columns: 1fr 1fr 2fr;
 }
 .item { overflow-wrap: anywhere; }
+.failed { color: var(--danger); }

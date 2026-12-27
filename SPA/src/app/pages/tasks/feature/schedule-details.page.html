@@ -85,6 +85,13 @@
                   <p class="prompt muted">{{ agent.prompt }}</p>
                 </div>
               }
+              @for (script of step.scripts; track $index) {
+                <div>
+                  <span>Script in {{ script.repositoryPath }}</span>
+                  <span class="muted"> · {{ script.shell }}, limit {{ script.timeoutMinutes }} min</span>
+                  <pre>{{ script.script }}</pre>
+                </div>
+              }
             </li>
           }
         </ol>

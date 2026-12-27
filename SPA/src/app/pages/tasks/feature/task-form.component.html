@@ -8,8 +8,8 @@
     <label>
       <span>Project</span>
       <select [disabled]="schedule() !== null" (change)="selectProject($any($event.target).value)">
-        @if (targets().length === 0) {
-          <option [value]="task.projectId" selected>Project without a running sandbox</option>
+        @if (!places()) {
+          <option [value]="task.projectId" selected>Unavailable project</option>
         }
         @for (project of projects(); track project.id) {
           <option [value]="project.id" [selected]="project.id === task.projectId">{{ project.name }}</option>
@@ -95,7 +95,8 @@
 
   <app-sequence-steps
     [steps]="task.steps"
-    [targets]="targets()"
+    [targets]="places()?.targets ?? []"
+    [repositoryPaths]="places()?.repositoryPaths ?? []"
     [agents]="agents()"
     [hierarchy]="hierarchy()"
     (stepsChanged)="change({ steps: $event })"

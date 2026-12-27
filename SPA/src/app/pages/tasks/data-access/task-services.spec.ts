@@ -10,7 +10,7 @@ import { SequenceService } from './sequence.service';
 const schedule: Schedule = {
   id: 's1', revision: 4, name: 'Nightly', projectId: 'p1', status: 'Enabled', cron: '0 7 * * *', timeZone: 'UTC',
   runAt: null, upcoming: [], updatedAt: '2027-01-04T07:00:00Z', lastRun: null, lastTaskId: null,
-  steps: [{ agents: [{ sandboxId: 'b1', agentId: 'a1', prompt: 'Go', includeEarlierResults: false }] }],
+  steps: [{ agents: [{ sandboxId: 'b1', agentId: 'a1', prompt: 'Go', includeEarlierResults: false }], scripts: [] }],
 };
 const page = <T>(items: readonly T[]) => ({
   items, page: 1, pageSize: 10, totalCount: items.length, totalPages: 1, hasPreviousPage: false, hasNextPage: false,

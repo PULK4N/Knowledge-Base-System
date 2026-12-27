@@ -2,7 +2,7 @@
   @let projects = (list.projects$ | async) ?? [];
   <h1>Tasks @if (vm.state.status === 'success') { <span>{{ vm.state.data.totalCount }}</span> }</h1>
   <app-tasks-tabs [projectId]="vm.request.projectId" />
-  <section class="panel executions" [attr.aria-label]="vm.completed ? 'Completed sequences' : 'Running sequences'">
+  <section class="panel executions" [attr.aria-label]="vm.completed ? 'Ended sequences' : 'Running sequences'">
     <div class="toolbar">
       <app-list-controls
         class="compact with-filter"
@@ -21,7 +21,7 @@
       <span>Sequence</span>
       <span>Status</span>
       <span class="number">Steps</span>
-      <span>{{ vm.completed ? 'Completed' : 'Last updated' }}</span>
+      <span>{{ vm.completed ? 'Ended' : 'Last updated' }}</span>
     </div>
     @switch (vm.state.status) {
       @case ('loading') {
@@ -48,16 +48,16 @@
                   }
                 </span>
               </span>
-              <span>{{ sequence.isCompleted ? 'Completed' : 'Running' }}</span>
+              <span [class.failed]="sequence.isFailed">{{ sequence.isFailed ? 'Failed' : sequence.isCompleted ? 'Completed' : 'Running' }}</span>
               <span class="number">
-                {{ sequence.isCompleted ? sequence.stepCount : sequence.currentStepNumber + ' of ' + sequence.stepCount }}
+                {{ sequence.isCompleted && !sequence.isFailed ? sequence.stepCount : sequence.currentStepNumber + ' of ' + sequence.stepCount }}
               </span>
               <time [attr.datetime]="sequence.updatedAt">{{ sequence.updatedAt | date: 'd MMM y, HH:mm' }}</time>
             </a>
           } @empty {
             <div class="empty-state">
-              <strong>{{ vm.completed ? 'No completed sequences' : 'Nothing is running' }}</strong>
-              <span>Start agents now, or schedule them for later.</span>
+              <strong>{{ vm.completed ? 'No ended sequences' : 'Nothing is running' }}</strong>
+              <span>Start agents or scripts now, or schedule them for later.</span>
               <a routerLink="/tasks/new">New task</a>
             </div>
           }

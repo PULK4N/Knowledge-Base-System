@@ -3,7 +3,7 @@ import { toUserMessage } from '../../../core/http/load-state';
 import { TaskTree } from '../data-access/task.models';
 import { MemoryTaskRoot } from '../data-access/memory.models';
 
-export type TaskStatus = 'Not started' | 'Running' | 'Completed';
+export type TaskStatus = 'Not started' | 'Running' | 'Completed' | 'Failed';
 
 export interface TaskRow {
   readonly task: TaskTree;
@@ -22,6 +22,7 @@ export function chooseRoot(roots: readonly MemoryTaskRoot[], chosen: string | nu
 }
 
 export function taskStatus(task: TaskTree): TaskStatus {
+  if (task.isFailed) return 'Failed';
   if (task.isCompleted) return 'Completed';
   return task.memoryId || task.currentStepNumber ? 'Running' : 'Not started';
 }

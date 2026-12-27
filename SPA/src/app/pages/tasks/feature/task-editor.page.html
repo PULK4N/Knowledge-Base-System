@@ -20,7 +20,7 @@
       <header>
         <h1 class="page-heading">{{ data.schedule ? 'Edit ' + data.schedule.name : 'New task' }}</h1>
         <p class="page-subtitle">
-          Steps run one after another. The agents of one step work at the same time.
+          Steps run one after another. The agents and scripts of one step run at the same time.
         </p>
       </header>
 
@@ -44,7 +44,7 @@
         </app-task-form>
       } @else {
         <div class="request-message">
-          No sandbox can run agents yet. Add one on a project's Sandbox tab and turn on auto-create.
+          No project can run a task yet. Add a repository folder to a project first.
         </div>
       }
     }

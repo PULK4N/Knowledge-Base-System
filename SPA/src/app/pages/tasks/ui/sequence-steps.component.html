@@ -1,9 +1,10 @@
 @for (step of steps(); track step.key; let stepIndex = $index) {
   <fieldset class="step">
     <legend>Step {{ stepIndex + 1 }}</legend>
+    @let isOnly = step.agents.length + step.scripts.length === 1;
     @for (agent of step.agents; track agent.key) {
       @let choices = agentsIn(agent.sandboxId);
-      <div class="agent stacked-form">
+      <div class="work stacked-form">
         <div class="place">
           <label>
             <span>Sandbox</span>
@@ -51,18 +52,77 @@
               [checked]="agent.includeEarlierResults"
               (change)="changeAgent(step, agent, { includeEarlierResults: $any($event.target).checked })"
             />
-            <span>Send the replies of earlier steps with the prompt</span>
+            <span>Send the replies and script output of earlier steps with the prompt</span>
           </label>
         }
-        @if (step.agents.length > 1) {
+        @if (!isOnly) {
           <div>
             <button class="row-button danger" type="button" (click)="removeAgent(step, agent)">Remove agent</button>
           </div>
         }
       </div>
     }
+    @for (script of step.scripts; track script.key) {
+      <div class="work stacked-form">
+        <div class="place">
+          <label>
+            <span>Folder on the host</span>
+            <select (change)="changeScript(step, script, { repositoryPath: $any($event.target).value })">
+              @if (!repositoryPaths().includes(script.repositoryPath)) {
+                <option [value]="script.repositoryPath" selected>
+                  {{ script.repositoryPath ? 'Unavailable: ' + script.repositoryPath : 'Choose a folder' }}
+                </option>
+              }
+              @for (path of repositoryPaths(); track path) {
+                <option [value]="path" [selected]="path === script.repositoryPath">{{ path }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span>Shell</span>
+            <select (change)="changeScript(step, script, { shell: $any($event.target).value })">
+              <option value="bash" [selected]="script.shell === 'bash'">bash</option>
+              <option value="pwsh" [selected]="script.shell === 'pwsh'">PowerShell</option>
+            </select>
+          </label>
+          <label>
+            <span>Time limit, in minutes</span>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              [value]="script.timeoutMinutes"
+              (input)="changeScript(step, script, { timeoutMinutes: $any($event.target).valueAsNumber })"
+            />
+          </label>
+        </div>
+        <label>
+          <span>Script</span>
+          <textarea
+            class="code"
+            rows="6"
+            spellcheck="false"
+            [value]="script.script"
+            (input)="changeScript(step, script, { script: $any($event.target).value })"
+          ></textarea>
+        </label>
+        <p class="section-hint">
+          Runs on the host, outside any sandbox, with everything the runner's user may do. Scripts in the same folder wait for each other.
+        </p>
+        @if (!isOnly) {
+          <div>
+            <button class="row-button danger" type="button" (click)="removeScript(step, script)">Remove script</button>
+          </div>
+        }
+      </div>
+    }
     <div class="item-actions">
-      <button class="secondary-button" type="button" (click)="addAgent(step)">+ Agent in this step</button>
+      @if (targets().length > 0) {
+        <button class="secondary-button" type="button" (click)="addAgent(step)">+ Agent in this step</button>
+      }
+      @if (repositoryPaths().length > 0) {
+        <button class="secondary-button" type="button" (click)="addScript(step)">+ Script in this step</button>
+      }
       @if (stepIndex > 0) {
         <button class="secondary-button" type="button" (click)="moveUp(stepIndex)">Move up</button>
       }

@@ -13,13 +13,14 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { Observable, catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { LoadState } from '../../../core/http/load-state';
 import { Agent, AgentHierarchy } from '../../administration/data-access/agents.models';
-import { ChatProject } from '../../projects/ui/project-sandbox';
 import { Schedule } from '../data-access/schedule.models';
 import { ScheduleService } from '../data-access/schedule.service';
 import { taskErrorMessage } from '../data-access/task-error';
+import { TaskProject } from '../ui/task-project';
 import { SequenceStepsComponent } from '../ui/sequence-steps.component';
 import {
   TaskDraft,
+  TaskPlaces,
   TaskSubmission,
   TaskTiming,
   changeProject,
@@ -29,6 +30,8 @@ import {
   timeZones,
   toSubmission,
 } from '../ui/task-draft';
+
+const NO_PLACES: TaskPlaces = { targets: [], repositoryPaths: [] };
 
 const TIMINGS: readonly { readonly value: TaskTiming; readonly label: string }[] = [
   { value: 'now', label: 'Now' },
@@ -47,7 +50,7 @@ const TIMINGS: readonly { readonly value: TaskTiming; readonly label: string }[]
 export class TaskFormComponent {
   private readonly schedules = inject(ScheduleService);
 
-  readonly projects = input.required<readonly ChatProject[]>();
+  readonly projects = input.required<readonly TaskProject[]>();
   readonly agents = input.required<readonly Agent[]>();
   readonly hierarchy = input.required<AgentHierarchy>();
   /** The schedule being changed, or null for a new task. */
@@ -62,8 +65,9 @@ export class TaskFormComponent {
     const schedule = this.schedule();
     if (schedule) return draftFrom(schedule);
     const projects = this.projects();
-    const project = projects.find(item => item.id === this.projectId()) ?? projects[0];
-    return newDraft(project?.id ?? '', this.timing(), project?.targets ?? []);
+    const project = projects.find(item => item.id === this.projectId()) ??
+      projects.find(item => item.targets.length > 0) ?? projects[0];
+    return newDraft(project?.id ?? '', this.timing(), project ?? NO_PLACES);
   });
   /** Set by a refused submit; it goes away with the next change. */
   protected readonly error = signal<string | null>(null);
@@ -72,7 +76,7 @@ export class TaskFormComponent {
   protected readonly timings = computed(() =>
     this.schedule() ? TIMINGS.filter(timing => timing.value !== 'now') : TIMINGS,
   );
-  protected readonly targets = computed(() => this.targetsOf(this.draft().projectId));
+  protected readonly places = computed(() => this.placesOf(this.draft().projectId));
   protected readonly timeZones = computed(() => timeZones(this.draft().timeZone));
 
   private readonly cronRequest = computed(() => {
@@ -103,7 +107,7 @@ export class TaskFormComponent {
 
   protected selectProject(projectId: string): void {
     this.error.set(null);
-    this.draft.update(draft => changeProject(draft, projectId, this.targetsOf(projectId)));
+    this.draft.update(draft => changeProject(draft, projectId, this.placesOf(projectId) ?? NO_PLACES));
   }
 
   protected submit(): void {
@@ -112,7 +116,8 @@ export class TaskFormComponent {
     if (!error) this.submitted.emit(toSubmission(this.draft()));
   }
 
-  private targetsOf(projectId: string): ChatProject['targets'] {
-    return this.projects().find(project => project.id === projectId)?.targets ?? [];
+  /** Null when the project is gone or has neither a sandbox nor a folder. */
+  private placesOf(projectId: string): TaskPlaces | null {
+    return this.projects().find(project => project.id === projectId) ?? null;
   }
 }

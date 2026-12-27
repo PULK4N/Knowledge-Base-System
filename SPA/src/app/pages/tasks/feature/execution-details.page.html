@@ -19,9 +19,7 @@
       @let tree = state.data.tree;
       <header class="details-heading">
         <h1 class="page-heading">{{ tree.name || tree.agent }}</h1>
-        <span class="status" [attr.data-status]="tree.isCompleted ? 'Completed' : 'Running'">
-          {{ tree.isCompleted ? 'Completed' : 'Running' }}
-        </span>
+        <span class="status" [attr.data-status]="state.data.status">{{ state.data.status }}</span>
       </header>
 
       @for (step of state.data.steps; track step.number) {
@@ -60,6 +58,27 @@
                       }
                     </ol>
                   </details>
+                }
+              </li>
+            }
+            @for (row of step.scripts; track row.script.taskId) {
+              <li class="item">
+                <div class="item-heading">
+                  <strong>Script in {{ row.script.repositoryPath }}</strong>
+                  <span class="muted">{{ row.status }}</span>
+                </div>
+                <details>
+                  <summary>Script · {{ row.script.shell }}, limit {{ row.script.timeoutMinutes }} min</summary>
+                  <pre>{{ row.script.script }}</pre>
+                </details>
+                @if (row.script.output) {
+                  <details [open]="step.status === 'Failed'">
+                    <summary>Last lines of output</summary>
+                    <pre>{{ row.script.output }}</pre>
+                  </details>
+                }
+                @if (row.script.status !== 'Waiting') {
+                  <p class="prompt muted">Full log: {{ row.script.repositoryPath }}/{{ row.script.outputFolder }}/output.log</p>
                 }
               </li>
             }

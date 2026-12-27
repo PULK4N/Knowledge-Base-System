@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { Agent, AgentHierarchy } from '../../administration/data-access/agents.models';
 import { SandboxTarget } from '../../projects/data-access/project-sandbox.models';
-import { AgentDraft, StepDraft, newAgent, newStep, sandboxAgents } from './task-draft';
+import { AgentDraft, ScriptDraft, StepDraft, newAgent, newScript, newStep, sandboxAgents } from './task-draft';
 
-/** Edits the steps of a sequence and the agents that work together in each step. */
+/** Edits the steps of a sequence and the agents and scripts that run together in each step. */
 @Component({
   selector: 'app-sequence-steps',
   templateUrl: './sequence-steps.component.html',
@@ -14,6 +14,8 @@ export class SequenceStepsComponent {
   readonly steps = input.required<readonly StepDraft[]>();
   /** The sandboxes of the selected project. */
   readonly targets = input.required<readonly SandboxTarget[]>();
+  /** The folders of the selected project where scripts can run. */
+  readonly repositoryPaths = input.required<readonly string[]>();
   readonly agents = input.required<readonly Agent[]>();
   readonly hierarchy = input.required<AgentHierarchy>();
   readonly stepsChanged = output<readonly StepDraft[]>();
@@ -32,7 +34,7 @@ export class SequenceStepsComponent {
   }
 
   protected addStep(): void {
-    this.stepsChanged.emit([...this.steps(), newStep(this.targets())]);
+    this.stepsChanged.emit([...this.steps(), newStep({ targets: this.targets(), repositoryPaths: this.repositoryPaths() })]);
   }
 
   protected removeStep(step: StepDraft): void {
@@ -47,18 +49,17 @@ export class SequenceStepsComponent {
   }
 
   protected addAgent(step: StepDraft): void {
-    this.replaceAgents(step, [...step.agents, newAgent(this.targets())]);
+    this.replace(step, { agents: [...step.agents, newAgent(this.targets())] });
   }
 
   protected removeAgent(step: StepDraft, agent: AgentDraft): void {
-    this.replaceAgents(step, step.agents.filter(item => item !== agent));
+    this.replace(step, { agents: step.agents.filter(item => item !== agent) });
   }
 
   protected changeAgent(step: StepDraft, agent: AgentDraft, change: Partial<AgentDraft>): void {
-    this.replaceAgents(
-      step,
-      step.agents.map(item => (item === agent ? { ...item, ...change } : item)),
-    );
+    this.replace(step, {
+      agents: step.agents.map(item => (item === agent ? { ...item, ...change } : item)),
+    });
   }
 
   /** Another sandbox may not accept the chosen agent, so its own agent is selected. */
@@ -67,7 +68,21 @@ export class SequenceStepsComponent {
     this.changeAgent(step, agent, { sandboxId, agentId: target?.sandbox.agentId ?? '' });
   }
 
-  private replaceAgents(step: StepDraft, agents: readonly AgentDraft[]): void {
-    this.stepsChanged.emit(this.steps().map(item => (item === step ? { ...item, agents } : item)));
+  protected addScript(step: StepDraft): void {
+    this.replace(step, { scripts: [...step.scripts, newScript(this.repositoryPaths())] });
+  }
+
+  protected removeScript(step: StepDraft, script: ScriptDraft): void {
+    this.replace(step, { scripts: step.scripts.filter(item => item !== script) });
+  }
+
+  protected changeScript(step: StepDraft, script: ScriptDraft, change: Partial<ScriptDraft>): void {
+    this.replace(step, {
+      scripts: step.scripts.map(item => (item === script ? { ...item, ...change } : item)),
+    });
+  }
+
+  private replace(step: StepDraft, change: Partial<StepDraft>): void {
+    this.stepsChanged.emit(this.steps().map(item => (item === step ? { ...item, ...change } : item)));
   }
 }

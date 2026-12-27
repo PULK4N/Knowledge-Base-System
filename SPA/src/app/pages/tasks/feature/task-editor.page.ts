@@ -5,23 +5,24 @@ import { Observable, Subject, catchError, combineLatest, forkJoin, map, of, star
 import { LoadState } from '../../../core/http/load-state';
 import { Agent, AgentHierarchy } from '../../administration/data-access/agents.models';
 import { AgentsService } from '../../administration/data-access/agents.service';
+import { PolicyProjectSummary } from '../../policies/data-access/policy.models';
 import { PolicyService } from '../../policies/data-access/policy.service';
 import { ProjectSandboxService } from '../../projects/data-access/project-sandbox.service';
 import { MutationRequest, mutationStates } from '../../projects/ui/mutation-state';
-import { ChatProject, chatProjects } from '../../projects/ui/project-sandbox';
 import { Schedule } from '../data-access/schedule.models';
 import { ScheduleService } from '../data-access/schedule.service';
 import { SequenceService } from '../data-access/sequence.service';
 import { taskErrorMessage } from '../data-access/task-error';
 import { hasEnded } from '../ui/schedule-text';
 import { TaskSubmission, TaskTiming } from '../ui/task-draft';
+import { TaskProject, taskProjects } from '../ui/task-project';
 import { TaskFormComponent } from './task-form.component';
 import { readProjectId } from './task-list-state';
 
 interface EditorData {
   readonly schedule: Schedule | null;
-  /** Only projects with a sandbox whose container is kept running. */
-  readonly projects: readonly ChatProject[];
+  /** Projects with a repository folder, or with a sandbox whose container is kept running. */
+  readonly projects: readonly TaskProject[];
   readonly agents: readonly Agent[];
   readonly hierarchy: AgentHierarchy;
 }
@@ -88,15 +89,15 @@ export class TaskEditorPage {
   }
 
   private load(scheduleId: string | null): Observable<EditorData> {
-    const projectOrder$ = this.policies.searchProjects({ page: 1, pageSize: 100, search: '' }).pipe(
+    const projects$ = this.policies.searchProjects({ page: 1, pageSize: 100, search: '' }).pipe(
       take(1),
-      map(result => result.items.map(project => project.id)),
-      catchError(() => of([] as string[])),
+      map(result => result.items),
+      catchError(() => of([] as readonly PolicyProjectSummary[])),
     );
     return forkJoin({
       schedule: scheduleId ? this.schedules.get(scheduleId) : of(null),
-      projects: forkJoin([this.sandboxes.managedTargets(), projectOrder$]).pipe(
-        map(([targets, order]) => chatProjects(targets, order)),
+      projects: forkJoin([this.sandboxes.managedTargets(), projects$]).pipe(
+        map(([targets, projects]) => taskProjects(targets, projects)),
       ),
       agents: this.agents.watchAll().pipe(take(1)),
       hierarchy: this.agents.hierarchy(),
