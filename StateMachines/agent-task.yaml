@@ -11,24 +11,31 @@ events:
     preEventValidators:
       - AssignmentMustBeNewValidator
       - TaskDefinitionValidator
-  TaskStepStartedV1: {}
-  TaskSequenceCompletedV1: {}
+  TaskStepStartedV1:
+    preEventValidators:
+      - TaskStepCanStartValidator
+  TaskSequenceCompletedV1:
+    preEventValidators:
+      - TaskSequenceCanCompleteValidator
   AgentTasksSpawnedV1:
     hooks:
       - AgentTaskQueueHook
     preEventValidators:
       - AssignmentMustBeActiveValidator
       - AgentTaskMustExistValidator
+      - AgentMustBeInCurrentStepValidator
       - AgentTaskMustBeActiveValidator
       - SpawnedAgentTasksMustBeNewValidator
   AgentTaskThreadBoundV1:
     preEventValidators:
       - AssignmentMustBeStartedValidator
       - AgentTaskMustExistValidator
+      - AgentMustBeInCurrentStepValidator
       - AgentTaskThreadMustBeUnboundValidator
   AgentTaskResultHandledV1:
     preEventValidators:
       - AgentTaskMustExistValidator
+      - AgentMustBeInCurrentStepValidator
       - AgentTaskMustBeChildValidator
       - AgentTaskMustBeCompletedValidator
   AgentTaskCompletedV1:
@@ -37,6 +44,7 @@ events:
     preEventValidators:
       - AssignmentMustBeStartedValidator
       - AgentTaskMustExistValidator
+      - AgentMustBeInCurrentStepValidator
       - AgentTaskMustBeActiveValidator
       - AgentTaskChildrenMustBeFinishedValidator
   AgentTaskReopenedV1:
@@ -45,10 +53,12 @@ events:
     preEventValidators:
       - AssignmentMustBeActiveValidator
       - AgentTaskMustExistValidator
+      - AgentMustBeInCurrentStepValidator
       - AgentTaskMustBeChildValidator
       - AgentTaskMustBeCompletedValidator
   AgentTaskNoteAddedV1:
     preEventValidators:
       - AssignmentMustBeStartedValidator
       - AgentTaskMustExistValidator
+      - AgentMustBeInCurrentStepValidator
       - AgentTaskMustBeActiveValidator
