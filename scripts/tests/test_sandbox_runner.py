@@ -31,14 +31,16 @@ class FakeKb:
         self.queued: List[Dict[str, Any]] = []
         self.completed: Dict[str, Dict[str, Any]] = {}
         self.fail_complete = False
+        self.fail_start = False
+        self.started: List[str] = []
 
     def add(self, repository: Path, script: str, weight: str = "None", timeout: float = 30,
-            shell: str = "bash", name: str = "build") -> str:
+            shell: str = "bash", name: str = "build", root_task_id: Optional[str] = None) -> str:
         request_id = str(uuid.uuid4())
         self.queued.append({
             "id": request_id, "actionName": name, "repositoryPath": str(repository), "shell": shell,
             "script": script, "weight": weight, "timeoutSeconds": timeout,
-            "outputFolder": f".sandbox/{name}_{request_id}",
+            "outputFolder": f".sandbox/{name}_{request_id}", "rootTaskId": root_task_id,
         })
         return request_id
 
@@ -57,10 +59,17 @@ class FakeKb:
                 taken.append(dict(first))
         return taken
 
-    def complete(self, request: Dict[str, Any], outcome: str, exit_code: Optional[int], files: List[str]) -> None:
+    def script_started(self, request: Dict[str, Any]) -> None:
+        if self.fail_start:
+            raise sandbox.KbError("KB is down")
+        self.started.append(request["id"])
+
+    def complete(self, request: Dict[str, Any], outcome: str, exit_code: Optional[int], files: List[str],
+                 output: str) -> None:
         if self.fail_complete:
             raise sandbox.KbError("KB is down")
-        self.completed[request["id"]] = {"outcome": outcome, "exitCode": exit_code, "files": files}
+        self.completed[request["id"]] = {"outcome": outcome, "exitCode": exit_code, "files": files,
+                                          "output": output}
 
 
 @unittest.skipUnless(HAS_BASH, "needs bash")
@@ -100,6 +109,70 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual("finished: succeeded, exit code 0", log.splitlines()[-1])
         self.assertIn(str(self.repo), log)
         self.assertIn("/.sandbox/", (self.repo / ".git" / "info" / "exclude").read_text().splitlines())
+
+    def test_a_sequence_script_reports_its_start_and_its_last_lines(self) -> None:
+        request_id = self.kb.add(self.repo, "seq 1 80; exit 2", name="script", root_task_id=str(uuid.uuid4()))
+
+        self.run_until_idle()
+
+        self.assertEqual([request_id], self.kb.started)
+        result = self.kb.completed[request_id]
+        self.assertEqual(("Failed", 2), (result["outcome"], result["exitCode"]))
+        self.assertEqual([str(number) for number in range(31, 81)], result["output"].splitlines())
+
+    def test_a_lost_start_report_does_not_stop_a_sequence_script(self) -> None:
+        self.kb.fail_start = True
+        request_id = self.kb.add(self.repo, "echo ok", name="script", root_task_id=str(uuid.uuid4()))
+
+        self.run_until_idle()
+
+        self.assertEqual(("Succeeded", "ok"),
+                         (self.kb.completed[request_id]["outcome"], self.kb.completed[request_id]["output"]))
+
+    def test_a_repeated_delivery_does_not_run_a_sequence_script_again(self) -> None:
+        self.kb.add(self.repo, "echo run >> runs.txt", name="script", root_task_id=str(uuid.uuid4()))
+        repeated = dict(self.kb.queued[0])
+        self.run_until_idle()
+        self.kb.queued.append(repeated)
+
+        self.run_until_idle()
+
+        self.assertEqual("run\n", (self.repo / "runs.txt").read_text())
+        self.assertEqual(1, len(self.kb.started))
+
+    def test_a_sequence_script_that_cannot_start_says_why(self) -> None:
+        request_id = self.kb.add(self.repo, "echo", shell="fish", name="script", root_task_id=str(uuid.uuid4()))
+
+        self.run_until_idle()
+
+        self.assertEqual("CouldNotStart", self.kb.completed[request_id]["outcome"])
+        self.assertIn("'fish' is not installed", self.kb.completed[request_id]["output"])
+        self.assertEqual([], self.kb.started)
+
+    def test_stopping_the_runner_interrupts_a_sequence_script_but_fails_a_host_action(self) -> None:
+        script = self.kb.add(self.repo, "sleep 30", name="script", root_task_id=str(uuid.uuid4()))
+        action = self.kb.add(self.other, "sleep 30")
+        self.runner.tick()
+
+        self.runner.stop()
+
+        self.assertEqual("Interrupted", self.kb.completed[script]["outcome"])
+        self.assertEqual("Failed", self.kb.completed[action]["outcome"])
+
+    def test_script_reports_use_the_task_addresses(self) -> None:
+        client = sandbox.KbClient("http://kb", "key", MagicMock())
+        client._request = MagicMock()
+        request = {"id": "s1", "rootTaskId": "r1"}
+
+        client.script_started(request)
+        client.complete(request, "Failed", 3, ["output.log"], "broken")
+        client.complete({"id": "a1", "rootTaskId": None}, "Succeeded", 0, [], "")
+
+        self.assertEqual([
+            ("POST", "/api/agent-tasks/r1/scripts/s1/start", {}),
+            ("POST", "/api/agent-tasks/r1/scripts/s1/end", {"outcome": "Failed", "exitCode": 3, "output": "broken"}),
+        ], [call.args for call in client._request.call_args_list[:2]])
+        self.assertEqual("/api/sandbox/runner/requests/a1/complete", client._request.call_args_list[2].args[1])
 
     def test_a_failing_script_reports_failed_with_its_exit_code(self) -> None:
         request_id = self.kb.add(self.repo, "echo broken >&2; exit 3")

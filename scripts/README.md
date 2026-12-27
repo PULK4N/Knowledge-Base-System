@@ -153,6 +153,12 @@ runner's own log is `~/.kb-sandbox/logs/runner.log`, kept for 7 days. `KB_SANDBO
 
 ### Sandbox containers
 
+The runner also runs the scripts of sequences and schedules from the Tasks page. They wait in the same
+folder queues as host actions, so one folder runs one of them at a time. A script writes to
+`.sandbox/script_<taskId>/output.log`, and the runner sends its last 50 lines to the task. Without a
+running runner a script waits, and so does its sequence. A script that was running when the runner
+stopped counts as interrupted and ends its sequence as failed.
+
 The runner also keeps one container per sandbox of every project with **Auto-create sandboxes**
 on, for repositories on this machine. Every 30 seconds it creates missing containers, recreates
 those whose agent, repository or image changed, and removes those whose sandbox is gone.

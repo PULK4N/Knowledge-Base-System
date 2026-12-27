@@ -63,6 +63,9 @@ SANDBOX_NETWORK = "knowledge-base-sandboxes"
 PROJECT_REFRESH_SECONDS = 60.0
 HEAVY = "Heavy"
 OUTPUT_LOG = "output.log"
+TAIL_LINES = 50
+TAIL_CHARACTERS = 10_000
+TAIL_BYTES = 64 * 1024
 EXCLUDE_LINE = "/.sandbox/"
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
@@ -209,7 +212,18 @@ class KbClient:
         query = urllib.parse.urlencode([("repositoryPath", path) for path in repository_paths])
         return self._request("GET", f"/api/sandbox/runner/requests?{query}") or []
 
-    def complete(self, request: Dict[str, Any], outcome: str, exit_code: Optional[int], files: List[str]) -> None:
+    def script_started(self, request: Dict[str, Any]) -> None:
+        self._request("POST", f"/api/agent-tasks/{request['rootTaskId']}/scripts/{request['id']}/start", {})
+
+    def complete(self, request: Dict[str, Any], outcome: str, exit_code: Optional[int], files: List[str],
+                 output: str) -> None:
+        if is_task_script(request):
+            self._request(
+                "POST",
+                f"/api/agent-tasks/{request['rootTaskId']}/scripts/{request['id']}/end",
+                {"outcome": outcome, "exitCode": exit_code, "output": output},
+            )
+            return
         self._request(
             "POST",
             f"/api/sandbox/runner/requests/{request['id']}/complete",
@@ -292,6 +306,21 @@ def ensure_sandbox_excluded(repository: Path) -> None:
     exclude.write_text(current + separator + EXCLUDE_LINE + "\n", encoding="utf-8")
 
 
+def is_task_script(request: Dict[str, Any]) -> bool:
+    """A script of a sequence. Its start and result go to the task instead of to an agent."""
+    return bool(request.get("rootTaskId"))
+
+
+def read_tail(log: Path) -> str:
+    """The last lines of a run's log, short enough to store with the task."""
+    if not log.is_file():
+        return ""
+    with open(log, "rb") as stream:
+        stream.seek(max(0, log.stat().st_size - TAIL_BYTES))
+        text = stream.read().decode("utf-8", "replace")
+    return "\n".join(text.splitlines()[-TAIL_LINES:]).strip()[-TAIL_CHARACTERS:]
+
+
 def list_files(folder: Path) -> List[str]:
     if not folder.is_dir():
         return []
@@ -326,6 +355,8 @@ class Completion:
     outcome: str
     exit_code: Optional[int]
     files: List[str]
+    # Missing in journals written before scripts of sequences existed.
+    output: str = ""
 
 
 @dataclass
@@ -353,8 +384,7 @@ class Runner:
             LOGGER.info("Request %s (%s) was running before a restart; reporting it failed.",
                         run.request_id, request.get("actionName"))
             self._write_note(run, "The runner restarted while this action was running; it did not finish.")
-            self._write_finished(run, "Failed", None)
-            self.unreported.append(Completion(request, "Failed", None, list_files(run.output_dir)))
+            self.unreported.append(self._end(run, self._interrupted(request), None))
         self._save()
         self._retry_unreported()
 
@@ -390,6 +420,9 @@ class Runner:
 
     def _start(self, request: Dict[str, Any]) -> Optional[Run]:
         run = Run(request, self._output_dir(request))
+        if is_task_script(request) and (run.output_dir / OUTPUT_LOG).exists():
+            LOGGER.warning("Script %s has already run; ignoring a repeated delivery.", run.request_id)
+            return None
         run.started = self.clock()
         LOGGER.info("Starting %s (%s) in %s.", request.get("actionName"), run.request_id, run.repository_path)
 
@@ -419,11 +452,12 @@ class Runner:
         if reason is not None:
             LOGGER.warning("Request %s could not start: %s", run.request_id, reason)
             self._write_note(run, reason)
-            self._write_finished(run, "CouldNotStart", None)
-            self._report(Completion(request, "CouldNotStart", None, list_files(run.output_dir)))
+            self._report(self._end(run, "CouldNotStart", None))
             return None
 
         self.running[run.request_id] = run
+        if is_task_script(request):
+            self._report_started(request)
         return run
 
     def _finish_runs(self) -> None:
@@ -444,8 +478,7 @@ class Runner:
             del self.running[run.request_id]
             outcome = "TimedOut" if run.timed_out else "Succeeded" if exit_code == 0 else "Failed"
             LOGGER.info("Request %s finished: %s, exit code %s.", run.request_id, outcome, exit_code)
-            self._write_finished(run, outcome, exit_code)
-            self._report(Completion(run.request, outcome, exit_code, list_files(run.output_dir)))
+            self._report(self._end(run, outcome, exit_code))
 
     def stop(self) -> None:
         """Stops every running action and reports it failed, so no run is left without a result."""
@@ -454,13 +487,30 @@ class Runner:
             kill_process_tree(run.process)
             run.log.close()
             self._write_note(run, "The runner was stopped while this action was running.")
-            self._write_finished(run, "Failed", run.process.returncode)
             del self.running[run.request_id]
-            self._report(Completion(run.request, "Failed", run.process.returncode, list_files(run.output_dir)))
+            self._report(self._end(run, self._interrupted(run.request), run.process.returncode))
+
+    @staticmethod
+    def _interrupted(request: Dict[str, Any]) -> str:
+        """Host actions have no such outcome; for them a run that was cut off counts as failed."""
+        return "Interrupted" if is_task_script(request) else "Failed"
+
+    def _end(self, run: Run, outcome: str, exit_code: Optional[int]) -> Completion:
+        output = read_tail(run.output_dir / OUTPUT_LOG)
+        self._write_finished(run, outcome, exit_code)
+        return Completion(run.request, outcome, exit_code, list_files(run.output_dir), output)
+
+    def _report_started(self, request: Dict[str, Any]) -> None:
+        """Only for the page that shows the sequence, so a lost report is not repeated."""
+        try:
+            self.client.script_started(request)
+        except KbError as error:
+            LOGGER.warning("Could not report the start of script %s: %s", request["id"], error)
 
     def _report(self, completion: Completion) -> None:
         try:
-            self.client.complete(completion.request, completion.outcome, completion.exit_code, completion.files)
+            self.client.complete(completion.request, completion.outcome, completion.exit_code, completion.files,
+                                 completion.output)
         except KbError as error:
             LOGGER.warning("Could not report request %s, retrying later: %s", completion.request["id"], error)
             self.unreported.append(completion)
