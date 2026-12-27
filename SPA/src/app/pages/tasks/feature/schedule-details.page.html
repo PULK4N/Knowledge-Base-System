@@ -1,0 +1,145 @@
+<a class="back-link" routerLink="/tasks/schedules">
+  <span aria-hidden="true">←</span> Back to schedules
+</a>
+
+@if (vm$ | async; as vm) {
+  @switch (vm.state.status) {
+    @case ('loading') {
+      <div class="request-message" role="status">Loading schedule…</div>
+    }
+    @case ('error') {
+      <div class="request-message error" role="alert">
+        <div>
+          <strong>Schedule could not be loaded</strong>
+          <p>{{ vm.state.message }}</p>
+        </div>
+      </div>
+    }
+    @case ('success') {
+      @let schedule = vm.state.data;
+      @let saving = vm.action.status === 'saving';
+      <header class="details-heading">
+        <h1 class="page-heading">{{ schedule.name }}</h1>
+        <span class="status" [attr.data-status]="schedule.status">{{ schedule.status }}</span>
+      </header>
+
+      <section class="project-card-section surface-card" aria-label="Schedule">
+        <dl class="facts">
+          <dt>Repeats</dt>
+          <dd>{{ scheduleText(schedule) }}</dd>
+          <dt>Next runs</dt>
+          <dd>
+            <ul>
+              @for (time of schedule.upcoming; track time) {
+                <li><time [attr.datetime]="time">{{ time | date: 'EEE d MMM y, HH:mm' }}</time></li>
+              } @empty {
+                <li class="muted">None</li>
+              }
+            </ul>
+          </dd>
+          <dt>Project</dt>
+          <dd><a [routerLink]="['/projects', schedule.projectId]">Open project</a></dd>
+          @if (schedule.lastTaskId) {
+            <dt>Last task</dt>
+            <dd><a [routerLink]="['/tasks/executions', schedule.lastTaskId]">Open last task</a></dd>
+          }
+        </dl>
+
+        @if (!hasEnded(schedule.status)) {
+          <div class="item-actions">
+            <button class="primary-button" type="button" [disabled]="saving" (click)="runNow(schedule)">
+              {{ vm.action.status === 'saving' && vm.action.kind === 'run' ? 'Starting…' : 'Run now' }}
+            </button>
+            @if (schedule.status === 'Paused') {
+              <button class="secondary-button" type="button" [disabled]="saving" (click)="resume(schedule)">Resume</button>
+            } @else {
+              <button class="secondary-button" type="button" [disabled]="saving" (click)="pause(schedule)">Pause</button>
+            }
+            <a class="secondary-button" [routerLink]="['/tasks/schedules', schedule.id, 'edit']">Edit</a>
+            @if (confirmingCancel()) {
+              <span>End this schedule? This cannot be undone.</span>
+              <button class="danger-button" type="button" [disabled]="saving" (click)="cancel(schedule)">End schedule</button>
+              <button class="secondary-button" type="button" (click)="confirmingCancel.set(false)">Keep it</button>
+            } @else {
+              <button class="row-button danger" type="button" (click)="confirmingCancel.set(true)">Cancel schedule</button>
+            }
+          </div>
+        }
+        @if (vm.action.status === 'error') {
+          <p class="form-error" role="alert">{{ vm.action.message }}</p>
+        }
+      </section>
+
+      <section class="project-card-section surface-card" aria-label="Steps">
+        <h2>Steps</h2>
+        <ol class="item-list">
+          @for (step of schedule.steps; track $index) {
+            <li class="item">
+              <strong>Step {{ $index + 1 }}</strong>
+              @for (agent of step.agents; track $index) {
+                <div>
+                  <span>{{ vm.agentNames.get(agent.agentId) ?? agent.agentId }}</span>
+                  @if (agent.includeEarlierResults) {
+                    <span class="muted"> · receives earlier replies</span>
+                  }
+                  <p class="prompt muted">{{ agent.prompt }}</p>
+                </div>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+
+      <section class="project-card-section surface-card" aria-label="Run history">
+        <h2>Run history</h2>
+        @if (runs$ | async; as runs) {
+          @switch (runs.status) {
+            @case ('loading') {
+              <p class="muted" role="status">Loading runs…</p>
+            }
+            @case ('error') {
+              <p class="form-error" role="alert">{{ runs.message }}</p>
+            }
+            @case ('success') {
+              @if (runs.data.totalCount > 0) {
+                <table class="data-table">
+                  <thead>
+                    <tr><th scope="col">Due</th><th scope="col">Started by</th><th scope="col">Result</th></tr>
+                  </thead>
+                  <tbody>
+                    @for (run of runs.data.items; track run.processedAt) {
+                      <tr>
+                        <td><time [attr.datetime]="run.dueAt">{{ run.dueAt | date: 'd MMM y, HH:mm' }}</time></td>
+                        <td>{{ run.manual ? 'Run now' : 'Schedule' }}</td>
+                        <td>
+                          @if (run.taskId) {
+                            <a [routerLink]="['/tasks/executions', run.taskId]">Open task</a>
+                          } @else {
+                            Skipped: {{ run.skipReason }}
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <app-pagination
+                  class="compact"
+                  [page]="runs.data.page"
+                  [pageSize]="runs.data.pageSize"
+                  [totalCount]="runs.data.totalCount"
+                  [totalPages]="runs.data.totalPages"
+                  [hasPreviousPage]="runs.data.hasPreviousPage"
+                  [hasNextPage]="runs.data.hasNextPage"
+                  label="Runs"
+                  (pageRequested)="runsPage.set($event)"
+                />
+              } @else {
+                <p class="muted">This schedule has not run yet.</p>
+              }
+            }
+          }
+        }
+      </section>
+    }
+  }
+}

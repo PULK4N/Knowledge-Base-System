@@ -1,0 +1,71 @@
+<a class="back-link" routerLink="/tasks/executions">
+  <span aria-hidden="true">←</span> Back to tasks
+</a>
+
+@if (state$ | async; as state) {
+  @switch (state.status) {
+    @case ('loading') {
+      <div class="request-message" role="status">Loading sequence…</div>
+    }
+    @case ('error') {
+      <div class="request-message error" role="alert">
+        <div>
+          <strong>Sequence could not be loaded</strong>
+          <p>{{ state.message }}</p>
+        </div>
+      </div>
+    }
+    @case ('success') {
+      @let tree = state.data.tree;
+      <header class="details-heading">
+        <h1 class="page-heading">{{ tree.name || tree.agent }}</h1>
+        <span class="status" [attr.data-status]="tree.isCompleted ? 'Completed' : 'Running'">
+          {{ tree.isCompleted ? 'Completed' : 'Running' }}
+        </span>
+      </header>
+
+      @for (step of state.data.steps; track step.number) {
+        <section class="project-card-section surface-card" [attr.aria-label]="'Step ' + step.number">
+          <div class="section-heading">
+            <h2>Step {{ step.number }}</h2>
+            <span class="status" [attr.data-status]="step.status">{{ step.status }}</span>
+          </div>
+          <ul class="item-list">
+            @for (row of step.rows; track row.task.taskId) {
+              <li class="item" [style.margin-left.px]="row.depth * 22">
+                <div class="item-heading">
+                  <strong>{{ row.task.agent }}</strong>
+                  <span class="item-actions">
+                    <span class="muted">{{ row.status }}</span>
+                    @if (row.task.memoryId) {
+                      <a [routerLink]="['/sessions', row.task.memoryId]">Open session</a>
+                    }
+                  </span>
+                </div>
+                @if (row.task.response) {
+                  <details class="reply">
+                    <summary>Reply</summary>
+                    <app-markdown-content [blocks]="emptyBlocks" [markdown]="row.task.response" />
+                  </details>
+                }
+                @if (row.task.notes.length > 0) {
+                  <details class="notes">
+                    <summary>Task notes · {{ row.task.notes.length }}</summary>
+                    <ol>
+                      @for (note of row.task.notes; track $index) {
+                        <li>
+                          <time class="muted" [attr.datetime]="note.timestamp">{{ note.timestamp | date: 'medium' }}</time>
+                          <p class="prompt">{{ note.content }}</p>
+                        </li>
+                      }
+                    </ol>
+                  </details>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  }
+}
