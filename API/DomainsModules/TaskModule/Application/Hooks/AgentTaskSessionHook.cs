@@ -50,17 +50,8 @@ public sealed class AgentTaskSessionHook(StateMachineHandler handler, TaskReader
                 return;
 
             // Decide advancement from the state that includes this reply, in the same write.
-            await handler.ExecuteEvents(completed, states =>
-            {
-                var updatedTaskStateData = (TaskStateData)states[0].StateData;
-                if (!SequenceProgress.CurrentStepFinished(updatedTaskStateData))
-                    return [];
-
-                IEvent next = updatedTaskStateData.CurrentStepNumber == updatedTaskStateData.Steps.Count
-                    ? new TaskSequenceCompletedV1()
-                    : new TaskStepStartedV1(updatedTaskStateData.CurrentStepNumber + 1);
-                return [EventPayload.Create(executor, updatedTaskStateData.Id, StateMachineIds.Tasks, next)];
-            });
+            await handler.ExecuteEvents(completed,
+                states => SequenceAdvance.Next(executor, (TaskStateData)states[0].StateData));
             return;
         }
 

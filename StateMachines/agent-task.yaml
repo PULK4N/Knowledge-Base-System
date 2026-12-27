@@ -16,6 +16,7 @@ events:
   TaskStepStartedV1:
     hooks:
       - AgentTaskQueueHook
+      - ScriptTaskQueueHook
     preEventValidators:
       - TaskStepCanStartValidator
   TaskSequenceCompletedV1:

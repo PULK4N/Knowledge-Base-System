@@ -7,6 +7,8 @@ using ScheduleModule.Application.Commands;
 using ScheduleModule.Domain;
 using ScheduleModule.Domain.Events;
 using SharedModule.Constants;
+using TaskModule.Application.Commands;
+using TaskModule.Application.DTOs;
 using TaskModule.Domain.Events;
 using static TaskModule.Application.Tests.AgentTaskTestWorld;
 
@@ -92,6 +94,29 @@ public sealed class ScheduleRunTests
         Assert.Equal(unavailable, run.TaskId is null);
         Assert.IsType<ScheduleFinishedV1>(world.Tasks.Store.Batches.Last()[1].EventData);
         Assert.Equal(ScheduleStatus.Finished, (await world.Schedules.Get(schedule.Id)).Status);
+    }
+
+    [Fact]
+    public async Task Scheduled_script_runs_and_a_failed_run_does_not_block_the_next_one()
+    {
+        var world = await ScheduleTestWorld.Create();
+        var script = new SequenceScriptDto("/repo", "bash", "make", 5);
+        var schedule = await world.Save(world.Input("0 7 * * *", null) with { Steps = [new([], [script])] })
+            .Execute(Administrator);
+        Assert.Equal(script, Assert.Single(Assert.Single(schedule.Steps).Scripts));
+        world.Clock.Now = world.Clock.Now.AddHours(1);
+
+        var first = await world.RunDue(schedule.Id);
+        await world.Tasks.RunHooks();
+        var queued = Assert.Single(world.Tasks.QueuedScripts).Request;
+        Assert.Equal((first.TaskId, "make"), (queued.RootTaskId, queued.Script));
+        await new ReportScriptEndedCommand(world.Tasks.Handler, world.Tasks.Reader)
+        {
+            RootTaskId = first.TaskId!.Value, TaskId = queued.Id, Outcome = ScriptOutcome.Failed, ExitCode = 1
+        }.Execute(Administrator);
+        world.Clock.Now = world.Clock.Now.AddDays(1);
+
+        Assert.NotNull((await world.RunDue(schedule.Id)).TaskId);
     }
 
     [Fact]

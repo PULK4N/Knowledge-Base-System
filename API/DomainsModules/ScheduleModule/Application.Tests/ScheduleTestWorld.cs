@@ -41,8 +41,8 @@ internal sealed class ScheduleTestWorld
 
     public ScheduleInput Input(string? cron, DateTimeOffset? runAt) =>
         new(" Nightly ", Tasks.ProjectId.Value, cron, "UTC", runAt,
-            [new([new(Tasks.SandboxId.Value, Tasks.LeadId, "Build.", false)]),
-             new([new(Tasks.SandboxId.Value, Tasks.WorkerId, "Check.", true)])]);
+            [new([new(Tasks.SandboxId.Value, Tasks.LeadId, "Build.", false)], []),
+             new([new(Tasks.SandboxId.Value, Tasks.WorkerId, "Check.", true)], [])]);
 
     public SaveScheduleCommand Save(ScheduleInput input) =>
         new(Schedules, Sequences, Clock) { Input = input };

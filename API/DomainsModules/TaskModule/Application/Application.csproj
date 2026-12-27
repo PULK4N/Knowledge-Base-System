@@ -16,6 +16,7 @@
     <ProjectReference Include="../../MemoryModule/Domain/Domain.csproj" />
     <ProjectReference Include="../../ProjectModule/Domain/Domain.csproj" />
     <ProjectReference Include="../../ProjectModule/Shared/Shared.csproj" />
+    <ProjectReference Include="../../SandboxModule/Application/Application.csproj" />
     <ProjectReference Include="../../SharedModule/Constants/Constants.csproj" />
     <ProjectReference Include="../../SharedModule/DistributedMessagingModule/DistributedMessagingModule.csproj" />
     <ProjectReference Include="../Domain/Domain.csproj" />

@@ -19,7 +19,7 @@ internal static class ScheduleRules
         if (nextRun == default || string.IsNullOrWhiteSpace(definition.TimeZone))
             return "A schedule needs a due time and time zone.";
         return definition.Steps.IsDefaultOrEmpty || definition.Steps.Any(InvalidStep)
-            ? "Choose a sandbox, agent and prompt for each step."
+            ? "Each step needs an agent with a sandbox and prompt, or a script with a folder, shell and time limit."
             : null;
     }
 
@@ -35,7 +35,12 @@ internal static class ScheduleRules
     }
 
     private static bool InvalidStep(ScheduledStep scheduledStep) =>
-        scheduledStep.Agents.IsDefaultOrEmpty || scheduledStep.Agents.Any(scheduledAgent =>
+        scheduledStep.Agents.IsDefault || scheduledStep.Scripts.IsDefault ||
+        (scheduledStep.Agents.IsEmpty && scheduledStep.Scripts.IsEmpty) ||
+        scheduledStep.Agents.Any(scheduledAgent =>
             scheduledAgent.SandboxId == default || scheduledAgent.AgentId == default ||
-            string.IsNullOrWhiteSpace(scheduledAgent.Prompt));
+            string.IsNullOrWhiteSpace(scheduledAgent.Prompt)) ||
+        scheduledStep.Scripts.Any(scheduledScript =>
+            string.IsNullOrWhiteSpace(scheduledScript.RepositoryPath) || string.IsNullOrWhiteSpace(scheduledScript.Shell) ||
+            string.IsNullOrWhiteSpace(scheduledScript.Script) || scheduledScript.TimeoutMinutes < 1);
 }

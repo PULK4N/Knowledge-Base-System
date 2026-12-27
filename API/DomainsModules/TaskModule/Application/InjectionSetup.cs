@@ -13,6 +13,7 @@ public static class InjectionSetup
         services.AddScoped<CallerSessions>();
         services.AddScoped<DelegationTargets>();
         services.AddScoped<IEventHook, AgentTaskQueueHook>();
+        services.AddScoped<IEventHook, ScriptTaskQueueHook>();
         services.AddScoped<IEventHook, AgentTaskSessionHook>();
         return services;
     }

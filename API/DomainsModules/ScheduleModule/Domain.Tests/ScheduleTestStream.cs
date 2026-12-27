@@ -18,7 +18,7 @@ internal sealed class ScheduleTestStream : IEventStoreWithOutbox
     public static readonly DateTimeOffset Due = new(2027, 1, 4, 7, 0, 0, TimeSpan.Zero);
     public static readonly ScheduleDefinition Daily = new("Daily check", new ProjectId(Guid.Parse("20000000-0000-0000-0000-000000000000")),
         "0 7 * * *", "UTC", [new([new(new SandboxId(Guid.Parse("30000000-0000-0000-0000-000000000000")),
-            new UserId(Guid.Parse("40000000-0000-0000-0000-000000000000")), "Check.", false)])]);
+            new UserId(Guid.Parse("40000000-0000-0000-0000-000000000000")), "Check.", false)], [])]);
     public static readonly ScheduleDefinition Once = Daily with { Cron = string.Empty };
 
     private static readonly AggregateId StreamId = AggregateId.FromDatabaseGuid(StateDataAggregateIds.Schedules);

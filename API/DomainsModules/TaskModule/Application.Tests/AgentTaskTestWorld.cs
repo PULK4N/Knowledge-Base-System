@@ -2,6 +2,7 @@ using System.Text.Json;
 using ActionModule.Shared.Models;
 using TaskModule.Application.Hooks;
 using TaskModule.Domain;
+using TaskModule.Domain.Events;
 using TaskModule.Shared;
 using EventSourcing.Core;
 using EventSourcing.Core.Interfaces;
@@ -22,6 +23,7 @@ using ProjectModule.Application.Commands;
 using ProjectModule.Application.Models;
 using ProjectModule.Domain;
 using ProjectModule.Shared;
+using SandboxModule.Application.DTOs;
 using SharedModule.Constants;
 using SharedModule.DistributedMessaging.Publishing;
 
@@ -53,6 +55,8 @@ internal sealed class AgentTaskTestWorld
     public CallerSessions Callers { get; }
     public DelegationTargets Targets { get; }
     public List<AgentQueueMessage> Sent { get; } = [];
+    /// <summary>Scripts queued for the host runner, with the queue each one went to.</summary>
+    public List<(string Queue, HostActionRequestDto Request)> QueuedScripts { get; } = [];
     public ProjectId ProjectId { get; private set; }
     public SandboxId SandboxId { get; private set; }
     public Guid LeadId { get; private set; }
@@ -153,9 +157,20 @@ internal sealed class AgentTaskTestWorld
             if (hook is null)
                 continue;
             await hook.Execute(payload);
+            if (payload.EventData is TaskStepStartedV1)
+                await QueueScripts(payload);
             Sent.AddRange(outbox.Messages.Select(message =>
                 JsonSerializer.Deserialize<AgentQueueMessage>(message.Body, AgentQueueJson.Options)!));
         }
+    }
+
+    /// <summary>The step's script hook alone, as a repeated delivery would run it.</summary>
+    public async Task QueueScripts(EventPayload stepStarted)
+    {
+        var outbox = new DeliveryOutbox();
+        await new ScriptTaskQueueHook(Reader, outbox).Execute(stepStarted);
+        QueuedScripts.AddRange(outbox.Messages.Select(message => (message.QueueName,
+            JsonSerializer.Deserialize<HostActionRequestDto>(message.Body, AgentQueueJson.Options)!)));
     }
 
     private async Task<Guid> CreateAgent(string userName)

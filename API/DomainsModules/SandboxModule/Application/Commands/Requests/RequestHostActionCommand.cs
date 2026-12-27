@@ -75,7 +75,7 @@ public sealed class RequestHostActionCommand(
             requestId, project.Id.Value, action.Name, RepositoryPath, build.Shell!, build.Script!, action.Weight,
             action.Timeout.TotalSeconds, ".sandbox/" + HostActionOutput.FolderName(action.Name, requestId),
             executor.Id.Value, SessionId, sandboxId?.Value, action.ResultMessage,
-            action.Interrupt);
+            action.Interrupt, null);
         // Before the run is queued, so a run that finishes at once still finds its waiter.
         waiters.TryAdd(requestId);
         await publisher.Send(HostActionQueue.ForRepository(RepositoryPath),

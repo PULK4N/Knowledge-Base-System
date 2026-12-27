@@ -27,7 +27,7 @@ public sealed class SaveScheduleCommand(Schedules schedules, SequenceFactory seq
     {
         var definition = Input.ToDefinition();
         var nextRun = FirstOccurrence(definition, clock.GetUtcNow());
-        await sequences.CheckAgents(definition.ProjectId, Input.Steps);
+        await sequences.CheckSteps(definition.ProjectId, Input.Steps);
         var id = new ScheduleId(Id ?? AggregateId.New().Value);
         IEvent change = Id is null
             ? new ScheduleCreatedV1(id, definition, nextRun)

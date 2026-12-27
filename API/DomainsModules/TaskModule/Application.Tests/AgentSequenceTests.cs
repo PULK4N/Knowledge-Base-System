@@ -21,8 +21,8 @@ public sealed class AgentSequenceTests
     {
         var world = await AgentTaskTestWorld.Create();
         var rootId = await Start(world,
-            new([LeadTask(world), WorkerTask(world)]),
-            new([LeadTask(world) with { Prompt = "Summarize.", IncludeEarlierResults = true }, WorkerTask(world)])
+            new([LeadTask(world), WorkerTask(world)], []),
+            new([LeadTask(world) with { Prompt = "Summarize.", IncludeEarlierResults = true }, WorkerTask(world)], [])
         ).Execute(Administrator);
         Assert.Collection(world.Store.Batches.Last(),
             payload => Assert.IsType<TaskCreatedV1>(payload.EventData),
@@ -74,7 +74,7 @@ public sealed class AgentSequenceTests
     public async Task Final_reply_completes_once_and_leaves_the_agent_session_linked_to_the_tree()
     {
         var world = await AgentTaskTestWorld.Create();
-        var rootId = await Start(world, new SequenceStepDto([WorkerTask(world)])).Execute(Administrator);
+        var rootId = await Start(world, new SequenceStepDto([WorkerTask(world)], [])).Execute(Administrator);
         await world.RunHooks();
         var taskId = new TaskId(Assert.Single(world.Sent).TaskId!.Value);
         var thread = await Bind(world, rootId, taskId);
@@ -102,7 +102,7 @@ public sealed class AgentSequenceTests
     public async Task Supervisor_can_retry_the_same_binding_but_cannot_replace_the_thread()
     {
         var world = await AgentTaskTestWorld.Create();
-        var rootId = await Start(world, new SequenceStepDto([LeadTask(world)])).Execute(Administrator);
+        var rootId = await Start(world, new SequenceStepDto([LeadTask(world)], [])).Execute(Administrator);
         var taskId = Assert.Single((await world.GetTaskStateData(rootId)).Agents.Keys);
         var thread = await Bind(world, rootId, taskId);
         var before = world.Store.Written.Count;
@@ -120,7 +120,7 @@ public sealed class AgentSequenceTests
     public async Task Parent_must_handle_its_delegated_result_before_the_step_can_advance()
     {
         var world = await AgentTaskTestWorld.Create();
-        var rootId = await Start(world, new([LeadTask(world)]), new([WorkerTask(world)])).Execute(Administrator);
+        var rootId = await Start(world, new([LeadTask(world)], []), new([WorkerTask(world)], [])).Execute(Administrator);
         await world.RunHooks();
         var leadThread = await Bind(world, rootId, new TaskId(Assert.Single(world.Sent).TaskId!.Value));
         var delegation = await new SpawnAgentsCommand(world.Handler, world.Reader, world.Callers, world.Targets)
@@ -147,7 +147,7 @@ public sealed class AgentSequenceTests
     public async Task Only_an_administrator_outside_the_sandbox_can_start_a_sequence()
     {
         var world = await AgentTaskTestWorld.Create();
-        var command = Start(world, new SequenceStepDto([LeadTask(world)]));
+        var command = Start(world, new SequenceStepDto([LeadTask(world)], []));
         var before = world.Store.Written.Count;
         var sandboxAdmin = new Executor
         {
@@ -173,12 +173,12 @@ public sealed class AgentSequenceTests
         var worker = WorkerTask(world);
         SequenceStepDto invalidStep = invalidField switch
         {
-            "sandbox" => new([worker with { SandboxId = Guid.NewGuid() }]),
-            "agent" => new([worker with { AgentId = Guid.NewGuid() }]),
-            "prompt" => new([worker with { Prompt = " " }]),
-            _ => new([])
+            "sandbox" => new([worker with { SandboxId = Guid.NewGuid() }], []),
+            "agent" => new([worker with { AgentId = Guid.NewGuid() }], []),
+            "prompt" => new([worker with { Prompt = " " }], []),
+            _ => new([], [])
         };
-        var command = Start(world, new([LeadTask(world)]), invalidStep);
+        var command = Start(world, new([LeadTask(world)], []), invalidStep);
         var before = world.Store.Written.Count;
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => command.Execute(Administrator));

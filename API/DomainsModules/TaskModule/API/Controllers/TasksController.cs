@@ -61,6 +61,28 @@ public sealed class TasksController(IExecutorProvider executorProvider) : Action
         }
     }
 
+    /// <summary>The host runner reports the start and the end of a script it took from a folder's queue.</summary>
+    [HttpPost("{rootTaskId:guid}/scripts/{taskId:guid}/start")]
+    public async Task<ActionResult<bool>> ScriptStarted(
+        Guid rootTaskId, Guid taskId, [FromServices] ReportScriptStartedCommand command)
+    {
+        command.RootTaskId = rootTaskId;
+        command.TaskId = taskId;
+        return Ok(await Execute(command));
+    }
+
+    [HttpPost("{rootTaskId:guid}/scripts/{taskId:guid}/end")]
+    public async Task<ActionResult<bool>> ScriptEnded(Guid rootTaskId, Guid taskId,
+        [FromBody] ReportScriptEndedRequest body, [FromServices] ReportScriptEndedCommand command)
+    {
+        command.RootTaskId = rootTaskId;
+        command.TaskId = taskId;
+        command.Outcome = body.Outcome;
+        command.ExitCode = body.ExitCode ?? 0;
+        command.Output = body.Output;
+        return Ok(await Execute(command));
+    }
+
     /// <summary>Under the supervisor route because the supervisor key is accepted only there.</summary>
     [HttpPost("~/api/sandboxes/supervisor/tasks/threads")]
     public async Task<ActionResult<bool>> BindThread([FromBody] BindAgentTaskThreadRequest body,

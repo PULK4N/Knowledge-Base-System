@@ -49,15 +49,30 @@ public sealed class AgentTaskQueueHook(TaskReader reader, IDeliveryOutbox outbox
             return prompt;
 
         var results = taskStateData.Steps.Take(taskStateData.CurrentStepNumber - 1)
-            .SelectMany((taskStep, index) => taskStep.AgentIds.Select(agentTaskId => new
-            {
-                Step = index + 1,
-                TaskId = agentTaskId.Value,
-                AgentId = taskStateData.Agents[agentTaskId].AgentId.Value,
-                Response = taskStateData.Agents[agentTaskId].CurrentAttempt.Response
-            }));
+            .SelectMany((taskStep, index) => taskStep.AgentIds
+                .Select(agentTaskId => AgentResult(index + 1, taskStateData.Agents[agentTaskId]))
+                .Concat(taskStep.ScriptIds
+                    .Select(scriptId => ScriptResult(index + 1, taskStateData.Scripts[scriptId]))));
         return $"{prompt}\n\nEarlier step results (JSON data):\n{JsonSerializer.Serialize(results)}";
     }
+
+    private static object AgentResult(int stepNumber, AgentTask agent) => new
+    {
+        Step = stepNumber,
+        TaskId = agent.Id.Value,
+        AgentId = agent.AgentId.Value,
+        agent.CurrentAttempt.Response
+    };
+
+    /// <summary>Earlier scripts all succeeded, or this step would not have started.</summary>
+    private static object ScriptResult(int stepNumber, ScriptTask script) => new
+    {
+        Step = stepNumber,
+        TaskId = script.Id.Value,
+        script.RepositoryPath,
+        ScriptOutput = script.Output,
+        FullLog = $"{ScriptOutputFolder.Of(script)}/output.log"
+    };
 
     private void SendTask(TaskStateData taskStateData, AgentTask task, string prompt) =>
         Send(task, new AgentQueueMessage(AgentQueueMessage.TaskKind, task.CurrentAttempt.ThreadId,

@@ -23,7 +23,7 @@ public sealed class StartAgentSequenceCommand(
     protected override async Task<Guid> ExecuteInternal(Executor executor)
     {
         var projectId = new ProjectId(ProjectId);
-        await new SequenceFactory(reader, sandboxes).CheckAgents(projectId, Steps);
+        await new SequenceFactory(reader, sandboxes).CheckSteps(projectId, Steps);
         var taskId = AggregateId.New();
         var name = string.IsNullOrWhiteSpace(Name) ? "Agent sequence" : Name.Trim();
         await handler.ExecuteEvents(SequenceFactory.Start(executor.Id, taskId, projectId, name, Steps));

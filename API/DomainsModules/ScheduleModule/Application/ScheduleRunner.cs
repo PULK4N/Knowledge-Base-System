@@ -68,13 +68,13 @@ public sealed class ScheduleRunner(
         if (scheduledJob.LastTaskId != default)
         {
             var taskStateData = await reader.GetTaskStateData(scheduledJob.LastTaskId);
-            if (taskStateData.Status != TaskRunStatus.Completed)
+            if (taskStateData.Status is not (TaskRunStatus.Completed or TaskRunStatus.Failed))
                 return "The previous run is still active.";
         }
 
         try
         {
-            await sequences.CheckAgents(scheduledJob.Definition.ProjectId, steps);
+            await sequences.CheckSteps(scheduledJob.Definition.ProjectId, steps);
             return string.Empty;
         }
         catch (InvalidOperationException error)
