@@ -5,7 +5,7 @@ namespace PolicyModule.Shared;
 public static partial class ToolsPolicyTemplate
 {
     public static IReadOnlyList<string> Groups { get; } =
-        ["skill", "feature", "policy", "memory", "project", "task", "host", "knowledge"];
+        ["skill", "feature", "policy", "memory", "project", "task", "schedule", "host", "knowledge"];
 
     public static string Variable(string group) => "{{" + group + "_scripts}}";
 

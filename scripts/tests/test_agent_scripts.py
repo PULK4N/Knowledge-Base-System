@@ -41,6 +41,11 @@ class AgentScriptTests(unittest.TestCase):
         self.assertTrue(names)
         self.assertEqual(names, calls)
 
+    def test_settings_offer_every_script_group(self):
+        template = SCRIPTS.parent / "API/DomainsModules/PolicyModule/Shared/ToolsPolicyTemplate.cs"
+        groups = re.search(r"Groups \{ get; \} =\s*\[([^\]]*)\]", template.read_text(encoding="utf-8")).group(1)
+        self.assertEqual(set(GROUPS), set(re.findall(r'"(\w+)"', groups)))
+
     def test_read_arguments(self):
         cases = [
             ("feature/record/get", [ID, ID, ID, "--order-number", "8"], "feature_record_get",

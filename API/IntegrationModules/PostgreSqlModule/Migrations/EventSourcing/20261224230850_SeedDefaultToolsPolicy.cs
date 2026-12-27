@@ -36,6 +36,7 @@ namespace PostgreSqlModule.Migrations.EventSourcing
                 {{memory_scripts}}
                 {{project_scripts}}
                 {{task_scripts}}
+                {{schedule_scripts}}
                 {{host_scripts}}
                 {{knowledge_scripts}}$template$)::text;
                 BEGIN

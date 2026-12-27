@@ -71,6 +71,7 @@ public sealed partial class PolicyCommandTests
         Assert.Equal(settings.Variables[command.Template], ScriptGroups.Expand(command.Template));
         Assert.Contains("sandbox/", settings.Variables["{{project_scripts}}"]);
         Assert.Contains("agent_spawn.py", settings.Variables["{{task_scripts}}"]);
+        Assert.Contains("preview.py", settings.Variables["{{schedule_scripts}}"]);
         await command.Execute(admin);
         Assert.Equal(command.Template, (await query.Execute(admin)).Template);
     }
