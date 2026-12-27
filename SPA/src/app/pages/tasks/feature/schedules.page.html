@@ -1,0 +1,94 @@
+@if (vm$ | async; as vm) {
+  @let projects = (list.projects$ | async) ?? [];
+  <h1>Tasks @if (vm.state.status === 'success') { <span>{{ vm.state.data.totalCount }}</span> }</h1>
+  <app-tasks-tabs [projectId]="vm.request.projectId" />
+  <section class="panel schedules" aria-label="Schedules">
+    <div class="toolbar">
+      <app-list-controls
+        class="compact with-filter"
+        [search]="vm.request.search"
+        searchLabel="Search schedule names"
+        searchPlaceholder="Search schedules"
+        [filter]="vm.request.projectId"
+        filterLabel="Project"
+        [filterOptions]="projectFilterOptions(projects, vm.request.projectId)"
+        (searchChanged)="list.change(vm.request, { search: $event })"
+        (filterChanged)="list.change(vm.request, { projectId: $event })"
+      />
+      <select aria-label="Status" (change)="list.change(vm.request, { status: $any($event.target).value })">
+        <option value="" [selected]="!vm.request.status">All statuses</option>
+        @for (status of statuses; track status) {
+          <option [value]="status" [selected]="status === vm.request.status">{{ status }}</option>
+        }
+      </select>
+      <a class="create" routerLink="/tasks/new"
+        [queryParams]="{ when: 'recurring', projectId: vm.request.projectId || null }">+ New schedule</a>
+    </div>
+    <div class="columns" aria-hidden="true">
+      <span>Schedule</span>
+      <span>Repeats</span>
+      <span>Status</span>
+      <span>Next run</span>
+    </div>
+    @switch (vm.state.status) {
+      @case ('loading') {
+        <div class="request-message" role="status">Loading schedules…</div>
+      }
+      @case ('error') {
+        <div class="request-message error" role="alert">
+          <strong>Schedules could not be loaded</strong>
+          <p>{{ vm.state.message }}</p>
+        </div>
+      }
+      @case ('success') {
+        <div class="directory-list">
+          @for (schedule of vm.state.data.items; track schedule.id) {
+            <a class="item" [routerLink]="['/tasks/schedules', schedule.id]">
+              <span class="name">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+                <span>
+                  <strong>{{ schedule.name }}</strong>
+                  @if (!vm.request.projectId) {
+                    <small>{{ projectName(projects, schedule.projectId) }}</small>
+                  }
+                  @if (schedule.lastRun?.skipReason; as reason) {
+                    <small>Last run skipped: {{ reason }}</small>
+                  }
+                </span>
+              </span>
+              <span>{{ scheduleText(schedule) }}</span>
+              <span>{{ schedule.status }}</span>
+              <time [attr.datetime]="schedule.upcoming[0]">
+                {{ (schedule.upcoming[0] | date: 'd MMM y, HH:mm') || '—' }}
+              </time>
+            </a>
+          } @empty {
+            <div class="empty-state">
+              <strong>No schedules found</strong>
+              <span>Run agents once at a chosen time, or repeat them.</span>
+              <a routerLink="/tasks/new" [queryParams]="{ when: 'recurring' }">New schedule</a>
+            </div>
+          }
+        </div>
+        @if (vm.state.data.totalCount > 0) {
+          <app-pagination
+            class="compact"
+            [page]="vm.state.data.page"
+            [pageSize]="vm.state.data.pageSize"
+            [pageSizes]="pageSizes"
+            [totalCount]="vm.state.data.totalCount"
+            [totalPages]="vm.state.data.totalPages"
+            [hasPreviousPage]="vm.state.data.hasPreviousPage"
+            [hasNextPage]="vm.state.data.hasNextPage"
+            label="Schedules"
+            (pageRequested)="list.change(vm.request, { page: $event })"
+            (pageSizeRequested)="list.change(vm.request, { pageSize: $event })"
+          />
+        }
+      }
+    }
+  </section>
+}

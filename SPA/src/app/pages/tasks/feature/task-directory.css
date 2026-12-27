@@ -1,0 +1,10 @@
+app-list-controls { max-width: 740px; }
+.panel.executions {
+  --columns: minmax(0, 1fr) 16% 14% 21% 14px;
+  --small-columns: 1fr 1fr 2fr;
+}
+.panel.schedules {
+  --columns: minmax(0, 1fr) 24% 12% 21% 14px;
+  --small-columns: 1fr 1fr 2fr;
+}
+.item { overflow-wrap: anywhere; }

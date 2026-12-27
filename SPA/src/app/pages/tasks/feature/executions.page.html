@@ -1,0 +1,83 @@
+@if (vm$ | async; as vm) {
+  @let projects = (list.projects$ | async) ?? [];
+  <h1>Tasks @if (vm.state.status === 'success') { <span>{{ vm.state.data.totalCount }}</span> }</h1>
+  <app-tasks-tabs [projectId]="vm.request.projectId" />
+  <section class="panel executions" [attr.aria-label]="vm.completed ? 'Completed sequences' : 'Running sequences'">
+    <div class="toolbar">
+      <app-list-controls
+        class="compact with-filter"
+        [search]="vm.request.search"
+        searchLabel="Search sequence names"
+        searchPlaceholder="Search sequences"
+        [filter]="vm.request.projectId"
+        filterLabel="Project"
+        [filterOptions]="projectFilterOptions(projects, vm.request.projectId)"
+        (searchChanged)="list.change(vm.request, { search: $event })"
+        (filterChanged)="list.change(vm.request, { projectId: $event })"
+      />
+      <a class="create" routerLink="/tasks/new" [queryParams]="{ projectId: vm.request.projectId || null }">+ New task</a>
+    </div>
+    <div class="columns" aria-hidden="true">
+      <span>Sequence</span>
+      <span>Status</span>
+      <span class="number">Steps</span>
+      <span>{{ vm.completed ? 'Completed' : 'Last updated' }}</span>
+    </div>
+    @switch (vm.state.status) {
+      @case ('loading') {
+        <div class="request-message" role="status">Loading sequences…</div>
+      }
+      @case ('error') {
+        <div class="request-message error" role="alert">
+          <strong>Sequences could not be loaded</strong>
+          <p>{{ vm.state.message }}</p>
+        </div>
+      }
+      @case ('success') {
+        <div class="directory-list">
+          @for (sequence of vm.state.data.items; track sequence.id) {
+            <a class="item" [routerLink]="['/tasks/executions', sequence.id]">
+              <span class="name">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 6h12M9 12h12M9 18h12M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" />
+                </svg>
+                <span>
+                  <strong>{{ sequence.name || 'Agent sequence' }}</strong>
+                  @if (!vm.request.projectId) {
+                    <small>{{ projectName(projects, sequence.projectId) }}</small>
+                  }
+                </span>
+              </span>
+              <span>{{ sequence.isCompleted ? 'Completed' : 'Running' }}</span>
+              <span class="number">
+                {{ sequence.isCompleted ? sequence.stepCount : sequence.currentStepNumber + ' of ' + sequence.stepCount }}
+              </span>
+              <time [attr.datetime]="sequence.updatedAt">{{ sequence.updatedAt | date: 'd MMM y, HH:mm' }}</time>
+            </a>
+          } @empty {
+            <div class="empty-state">
+              <strong>{{ vm.completed ? 'No completed sequences' : 'Nothing is running' }}</strong>
+              <span>Start agents now, or schedule them for later.</span>
+              <a routerLink="/tasks/new">New task</a>
+            </div>
+          }
+        </div>
+        @if (vm.state.data.totalCount > 0) {
+          <app-pagination
+            class="compact"
+            [page]="vm.state.data.page"
+            [pageSize]="vm.state.data.pageSize"
+            [pageSizes]="pageSizes"
+            [totalCount]="vm.state.data.totalCount"
+            [totalPages]="vm.state.data.totalPages"
+            [hasPreviousPage]="vm.state.data.hasPreviousPage"
+            [hasNextPage]="vm.state.data.hasNextPage"
+            label="Sequences"
+            (pageRequested)="list.change(vm.request, { page: $event })"
+            (pageSizeRequested)="list.change(vm.request, { pageSize: $event })"
+          />
+        }
+      }
+    }
+  </section>
+}
