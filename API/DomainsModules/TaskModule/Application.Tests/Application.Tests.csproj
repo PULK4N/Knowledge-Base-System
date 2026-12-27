@@ -28,6 +28,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="ScheduleModule.Application.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit" />
     <None Include="../../../../StateMachines/project.yaml" Link="StateMachines/project.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../StateMachines/repository-to-project-map.yaml" Link="StateMachines/repository-to-project-map.yaml" CopyToOutputDirectory="PreserveNewest" />

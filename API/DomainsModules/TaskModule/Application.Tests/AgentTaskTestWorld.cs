@@ -42,6 +42,9 @@ internal sealed class AgentTaskTestWorld
         IsAdministrator = true
     };
 
+    /// <summary>State machines of modules that build on tasks, set by their own test projects.</summary>
+    public static Dictionary<string, Func<AggregateId, object>> OtherStateData { get; } = [];
+
     private int _hooksRunUntil;
 
     public InMemoryEventStore Store { get; } = new();
@@ -192,6 +195,7 @@ internal sealed class AgentTaskTestWorld
                 StateMachineIds.AgentCoordination => new AgentCoordinationStateData(aggregateId),
                 StateMachineIds.Identity => new AccountStateData(aggregateId),
                 StateMachineIds.Tasks => new TaskStateData(aggregateId),
+                _ when OtherStateData.TryGetValue(stateMachineId, out var create) => create(aggregateId),
                 _ => throw new InvalidOperationException($"Unknown state machine '{stateMachineId}'.")
             };
     }
