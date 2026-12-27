@@ -388,6 +388,7 @@ public sealed class InjectionSetupTests
         );
         Assert.Contains(typeof(SkillSummaryProjector), projectorTypes);
         Assert.Contains(typeof(SkillListProjector), projectorTypes);
+        Assert.Contains(typeof(TaskModule.Persistence.SequenceListProjector), projectorTypes);
         Assert.Contains(typeof(MemorySearchProjector), projectorTypes);
         Assert.Contains(typeof(MemorySummaryProjector), projectorTypes);
         Assert.Contains(typeof(MemoryConversationProjector), projectorTypes);
