@@ -12,6 +12,27 @@ namespace TaskModule.API.Controllers;
 [Route("api/agent-tasks")]
 public sealed class TasksController(IExecutorProvider executorProvider) : ActionController(executorProvider)
 {
+    [HttpPost("sequences")]
+    public async Task<ActionResult<Guid>> StartSequence([FromBody] StartAgentSequenceRequest body,
+        [FromServices] StartAgentSequenceCommand command)
+    {
+        command.ProjectId = body.ProjectId;
+        command.Steps = body.Steps;
+        try
+        {
+            var rootTaskId = await Execute(command);
+            return CreatedAtAction(nameof(Tree), new { rootTaskId }, rootTaskId);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+        catch (InvalidOperationException error)
+        {
+            return BadRequest(error.Message);
+        }
+    }
+
     [HttpGet("{rootTaskId:guid}")]
     public async Task<ActionResult<TaskTreeDto>> Tree(Guid rootTaskId, [FromServices] GetTaskTreeQuery query)
     {
