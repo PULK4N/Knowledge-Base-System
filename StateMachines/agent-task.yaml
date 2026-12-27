@@ -4,8 +4,13 @@ initializationEvents:
   - AgentTaskCreatedV1
   - TaskCreatedV1
 events:
-  AgentTaskCreatedV1: {}
-  TaskCreatedV1: {}
+  AgentTaskCreatedV1:
+    preEventValidators:
+      - AssignmentMustBeNewValidator
+  TaskCreatedV1:
+    preEventValidators:
+      - AssignmentMustBeNewValidator
+      - TaskDefinitionValidator
   AgentTasksSpawnedV1:
     hooks:
       - AgentTaskQueueHook
@@ -16,6 +21,7 @@ events:
       - SpawnedAgentTasksMustBeNewValidator
   AgentTaskThreadBoundV1:
     preEventValidators:
+      - AssignmentMustBeStartedValidator
       - AgentTaskMustExistValidator
       - AgentTaskThreadMustBeUnboundValidator
   AgentTaskResultHandledV1:
@@ -27,6 +33,7 @@ events:
     hooks:
       - AgentTaskQueueHook
     preEventValidators:
+      - AssignmentMustBeStartedValidator
       - AgentTaskMustExistValidator
       - AgentTaskMustBeActiveValidator
       - AgentTaskChildrenMustBeFinishedValidator
@@ -40,5 +47,6 @@ events:
       - AgentTaskMustBeCompletedValidator
   AgentTaskNoteAddedV1:
     preEventValidators:
+      - AssignmentMustBeStartedValidator
       - AgentTaskMustExistValidator
       - AgentTaskMustBeActiveValidator

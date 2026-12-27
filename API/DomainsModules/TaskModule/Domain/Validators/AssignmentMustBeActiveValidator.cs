@@ -10,6 +10,6 @@ public sealed class AssignmentMustBeActiveValidator : IPreEventValidator
         var taskStateData = (TaskStateData)stateData;
         var valid = taskStateData.Status == TaskRunStatus.Running;
         return EventValidationResult.FromPayload(payload, nameof(AssignmentMustBeActiveValidator), valid,
-            valid ? null : "The assignment is already completed.");
+            valid ? null : "The assignment is not running.");
     }
 }
