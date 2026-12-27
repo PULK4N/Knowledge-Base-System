@@ -15,8 +15,8 @@ import {
   switchMap,
 } from 'rxjs';
 import { LoadState } from '../../../core/http/load-state';
-import { AgentTaskTree } from '../data-access/agent-task.models';
-import { AgentTaskService } from '../data-access/agent-task.service';
+import { TaskTree } from '../data-access/task.models';
+import { TaskService } from '../data-access/task.service';
 import { MemoryTaskRoot } from '../data-access/memory.models';
 import { TaskRow, chooseRoot, shortId, taskRows, taskTreeError } from './session-tasks';
 
@@ -27,7 +27,7 @@ interface TaskTreeView {
 }
 
 /** A failed refresh keeps the tree on screen; only a failed first load shows the error. */
-function keepLoaded(previous: LoadState<AgentTaskTree>, next: LoadState<AgentTaskTree>): LoadState<AgentTaskTree> {
+function keepLoaded(previous: LoadState<TaskTree>, next: LoadState<TaskTree>): LoadState<TaskTree> {
   return next.status === 'error' && previous.status === 'success' ? previous : next;
 }
 
@@ -43,7 +43,7 @@ function keepLoaded(previous: LoadState<AgentTaskTree>, next: LoadState<AgentTas
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SessionTasksComponent {
-  private readonly tasks = inject(AgentTaskService);
+  private readonly tasks = inject(TaskService);
 
   readonly memoryId = input.required<string>();
   /** A new array on every session update, which refreshes an open tree. */
@@ -70,7 +70,7 @@ export class SessionTasksComponent {
     // switchMap drops a late answer for an assignment that is no longer selected.
     switchMap(([wanted, rootId, memoryId]) => {
       if (!wanted || !rootId) return of(null);
-      const loading: LoadState<AgentTaskTree> = { status: 'loading' };
+      const loading: LoadState<TaskTree> = { status: 'loading' };
       return this.roots$.pipe(
         switchMap(() =>
           this.tasks.getTree(rootId).pipe(

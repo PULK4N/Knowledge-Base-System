@@ -1,12 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { toUserMessage } from '../../../core/http/load-state';
-import { AgentTaskTree } from '../data-access/agent-task.models';
+import { TaskTree } from '../data-access/task.models';
 import { MemoryTaskRoot } from '../data-access/memory.models';
 
 export type TaskStatus = 'Not started' | 'Running' | 'Completed';
 
 export interface TaskRow {
-  readonly task: AgentTaskTree;
+  readonly task: TaskTree;
   readonly depth: number;
   readonly status: TaskStatus;
   readonly isCurrent: boolean;
@@ -21,13 +21,13 @@ export function chooseRoot(roots: readonly MemoryTaskRoot[], chosen: string | nu
   return newest?.rootTaskId ?? null;
 }
 
-export function taskStatus(task: AgentTaskTree): TaskStatus {
+export function taskStatus(task: TaskTree): TaskStatus {
   if (task.isCompleted) return 'Completed';
-  return task.memoryId ? 'Running' : 'Not started';
+  return task.memoryId || task.currentStepNumber ? 'Running' : 'Not started';
 }
 
 /** Parents before their children, each with its depth; the session's own task is marked. */
-export function taskRows(tree: AgentTaskTree, memoryId: string, depth = 0): TaskRow[] {
+export function taskRows(tree: TaskTree, memoryId: string, depth = 0): TaskRow[] {
   return [
     { task: tree, depth, status: taskStatus(tree), isCurrent: tree.memoryId === memoryId },
     ...tree.children.flatMap(child => taskRows(child, memoryId, depth + 1)),

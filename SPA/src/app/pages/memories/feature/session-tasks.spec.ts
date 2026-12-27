@@ -2,8 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Observable, Subject, of, throwError } from 'rxjs';
-import { AgentTaskTree } from '../data-access/agent-task.models';
-import { AgentTaskService } from '../data-access/agent-task.service';
+import { TaskTree } from '../data-access/task.models';
+import { TaskService } from '../data-access/task.service';
 import { MemoryTaskRoot } from '../data-access/memory.models';
 import { chooseRoot, taskRows, taskTreeError } from './session-tasks';
 import { SessionTasksComponent } from './session-tasks.component';
@@ -12,9 +12,9 @@ const task = (
   taskId: string,
   memoryId: string | null,
   isCompleted: boolean,
-  children: AgentTaskTree[] = [],
-  notes: AgentTaskTree['notes'] = [],
-): AgentTaskTree => ({ taskId, agent: `agent-${taskId}`, isCompleted, response: null, memoryId, notes, children });
+  children: TaskTree[] = [],
+  notes: TaskTree['notes'] = [],
+): TaskTree => ({ taskId, agent: `agent-${taskId}`, isCompleted, response: null, memoryId, notes, children });
 
 const root = (rootTaskId: string, assignedAt: string, archived: boolean): MemoryTaskRoot => ({
   rootTaskId,
@@ -56,12 +56,12 @@ describe('session task helpers', () => {
 });
 
 describe('SessionTasksComponent', () => {
-  let getTree: ReturnType<typeof vi.fn<(rootTaskId: string) => Observable<AgentTaskTree>>>;
+  let getTree: ReturnType<typeof vi.fn<(rootTaskId: string) => Observable<TaskTree>>>;
 
   async function render(memoryId: string, roots: readonly MemoryTaskRoot[]) {
     await TestBed.configureTestingModule({
       imports: [SessionTasksComponent],
-      providers: [provideRouter([]), { provide: AgentTaskService, useValue: { getTree } }],
+      providers: [provideRouter([]), { provide: TaskService, useValue: { getTree } }],
     }).compileComponents();
     const fixture = TestBed.createComponent(SessionTasksComponent);
     fixture.componentRef.setInput('memoryId', memoryId);
@@ -112,7 +112,7 @@ describe('SessionTasksComponent', () => {
   });
 
   it('keeps a late answer for a previous assignment from replacing the selected one', async () => {
-    const answers: Record<string, Subject<AgentTaskTree>> = { active: new Subject(), old: new Subject() };
+    const answers: Record<string, Subject<TaskTree>> = { active: new Subject(), old: new Subject() };
     getTree = vi.fn((rootTaskId: string) => answers[rootTaskId]);
     const fixture = await render('lead', [
       root('active', '2026-12-21T10:00:00Z', false),

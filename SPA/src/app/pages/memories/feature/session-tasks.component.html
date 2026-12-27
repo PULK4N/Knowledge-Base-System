@@ -28,7 +28,13 @@
         <ul class="task-tree" aria-label="Tasks">
           @for (row of view.data.rows; track row.task.taskId) {
             <li class="task-row" [class.current]="row.isCurrent" [style.padding-left.px]="row.depth * 22">
+              @if (row.task.stepNumber) {
+                <span class="muted">Step {{ row.task.stepNumber }}</span>
+              }
               <strong>{{ row.task.agent }}</strong>
+              @if (row.task.currentStepNumber && !row.task.isCompleted) {
+                <span class="muted">Step {{ row.task.currentStepNumber }}</span>
+              }
               <span class="task-status" [attr.data-status]="row.status">{{ row.status }}</span>
               <code>{{ shortId(row.task.taskId) }}</code>
               @if (row.isCurrent) {
