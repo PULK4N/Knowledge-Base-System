@@ -266,10 +266,11 @@ def prepare_workspace(workspace: Path) -> None:
     if "KB_HOST_UID" in os.environ:
         host = int(os.environ["KB_HOST_UID"])
         common = "g:kb-workspace:rwX"
-        subprocess.run(["find", str(workspace), "-xdev", "-name", ".git", "-prune", "-o", "-type", "d",
+        subprocess.run(["find", str(workspace), "-xdev", "-type", "d",
                         "-exec", "setfacl", "-m", f"{common},d:g:kb-workspace:rwx,d:u:{host}:rwx", "{}", "+"],
                        check=True)
-        subprocess.run(["find", str(workspace), "-xdev", "-name", ".git", "-prune", "-o", "-type", "f",
+        # Git never rewrites its object files, so they stay read-only.
+        subprocess.run(["find", str(workspace), "-xdev", "-type", "f", "-not", "-path", "*/.git/*objects/*",
                         "-exec", "setfacl", "-m", common, "{}", "+"], check=True)
 
 
@@ -289,6 +290,8 @@ def launch(agent_id: str, key: str, settings, kb, workspace: Path, login: bytes,
            "PATH": os.environ["PATH"], "LANG": "C.UTF-8", "KB_URL": os.environ["KB_URL"],
            "KB_API_KEY": key, "MCP_KNOWLEDGE_BASE_URL": os.environ["KB_URL"].rstrip("/") + "/mcp",
            "MCP_KNOWLEDGE_BASE_MEMORY_QUEUE": str(home / ".codex/kb-memory-queue")}
+    env.update({name: value for name, value in os.environ.items()
+                if name.startswith(("GIT_AUTHOR_", "GIT_COMMITTER_"))})
     if prepare:
         subprocess.run(command + ["bash", "-c",
                        'umask 077; mkdir -p "$CODEX_HOME" && cat > "$CODEX_HOME/auth.json"'],

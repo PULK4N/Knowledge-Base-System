@@ -4,6 +4,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -427,7 +428,7 @@ class ContainerSyncTests(unittest.TestCase):
         self.assertEqual(["create", "start"], self.docker.verbs())
         create = next(command for command in self.docker.commands if command[0] == "create")
         self.assertIn(f"{self.repo}:/workspace", create)
-        self.assertIn("/workspace/.git", create)
+        self.assertFalse(any("/workspace/.git" in arg for arg in create))
         self.assertIn(f"{Path(sandbox.__file__).resolve().parent}:/opt/Knowledge-Base-System/scripts:ro", create)
         self.assertNotIn("KB_API_KEY", " ".join(create))
         self.assertNotIn("secret", " ".join(create))
@@ -442,6 +443,18 @@ class ContainerSyncTests(unittest.TestCase):
         self.assertIn("kb-sandbox-s1-homes:/home/agents", create)
         self.assertEqual("{}", (private / "auth.json").read_text())
         self.assertEqual("agent-secret", json.loads((private / "provision.json").read_text())["agentKeys"]["a1"])
+
+    def test_commits_in_the_container_carry_the_repository_git_identity(self) -> None:
+        for command in (["init", "-q"], ["config", "user.name", "Test User"], ["config", "user.email", "test@example.com"]):
+            subprocess.run(["git", "-C", str(self.repo), *command], check=True)
+        self.add_sandbox()
+
+        self.sync.sync()
+
+        create = next(command for command in self.docker.commands if command[0] == "create")
+        for entry in ("GIT_AUTHOR_NAME=Test User", "GIT_COMMITTER_NAME=Test User",
+                      "GIT_AUTHOR_EMAIL=test@example.com", "GIT_COMMITTER_EMAIL=test@example.com"):
+            self.assertIn(entry, create)
 
     def test_an_unchanged_container_is_left_running(self) -> None:
         self.add_sandbox()

@@ -165,7 +165,8 @@ docker build -f integrations/sandbox/Dockerfile -t kb-sandbox-codex .
 
 Each container:
 
-- mounts the repository at `/workspace`, with `.git` hidden behind an empty volume;
+- mounts the repository at `/workspace`, `.git` included, so agents can commit; commits carry the host's
+  git name and email. Hooks and settings an agent writes in `.git` also run on the host;
 - runs as the host user, so files it writes belong to you;
 - gets a new session key of its agent, and a copy of `~/.codex/auth.json` in
   `~/.kb-sandbox/codex/<container>/` (log in to Codex on the host first);

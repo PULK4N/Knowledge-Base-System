@@ -24,6 +24,8 @@ ENV MCP_KNOWLEDGE_BASE_MEMORY_QUEUE=/home/sandbox/.codex/kb-memory-queue
 COPY integrations/sandbox/marketplace.json /opt/kb-marketplace/.agents/plugins/marketplace.json
 COPY integrations/codex/plugins/mcp-knowledge-base /opt/kb-marketplace/plugins/mcp-knowledge-base
 COPY integrations/sandbox/supervisor.py integrations/sandbox/managed.py integrations/sandbox/server.py integrations/sandbox/entrypoint.sh /opt/kb-sandbox/
+# The repositories belong to the host user, not the agent's; without this git refuses to use them.
+RUN git config --system --add safe.directory '*'
 RUN groupadd -g 39117 kb-workspace && chmod 700 /root
 
 WORKDIR /workspace

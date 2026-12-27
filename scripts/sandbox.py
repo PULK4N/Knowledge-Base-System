@@ -604,13 +604,14 @@ class ContainerSync:
             "--label", f"{LABEL_HASH}={definition_hash(sandbox, image_id, self.config.model)}",
             "--label", f"{LABEL_MANAGED}={'true' if managed else 'false'}",
             "-v", f"{sandbox['repositoryPath']}:/workspace",
-            "-v", "/workspace/.git",
             "-v", SCRIPTS_MOUNT,
             "-v", f"{logs}:/logs",
             *runtime,
             "-e", f"KB_URL={self.config.container_kb_url}",
             "-e", f"CODEX_MODEL={self.config.model}",
         ]
+        for entry in git_identity(str(sandbox["repositoryPath"])):
+            arguments += ["-e", entry]
         if not managed:
             # A managed key names its sandbox, so the KB takes the host folder from it; a one-off
             # container's account key doesn't, so it sends the host path itself.
@@ -643,11 +644,28 @@ class ContainerSync:
         return containers
 
 
+def git_identity(repository_path: str) -> List[str]:
+    """Environment entries that make commits in the container carry the host's git name and email."""
+    entries = []
+    for key, suffix in (("user.name", "NAME"), ("user.email", "EMAIL")):
+        try:
+            completed = subprocess.run(["git", "-C", repository_path, "config", "--get", key],
+                                       capture_output=True, encoding="utf-8", check=False)
+        except OSError:
+            return []
+        value = completed.stdout.strip()
+        if value:
+            entries += [f"GIT_AUTHOR_{suffix}={value}", f"GIT_COMMITTER_{suffix}={value}"]
+    return entries
+
+
 def definition_hash(sandbox: Dict[str, Any], image_id: str, model: str) -> str:
     """Changes when anything the container is created from changes, including the image."""
     definition = json.dumps({
         "sessionKeyVersion": 3,
         "scriptsMount": SCRIPTS_MOUNT,
+        "gitWritable": True,
+        "gitIdentity": git_identity(str(sandbox["repositoryPath"])),
         "network": SANDBOX_NETWORK,
         "agentIds": sorted(sandbox.get("agentIds", [])),
         "agentModels": sandbox.get("agentModels", {}),
