@@ -1,0 +1,52 @@
+@if (vm$ | async; as vm) {
+  @switch (vm.state.status) {
+    @case ('loading') {
+      <div class="request-message" role="status">Loading sandboxes and agents…</div>
+    }
+    @case ('error') {
+      <div class="request-message error" role="alert">
+        <div>
+          <strong>The editor could not be opened</strong>
+          <p>{{ vm.state.message }}</p>
+        </div>
+      </div>
+    }
+    @case ('success') {
+      @let data = vm.state.data;
+      @let back = data.schedule ? ['/tasks/schedules', data.schedule.id] : ['/tasks'];
+      <a class="back-link" [routerLink]="back">
+        <span aria-hidden="true">←</span> {{ data.schedule ? 'Back to schedule' : 'Back to tasks' }}
+      </a>
+      <header>
+        <h1 class="page-heading">{{ data.schedule ? 'Edit ' + data.schedule.name : 'New task' }}</h1>
+        <p class="page-subtitle">
+          Steps run one after another. The agents of one step work at the same time.
+        </p>
+      </header>
+
+      @if (data.schedule && hasEnded(data.schedule.status)) {
+        <div class="request-message">This schedule has ended and can no longer be changed.</div>
+      } @else if (data.schedule || data.projects.length > 0) {
+        <app-task-form
+          [projects]="data.projects"
+          [agents]="data.agents"
+          [hierarchy]="data.hierarchy"
+          [schedule]="data.schedule"
+          [projectId]="vm.preset.projectId"
+          [timing]="vm.preset.timing"
+          [saving]="vm.save.status === 'saving'"
+          (submitted)="save(data.schedule, $event)"
+        >
+          <a class="secondary-button" [routerLink]="back">Cancel</a>
+          @if (vm.save.status === 'error') {
+            <p class="form-error" role="alert">{{ vm.save.message }}</p>
+          }
+        </app-task-form>
+      } @else {
+        <div class="request-message">
+          No sandbox can run agents yet. Add one on a project's Sandbox tab and turn on auto-create.
+        </div>
+      }
+    }
+  }
+}

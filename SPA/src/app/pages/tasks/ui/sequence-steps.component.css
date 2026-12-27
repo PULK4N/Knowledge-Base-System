@@ -1,0 +1,18 @@
+:host { display: grid; gap: 16px; min-width: 0; }
+.step {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.step legend { padding: 0 6px; font-weight: 650; }
+.agent + .agent { padding-top: 16px; border-top: 1px solid var(--line); }
+.place {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 16px;
+}
+.stacked-form .checkbox-field { display: flex; align-items: center; gap: 10px; }

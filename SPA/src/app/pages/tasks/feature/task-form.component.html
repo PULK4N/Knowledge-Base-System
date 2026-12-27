@@ -1,0 +1,119 @@
+@let task = draft();
+<form class="stacked-form surface-card" (submit)="$event.preventDefault(); submit()">
+  <div class="fields">
+    <label>
+      <span>Name @if (task.timing === 'now') { <span class="muted">(optional)</span> }</span>
+      <input type="text" [value]="task.name" (input)="change({ name: $any($event.target).value })" />
+    </label>
+    <label>
+      <span>Project</span>
+      <select [disabled]="schedule() !== null" (change)="selectProject($any($event.target).value)">
+        @if (targets().length === 0) {
+          <option [value]="task.projectId" selected>Project without a running sandbox</option>
+        }
+        @for (project of projects(); track project.id) {
+          <option [value]="project.id" [selected]="project.id === task.projectId">{{ project.name }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <fieldset class="timing">
+    <legend>Start</legend>
+    @for (option of timings(); track option.value) {
+      <label>
+        <input
+          type="radio"
+          name="timing"
+          [value]="option.value"
+          [checked]="option.value === task.timing"
+          (change)="change({ timing: option.value })"
+        />
+        <span>{{ option.label }}</span>
+      </label>
+    }
+  </fieldset>
+
+  @switch (task.timing) {
+    @case ('once') {
+      <label class="time">
+        <span>Time, in your time zone</span>
+        <input
+          type="datetime-local"
+          [value]="task.runAt"
+          (input)="change({ runAt: $any($event.target).value })"
+        />
+      </label>
+    }
+    @case ('recurring') {
+      <div class="fields">
+        <label>
+          <span>Cron expression</span>
+          <input
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            aria-describedby="cron-hint"
+            [value]="task.cron"
+            (input)="change({ cron: $any($event.target).value })"
+          />
+        </label>
+        <label>
+          <span>Time zone</span>
+          <select (change)="change({ timeZone: $any($event.target).value })">
+            @for (zone of timeZones(); track zone) {
+              <option [value]="zone" [selected]="zone === task.timeZone">{{ zone }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <p id="cron-hint" class="section-hint">
+        Minute, hour, day of month, month, day of week. <code>0 7 * * 1-5</code> runs at 07:00 from Monday to Friday.
+      </p>
+      @if (preview$ | async; as preview) {
+        <div aria-live="polite">
+          @switch (preview.status) {
+            @case ('loading') {
+              <p class="muted">Calculating the next runs…</p>
+            }
+            @case ('error') {
+              <p class="form-error">{{ preview.message }}</p>
+            }
+            @case ('success') {
+              <p class="muted">
+                Next runs, in your time zone:
+                @for (time of preview.data; track time; let last = $last) {
+                  <time [attr.datetime]="time">{{ time | date: 'EEE d MMM, HH:mm' }}</time>{{ last ? '' : ' · ' }}
+                }
+              </p>
+            }
+          }
+        </div>
+      }
+    }
+  }
+
+  <app-sequence-steps
+    [steps]="task.steps"
+    [targets]="targets()"
+    [agents]="agents()"
+    [hierarchy]="hierarchy()"
+    (stepsChanged)="change({ steps: $event })"
+  />
+
+  @if (error(); as message) {
+    <p class="form-error" role="alert">{{ message }}</p>
+  }
+  <div class="item-actions">
+    <button class="primary-button" type="submit" [disabled]="saving()">
+      @if (saving()) {
+        Saving…
+      } @else if (schedule()) {
+        Save schedule
+      } @else {
+        {{ task.timing === 'now' ? 'Start now' : 'Create schedule' }}
+      }
+    </button>
+    <ng-content />
+  </div>
+</form>
