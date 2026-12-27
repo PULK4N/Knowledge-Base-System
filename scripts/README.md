@@ -59,6 +59,10 @@ The sandbox scripts (`scripts/project/host_action/`, `scripts/project/sandbox/`,
 `scripts/project/sandbox_auto_create/`) need a key with `sandbox.write`; their `update.py` keeps
 every field not given, and Lua scripts, schemas and templates are read from files.
 
+The schedule scripts (`scripts/schedule/`) need an administrator's key and are refused inside a sandbox, because a
+schedule can run scripts on the host. `create.py` and `update.py` read the schedule from a JSON file; `create.py --help`
+shows its format. Changes take the revision that `get.py` prints.
+
 A script that makes several calls takes the path of its main tool. Every tool that
 edits content also gets `append.py` and `prepend.py` next to its `update.py`
 (`scripts/skill/append.py`, `scripts/skill/reference/prepend.py`). Read scripts use positional arguments for required values and named options for optional filters. For instance, run `python scripts/skill/search.py "how to write a plan" plan` from this repository. Use `--help` for the script’s arguments.
@@ -119,6 +123,8 @@ agent over REST. `host/action/request.py`, `host/action/wait.py` and `memory/sum
 ```bash
 python -m unittest scripts/tests/test_runtime_scripts.py
 ```
+
+`python -m unittest scripts/tests/test_schedule_scripts.py` checks the schedule file without the Knowledge Base.
 
 The refused-key test is skipped while the API runs with `Authentication__Enabled=false`.
 

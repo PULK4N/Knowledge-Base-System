@@ -18,7 +18,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 import kb_mcp
 
-GROUPS = "feature policy skill memory project host task knowledge".split()
+GROUPS = "feature policy skill memory project host task schedule knowledge".split()
 ID = "00000000-0000-0000-0000-000000000001"
 
 
@@ -51,6 +51,13 @@ class AgentScriptTests(unittest.TestCase):
              "memory_tool_call_search", {"inputKeywords": ["a", "b"], "page": 2}),
             ("host/action/list", [], "host_action_list", {"repositoryPath": "repo with spaces"}),
             ("skill/list", [], "skill_list", {}),
+            ("schedule/list", ["--project-id", ID, "--status", "Paused"], "schedule_list",
+             {"projectId": ID, "status": "Paused"}),
+            ("schedule/preview", ["0 7 * * 1", "Europe/Belgrade"], "schedule_preview",
+             {"cron": "0 7 * * 1", "timeZone": "Europe/Belgrade"}),
+            ("schedule/run/list", [ID, "--page", "2"], "schedule_run_list", {"scheduleId": ID, "page": 2}),
+            ("schedule/pause", [ID, "3"], "schedule_pause", {"scheduleId": ID, "revision": 3}),
+            ("schedule/run/start", [ID, "3"], "schedule_run_start", {"scheduleId": ID, "revision": 3}),
         ]
         for path, args, name, expected in cases:
             script = str(SCRIPTS / (path + ".py"))
