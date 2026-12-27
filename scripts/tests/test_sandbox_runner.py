@@ -466,6 +466,35 @@ class ContainerSyncTests(unittest.TestCase):
         self.assertEqual([], self.docker.verbs())
         self.assertEqual(["p1/s1"], self.kb.keys)
 
+    def test_starting_the_runner_recreates_unchanged_containers_once(self) -> None:
+        self.add_sandbox()
+        self.sync.sync()
+        self.docker.commands.clear()
+        (self.sync.codex_home / "auth.json").write_text("new login", encoding="utf-8")
+
+        self.sync.recreate_all = True
+        self.sync.sync()
+        self.sync.sync()
+
+        self.assertEqual(["rm", "create", "start"], self.docker.verbs())
+        copied = self.sync.home / "private" / "kb-sandbox-s1" / "auth.json"
+        self.assertEqual("new login", copied.read_text(encoding="utf-8"))
+
+    def test_starting_without_a_codex_login_keeps_the_containers_until_there_is_one(self) -> None:
+        self.add_sandbox()
+        self.sync.sync()
+        self.docker.commands.clear()
+        login = self.sync.codex_home / "auth.json"
+        login.unlink()
+
+        self.sync.recreate_all = True
+        self.sync.sync()
+        self.assertEqual([], self.docker.verbs())
+
+        login.write_text("new login", encoding="utf-8")
+        self.sync.sync()
+        self.assertEqual(["rm", "create", "start"], self.docker.verbs())
+
     def test_without_the_network_no_container_is_removed(self) -> None:
         entry = self.add_sandbox()
         self.sync.sync()

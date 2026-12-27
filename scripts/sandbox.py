@@ -10,10 +10,10 @@ and one Heavy action at a time on the whole host. A run is taken from the KB onl
 runner keeps the runs it holds in ~/.kb-sandbox/runs.json; after a restart it reports the runs that
 were running as failed and starts the ones that were waiting.
 
-On start the runner rebuilds the sandbox image from this repository; Docker's cache keeps the
-image, and so the containers, unchanged when nothing changed. The runner also keeps one container per sandbox of every project with auto-create on, for
-repositories on this machine: it creates missing ones, recreates changed ones and removes
-containers whose sandbox is gone. `create` starts a one-off container the runner leaves alone.
+On start the runner rebuilds the sandbox image from this repository and recreates every container it
+manages, so they get this host's current Codex login; agent turns that are running stop. The runner
+also keeps one container per sandbox of every project with auto-create on, for repositories on this
+machine: it creates missing ones, recreates changed ones and removes containers whose sandbox is gone. `create` starts a one-off container the runner leaves alone.
 
 Configuration is read from ~/.kb-sandbox/config.json (KB_SANDBOX_HOME moves ~/.kb-sandbox):
 
@@ -539,6 +539,8 @@ class ContainerSync:
     run_docker: Callable[[List[str]], str] = docker
     path_exists: Callable[[str], bool] = os.path.isdir
     codex_home: Path = field(default_factory=lambda: Path.home() / ".codex")
+    # Set by the runner on start; cleared once every existing container was replaced.
+    recreate_all: bool = False
 
     def sync(self) -> None:
         image_id = self.run_docker(["image", "inspect", "--format", "{{.Id}}", self.config.image]).strip()
@@ -550,14 +552,20 @@ class ContainerSync:
             if sandbox.get("agentCli", "Codex") == "Codex" and self.path_exists(str(sandbox["repositoryPath"]))
         }
         existing = self._managed_containers()
+        # Without a login no container could be created again, so the existing ones stay.
+        recreate_all = self.recreate_all and (self.codex_home / "auth.json").is_file()
 
         for sandbox_id, (name, current_hash) in existing.items():
             sandbox = wanted.get(sandbox_id)
-            if sandbox is not None and current_hash == definition_hash(sandbox, image_id, self.config.model):
+            unchanged = sandbox is not None and current_hash == definition_hash(sandbox, image_id, self.config.model)
+            if unchanged and not recreate_all:
                 wanted.pop(sandbox_id)
                 continue
-            LOGGER.info("Removing container %s (%s).", name, "sandbox removed" if sandbox is None else "changed")
+            reason = "sandbox removed" if sandbox is None else "runner started" if unchanged else "changed"
+            LOGGER.info("Removing container %s (%s).", name, reason)
             self.run_docker(["rm", "-f", name])
+        if recreate_all:
+            self.recreate_all = False
 
         for sandbox_id, sandbox in wanted.items():
             try:
@@ -696,7 +704,7 @@ def configure_logging(home: Path) -> None:
 def run_runner(config: Config, home: Path, once: bool) -> int:
     client = KbClient(config.kb_url, config.runner_api_key)
     runner = Runner(client, home / "runs.json")
-    containers = ContainerSync(client, config, home)
+    containers = ContainerSync(client, config, home, recreate_all=True)
     build_image(config.image)
     LOGGER.info("Runner started against %s.", config.kb_url)
     recovered = False

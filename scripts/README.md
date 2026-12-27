@@ -157,6 +157,10 @@ The runner also keeps one container per sandbox of every project with **Auto-cre
 on, for repositories on this machine. Every 30 seconds it creates missing containers, recreates
 those whose agent, repository or image changed, and removes those whose sandbox is gone.
 
+Starting the runner recreates all of these containers, so they get the host's current Codex login.
+This stops any agent turn that is running; the agents' homes are kept. After `codex login`, restart
+the runner.
+
 Build the image first, from the repository root:
 
 ```bash
