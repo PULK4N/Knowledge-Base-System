@@ -3,7 +3,9 @@ using TaskModule.Application.Commands;
 using TaskModule.Application.DTOs;
 using TaskModule.Application.Queries;
 using TaskModule.Domain;
+using TaskModule.Domain.Events;
 using TaskModule.Shared;
+using EventSourcing.Shared.Exceptions;
 
 namespace TaskModule.Application.Tests;
 
@@ -66,6 +68,21 @@ public sealed class AgentTaskFlowTests
 
         var root = (await world.Session(world.LeadThread)).RootTaskId!.Value;
         var taskStateData = await world.GetTaskStateData(root.Value);
+        Assert.Collection(world.Store.Written.Where(payload => payload.EventExecutionInfo.AggregateId == taskStateData.Id),
+            payload =>
+            {
+                var created = Assert.IsType<TaskCreatedV1>(payload.EventData);
+                var stepDefinition = Assert.Single(created.Steps);
+                Assert.Empty(stepDefinition.Scripts);
+                var coordinator = Assert.Single(stepDefinition.Agents);
+                Assert.Equal(root, coordinator.Id);
+                Assert.Equal(world.LeadId, coordinator.AgentId.Value);
+                Assert.Equal(world.SandboxId, coordinator.SandboxId);
+                Assert.Equal(world.LeadThread, coordinator.ThreadId);
+                Assert.Null(coordinator.Prompt);
+            },
+            payload => Assert.IsType<AgentTasksSpawnedV1>(payload.EventData),
+            payload => Assert.IsType<AgentTasksSpawnedV1>(payload.EventData));
         Assert.Equal(root, Assert.Single(Assert.Single(taskStateData.Steps).AgentIds));
         Assert.Equal([first, second], taskStateData.Agents[root].Children.Select(id => id.Value));
         Assert.Equal([first, second], world.Sent.Where(message => message.Kind == AgentQueueMessage.TaskKind)
@@ -169,6 +186,33 @@ public sealed class AgentTaskFlowTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => Spawn(world, "Build it", agent));
 
         Assert.Null((await world.Session(world.LeadThread)).RootTaskId);
+    }
+
+    [Fact]
+    public async Task Invalid_first_spawn_writes_neither_creation_nor_session_link()
+    {
+        var world = await AgentTaskTestWorld.Create();
+        var before = world.Store.Written.Count;
+
+        await Assert.ThrowsAsync<EventValidationException>(() => Spawn(world, " "));
+
+        Assert.Equal(before, world.Store.Written.Count);
+        Assert.Null((await world.Session(world.LeadThread)).RootTaskId);
+    }
+
+    [Fact]
+    public async Task Supervisor_cannot_create_a_chat_assignment()
+    {
+        var world = await AgentTaskTestWorld.Create();
+        var before = world.Store.Written.Count;
+        var command = new SpawnAgentsCommand(world.Handler, world.Reader, world.Callers, world.Targets)
+        {
+            SessionId = world.LeadThread, Tasks = [new SpawnAgentTaskDto("worker", "Build.")]
+        };
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => command.Execute(world.Supervisor));
+
+        Assert.Equal(before, world.Store.Written.Count);
     }
 
     private static async Task<Guid> Spawn(AgentTaskTestWorld world, string prompt, string agent = "worker")
