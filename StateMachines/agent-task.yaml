@@ -11,6 +11,8 @@ events:
     preEventValidators:
       - AssignmentMustBeNewValidator
       - TaskDefinitionValidator
+  TaskStepStartedV1: {}
+  TaskSequenceCompletedV1: {}
   AgentTasksSpawnedV1:
     hooks:
       - AgentTaskQueueHook

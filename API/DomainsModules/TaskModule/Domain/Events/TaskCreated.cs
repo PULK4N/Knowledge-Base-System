@@ -46,6 +46,7 @@ public sealed record TaskCreatedV1(ImmutableArray<TaskStepDefinition> Steps) : I
                         Id = agentDefinition.Id,
                         SandboxId = agentDefinition.SandboxId,
                         AgentId = agentDefinition.AgentId,
+                        IncludeEarlierResults = agentDefinition.IncludeEarlierResults,
                         Attempts =
                         [
                             new AgentAttempt

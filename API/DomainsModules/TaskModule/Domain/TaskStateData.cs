@@ -9,6 +9,8 @@ public sealed class TaskStateData(AggregateId id) : ISharedStateData
     public AggregateId Id { get; init; } = id;
     public bool IsDeleted { get; set; }
     public TaskRunStatus Status { get; set; }
+    /// <summary>One-based for sequences. Chats and sequences waiting to start have no active step.</summary>
+    public int CurrentStepNumber { get; set; }
     public List<TaskStep> Steps { get; } = [];
     public Dictionary<TaskId, AgentTask> Agents { get; } = [];
     public Dictionary<TaskId, ScriptTask> Scripts { get; } = [];
