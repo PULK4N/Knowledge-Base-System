@@ -5,6 +5,8 @@ export interface AgentTaskNote {
 
 /** One task of an assignment with its children; memoryId is null until its session starts. */
 export interface TaskTree {
+  /** The name given to a sequence; empty for other tasks. */
+  readonly name?: string;
   readonly currentStepNumber?: number;
   readonly stepNumber?: number;
   readonly taskId: string;
