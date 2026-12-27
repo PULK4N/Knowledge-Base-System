@@ -1,10 +1,8 @@
 using TaskModule.Domain.Events;
 using TaskModule.Domain.Validators;
 using EventSourcing.Core;
-using EventSourcing.Persistence.Interfaces;
 using EventSourcing.Shared.Exceptions;
 using EventSourcing.Shared.Interfaces;
-using EventSourcing.Shared.Models;
 using static TaskModule.Domain.Tests.AgentTaskAssignment;
 
 namespace TaskModule.Domain.Tests;
@@ -57,7 +55,7 @@ public sealed class TaskCreationValidatorTests
     [MemberData(nameof(Cases))]
     public async Task Creation_rules_run_before_writing(IEvent? initial, IEvent change, string? rejectedBy)
     {
-        var store = new Store();
+        var store = new TaskTestStore();
         var handler = new StateMachineHandler(TaskReplayTests.Calculator(), store);
         if (initial is not null)
             await handler.ExecuteEvents(Payload(initial));
@@ -78,19 +76,4 @@ public sealed class TaskCreationValidatorTests
 
     private static TaskCreatedV1 AgentOnly(AgentTaskDefinition agent) => new([new([agent], [])]);
     private static TaskCreatedV1 ScriptOnly(ScriptTask script) => new([new([], [script])]);
-
-    private sealed class Store : IEventStoreWithOutbox
-    {
-        public List<EventPayload> Written { get; } = [];
-
-        public Task<Dictionary<AggregateId, List<EventPayload>>> GetEvents(List<AggregateId> aggregateIds) =>
-            Task.FromResult(aggregateIds.ToDictionary(id => id,
-                id => Written.Where(payload => payload.EventExecutionInfo.AggregateId == id).ToList()));
-
-        public Task Write(Dictionary<AggregateId, StateInfo> stateInfos)
-        {
-            Written.AddRange(stateInfos.Values.SelectMany(state => state.LastExecutedPayloads));
-            return Task.CompletedTask;
-        }
-    }
 }
