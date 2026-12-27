@@ -26,6 +26,19 @@ public sealed class TaskSequenceValidatorTests
         new AgentTaskCompletedV1(Tester, "Checked.")
     ];
 
+    private static readonly TaskSequenceFailedV1 Failed = new();
+    /// <summary>An agent and a script together, then a second script.</summary>
+    private static readonly TaskCreatedV1 Mixed = new([
+        new([new(Developer, Sandbox, DeveloperAgent, "Build.", null)], [new(Tester, "/repo", "bash", "make", 60)]),
+        new([], [new(Reviewer, "/repo", "bash", "make test", 60)])
+    ]);
+    private static readonly TaskCreatedV1 LastScript = new([new([], [new(Tester, "/repo", "bash", "make", 60)])]);
+    private static readonly IEvent[] ScriptFailed =
+        [Mixed, FirstStep, DeveloperBound, DeveloperDone, new ScriptTaskFailedV1(Tester, 1, "")];
+
+    private const string FailureRule = nameof(TaskSequenceCanFailValidator);
+    private const string ScriptStartRule = nameof(ScriptTaskCanStartValidator);
+    private const string ScriptEndRule = nameof(ScriptTaskCanEndValidator);
     private const string StartRule = nameof(TaskStepCanStartValidator);
     private const string CompletionRule = nameof(TaskSequenceCanCompleteValidator);
     private const string AgentRule = nameof(AgentMustBeInCurrentStepValidator);
@@ -38,7 +51,24 @@ public sealed class TaskSequenceValidatorTests
         { [Sequence, FirstStep], FirstStep, StartRule },
         { [Sequence, FirstStep, DeveloperBound], SecondStep, StartRule },
         { SecondStepFinished, new TaskStepStartedV1(3), StartRule },
-        { [new TaskCreatedV1([new([], [new ScriptTask(Tester, "/repo", "sh", "echo ok")])])], FirstStep, StartRule },
+        { [Mixed, FirstStep, DeveloperBound, DeveloperDone], SecondStep, StartRule },
+        { [Mixed, FirstStep, new ScriptTaskSucceededV1(Tester, "")], SecondStep, StartRule },
+        { ScriptFailed, SecondStep, StartRule },
+        { [LastScript, FirstStep, new ScriptTaskFailedV1(Tester, 1, "")], Completed, CompletionRule },
+        { [Sequence], Failed, FailureRule },
+        { FirstStepFinished, Failed, FailureRule },
+        { [Mixed, FirstStep, new ScriptTaskFailedV1(Tester, 1, "")], Failed, FailureRule },
+        { [.. ScriptFailed, Failed], Failed, FailureRule },
+        { [Mixed], new ScriptTaskStartedV1(Tester), ScriptStartRule },
+        { [Mixed, FirstStep], new ScriptTaskStartedV1(Developer), ScriptStartRule },
+        { [Mixed, FirstStep], new ScriptTaskStartedV1(Reviewer), ScriptStartRule },
+        { [Mixed, FirstStep, new ScriptTaskStartedV1(Tester)], new ScriptTaskStartedV1(Tester), ScriptStartRule },
+        { ScriptFailed, new ScriptTaskStartedV1(Tester), ScriptStartRule },
+        { [Mixed], new ScriptTaskSucceededV1(Tester, ""), ScriptEndRule },
+        { [Mixed, FirstStep], new ScriptTaskFailedV1(Reviewer, 1, ""), ScriptEndRule },
+        { [Mixed, FirstStep], new ScriptTaskTimedOutV1(Developer, ""), ScriptEndRule },
+        { ScriptFailed, new ScriptTaskCouldNotStartV1(Tester, ""), ScriptEndRule },
+        { [.. ScriptFailed, Failed], new ScriptTaskInterruptedV1(Tester, ""), ScriptEndRule },
         { [Sequence], Completed, CompletionRule },
         { FirstStepFinished, Completed, CompletionRule },
         { [.. FirstStepFinished, SecondStep], Completed, CompletionRule },
@@ -53,6 +83,29 @@ public sealed class TaskSequenceValidatorTests
             new AgentTaskResultHandledV1(Reviewer), DeveloperDone],
             new AgentTaskReopenedV1(Reviewer, "Again."), AgentRule }
     };
+
+    public static TheoryData<IEvent[], IEvent> AcceptedChanges => new()
+    {
+        { [Mixed, FirstStep], new ScriptTaskStartedV1(Tester) },
+        { [Mixed, FirstStep], new ScriptTaskSucceededV1(Tester, "") },
+        { [Mixed, FirstStep, new ScriptTaskStartedV1(Tester)], new ScriptTaskInterruptedV1(Tester, "") },
+        { [Mixed, FirstStep, DeveloperBound, DeveloperDone, new ScriptTaskSucceededV1(Tester, "")], SecondStep },
+        { [LastScript, FirstStep, new ScriptTaskSucceededV1(Tester, "")], Completed },
+        { ScriptFailed, Failed }
+    };
+
+    [Theory]
+    [MemberData(nameof(AcceptedChanges))]
+    public async Task Valid_transition_is_written(IEvent[] history, IEvent change)
+    {
+        var store = new TaskTestStore();
+        var handler = new StateMachineHandler(TaskReplayTests.Calculator(), store);
+        await handler.ExecuteEvents(history.Select(Payload).ToList());
+
+        await handler.ExecuteEvents(Payload(change));
+
+        Assert.Equal(change, store.Written.Last().EventData);
+    }
 
     [Theory]
     [MemberData(nameof(RejectedChanges))]

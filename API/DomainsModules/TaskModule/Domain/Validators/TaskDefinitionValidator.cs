@@ -64,17 +64,21 @@ public sealed class TaskDefinitionValidator : IPreEventValidator
     }
 
     private static string? CheckScripts(
-        ImmutableArray<ScriptTask> taskScripts,
+        ImmutableArray<ScriptTaskDefinition> scriptDefinitions,
         TaskId rootTaskId,
         HashSet<TaskId> taskIds
     )
     {
-        foreach (var taskScript in taskScripts)
+        foreach (var scriptDefinition in scriptDefinitions)
         {
-            if (taskScript is null || string.IsNullOrWhiteSpace(taskScript.RepositoryPath) ||
-                string.IsNullOrWhiteSpace(taskScript.Shell) || string.IsNullOrWhiteSpace(taskScript.Script))
+            if (scriptDefinition is null || string.IsNullOrWhiteSpace(scriptDefinition.RepositoryPath) ||
+                string.IsNullOrWhiteSpace(scriptDefinition.Shell) || string.IsNullOrWhiteSpace(scriptDefinition.Script))
                 return "Every script needs a repository path, shell and script text.";
-            if (taskScript.Id == rootTaskId || taskScript.Id == default || !taskIds.Add(taskScript.Id))
+            if (!ScriptShells.All.Contains(scriptDefinition.Shell))
+                return "A script runs with bash or pwsh.";
+            if (scriptDefinition.TimeoutMinutes < 1)
+                return "A script needs a time limit of at least one minute.";
+            if (scriptDefinition.Id == rootTaskId || scriptDefinition.Id == default || !taskIds.Add(scriptDefinition.Id))
                 return "Script IDs must be nonempty, unique and different from the assignment ID.";
         }
         return null;

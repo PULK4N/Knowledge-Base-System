@@ -10,7 +10,7 @@ namespace TaskModule.Domain.Tests;
 public sealed class TaskCreationValidatorTests
 {
     private static readonly AgentTaskDefinition Agent = new(Developer, Sandbox, DeveloperAgent, "Review.", null);
-    private static readonly ScriptTask Script = new(Tester, "/repo", "sh", "dotnet test");
+    private static readonly ScriptTaskDefinition Script = new(Tester, "/repo", "bash", "dotnet test", 60);
     private static readonly TaskCreatedV1 Chat = TaskCreatedFactory.ForChat(Root, Sandbox, Coordinator, RootThread);
     private static readonly TaskCreatedV1 Sequence = new([new([Agent], []), new([], [Script])]);
     private const string Invalid = nameof(TaskDefinitionValidator);
@@ -42,6 +42,8 @@ public sealed class TaskCreationValidatorTests
         { null, ScriptOnly(Script with { RepositoryPath = "" }), Invalid },
         { null, ScriptOnly(Script with { Shell = "" }), Invalid },
         { null, ScriptOnly(Script with { Script = " " }), Invalid },
+        { null, ScriptOnly(Script with { Shell = "sh" }), Invalid },
+        { null, ScriptOnly(Script with { TimeoutMinutes = 0 }), Invalid },
         { Created(), Sequence, Exists },
         { Sequence, Created(), Exists },
         { Chat, Chat, Exists },
@@ -75,5 +77,5 @@ public sealed class TaskCreationValidatorTests
     }
 
     private static TaskCreatedV1 AgentOnly(AgentTaskDefinition agent) => new([new([agent], [])]);
-    private static TaskCreatedV1 ScriptOnly(ScriptTask script) => new([new([], [script])]);
+    private static TaskCreatedV1 ScriptOnly(ScriptTaskDefinition script) => new([new([], [script])]);
 }

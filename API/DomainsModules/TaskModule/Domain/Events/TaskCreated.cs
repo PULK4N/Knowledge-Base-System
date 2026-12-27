@@ -70,13 +70,25 @@ public sealed record TaskCreatedV1(ImmutableArray<TaskStepDefinition> Steps) : I
     private static void AddScripts(
         TaskStateData taskStateData,
         TaskStep taskStep,
-        ImmutableArray<ScriptTask> taskScripts
+        ImmutableArray<ScriptTaskDefinition> scriptDefinitions
     )
     {
-        foreach (var taskScript in taskScripts)
+        foreach (var scriptDefinition in scriptDefinitions)
         {
-            taskStep.ScriptIds.Add(taskScript.Id);
-            taskStateData.Scripts.Add(taskScript.Id, taskScript);
+            taskStep.ScriptIds.Add(scriptDefinition.Id);
+            taskStateData
+                .Scripts
+                .Add(
+                    scriptDefinition.Id,
+                    new ScriptTask
+                    {
+                        Id = scriptDefinition.Id,
+                        RepositoryPath = scriptDefinition.RepositoryPath,
+                        Shell = scriptDefinition.Shell,
+                        Script = scriptDefinition.Script,
+                        TimeoutMinutes = scriptDefinition.TimeoutMinutes
+                    }
+                );
         }
     }
 }

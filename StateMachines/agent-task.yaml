@@ -21,6 +21,27 @@ events:
   TaskSequenceCompletedV1:
     preEventValidators:
       - TaskSequenceCanCompleteValidator
+  TaskSequenceFailedV1:
+    preEventValidators:
+      - TaskSequenceCanFailValidator
+  ScriptTaskStartedV1:
+    preEventValidators:
+      - ScriptTaskCanStartValidator
+  ScriptTaskSucceededV1:
+    preEventValidators:
+      - ScriptTaskCanEndValidator
+  ScriptTaskFailedV1:
+    preEventValidators:
+      - ScriptTaskCanEndValidator
+  ScriptTaskTimedOutV1:
+    preEventValidators:
+      - ScriptTaskCanEndValidator
+  ScriptTaskCouldNotStartV1:
+    preEventValidators:
+      - ScriptTaskCanEndValidator
+  ScriptTaskInterruptedV1:
+    preEventValidators:
+      - ScriptTaskCanEndValidator
   AgentTasksSpawnedV1:
     hooks:
       - AgentTaskQueueHook

@@ -129,8 +129,8 @@ public sealed class TaskReplayTests
     [Fact]
     public void Predefined_steps_replay_in_order_without_starting_or_delegating_work()
     {
-        var build = new ScriptTask(new TaskId(Guid.NewGuid()), "/repo", "sh", "dotnet build");
-        var check = new ScriptTask(new TaskId(Guid.NewGuid()), "/repo", "sh", "dotnet test");
+        var build = new ScriptTaskDefinition(new TaskId(Guid.NewGuid()), "/repo", "bash", "dotnet build", 60);
+        var check = new ScriptTaskDefinition(new TaskId(Guid.NewGuid()), "/other", "pwsh", "dotnet test", 5);
         var created = new TaskCreatedV1([
             new TaskStepDefinition([
                 new AgentTaskDefinition(Developer, Sandbox, DeveloperAgent, "Review.", null),
@@ -149,8 +149,13 @@ public sealed class TaskReplayTests
         Assert.Equal(build.Id, Assert.Single(taskStateData.Steps[0].ScriptIds));
         Assert.Empty(taskStateData.Steps[1].AgentIds);
         Assert.Equal(check.Id, Assert.Single(taskStateData.Steps[1].ScriptIds));
-        Assert.Equal(build, taskStateData.Scripts[build.Id]);
-        Assert.Equal(check, taskStateData.Scripts[check.Id]);
+        foreach (var definition in new List<ScriptTaskDefinition> { build, check })
+        {
+            var script = taskStateData.Scripts[definition.Id];
+            Assert.Equal(definition, new ScriptTaskDefinition(
+                script.Id, script.RepositoryPath, script.Shell, script.Script, script.TimeoutMinutes));
+            Assert.Equal(ScriptTaskStatus.Waiting, script.Status);
+        }
         Assert.Equal(2, taskStateData.Agents.Count);
         Assert.Equal(DeveloperAgent, taskStateData.Agents[Developer].AgentId);
         Assert.Equal("Review.", taskStateData.Agents[Developer].CurrentAttempt.Prompt);
@@ -162,6 +167,43 @@ public sealed class TaskReplayTests
             Assert.Empty(agent.Children);
             Assert.Null(Assert.Single(agent.Attempts).ThreadId);
         });
+    }
+
+    public static TheoryData<string, object, ScriptTaskStatus, int, string> ScriptEnds => new()
+    {
+        { "ScriptTaskSucceededV1", new { TaskId = Developer, Output = "ok" }, ScriptTaskStatus.Succeeded, 0, "ok" },
+        { "ScriptTaskFailedV1", new { TaskId = Developer, ExitCode = 3, Output = "bad" }, ScriptTaskStatus.Failed, 3, "bad" },
+        { "ScriptTaskTimedOutV1", new { TaskId = Developer, Output = "slow" }, ScriptTaskStatus.TimedOut, 0, "slow" },
+        { "ScriptTaskCouldNotStartV1", new { TaskId = Developer, Output = "no folder" }, ScriptTaskStatus.CouldNotStart, 0, "no folder" },
+        { "ScriptTaskInterruptedV1", new { TaskId = Developer, Output = "half" }, ScriptTaskStatus.Interrupted, 0, "half" }
+    };
+
+    [Theory]
+    [MemberData(nameof(ScriptEnds))]
+    public void Script_replay_keeps_its_result_and_ends_the_step(
+        string endEvent, object endData, ScriptTaskStatus status, int exitCode, string output)
+    {
+        List<EventPayload> history =
+        [
+            Stored("TaskCreatedV1", new TaskCreatedV1([
+                new([], [new ScriptTaskDefinition(Developer, "/repo", "bash", "make", 60)])])),
+            Stored("TaskStepStartedV1", new { StepNumber = 1 }),
+            Stored("ScriptTaskStartedV1", new { TaskId = Developer }),
+            Stored(endEvent, endData)
+        ];
+        for (var index = 0; index < history.Count; index++)
+            history[index].EventExecutionInfo.OrderNumber = (uint)index + 1;
+
+        var started = (TaskStateData)Calculator().Calculate(history.SkipLast(1).ToList(), []).StateData;
+        Assert.Equal(ScriptTaskStatus.Running, started.Scripts[Developer].Status);
+        Assert.False(SequenceProgress.CurrentStepFinished(started));
+
+        var ended = (TaskStateData)Calculator().Calculate(history, []).StateData;
+        var script = ended.Scripts[Developer];
+        Assert.Equal((status, exitCode, output), (script.Status, script.ExitCode, script.Output));
+        Assert.True(SequenceProgress.CurrentStepFinished(ended));
+        Assert.Equal(status == ScriptTaskStatus.Succeeded, SequenceProgress.CurrentStepSucceeded(ended));
+        Assert.Equal(TaskRunStatus.Running, ended.Status);
     }
 
     private static EventPayload Stored(string name, object data) =>

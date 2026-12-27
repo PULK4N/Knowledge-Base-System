@@ -9,8 +9,8 @@ public sealed class TaskSequenceCanCompleteValidator : IPreEventValidator
     {
         var taskStateData = (TaskStateData)stateData;
         var valid = taskStateData.CurrentStepNumber == taskStateData.Steps.Count &&
-            SequenceProgress.CurrentStepFinished(taskStateData);
+            SequenceProgress.CurrentStepSucceeded(taskStateData);
         return EventValidationResult.FromPayload(payload, nameof(TaskSequenceCanCompleteValidator), valid,
-            valid ? null : "The final step has not finished.");
+            valid ? null : "The final step has not succeeded.");
     }
 }
