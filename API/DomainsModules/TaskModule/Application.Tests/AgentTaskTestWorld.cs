@@ -211,12 +211,15 @@ internal sealed class InMemoryEventStore : IEventStoreWithOutbox, IEventStore
     private readonly Dictionary<AggregateId, List<EventPayload>> _events = [];
 
     public List<EventPayload> Written { get; } = [];
+    public List<List<EventPayload>> Batches { get; } = [];
 
     public Task Write(Dictionary<AggregateId, StateInfo> stateInfos) => Write(stateInfos.Values.ToList());
 
     public Task Write(List<StateInfo> stateInfos)
     {
-        foreach (var payload in stateInfos.SelectMany(stateInfo => stateInfo.LastExecutedPayloads))
+        var batch = stateInfos.SelectMany(stateInfo => stateInfo.LastExecutedPayloads).ToList();
+        Batches.Add(batch);
+        foreach (var payload in batch)
         {
             if (!_events.TryGetValue(payload.EventExecutionInfo.AggregateId, out var events))
                 _events[payload.EventExecutionInfo.AggregateId] = events = [];
