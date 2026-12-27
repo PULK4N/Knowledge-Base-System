@@ -1016,6 +1016,7 @@ namespace PostgreSqlModule.Migrations.EventSourcing
                     b.Property<DateTime>("CreatedAt").HasColumnType("timestamp with time zone");
                     b.Property<int>("CurrentStepNumber").HasColumnType("integer");
                     b.Property<bool>("IsCompleted").HasColumnType("boolean");
+                    b.Property<bool>("IsFailed").HasColumnType("boolean");
                     b.Property<string>("Name").IsRequired().HasColumnType("text");
                     b.Property<long>("ProjectedOrderNumber").HasColumnType("bigint");
                     b.Property<Guid>("ProjectId").HasColumnType("uuid");

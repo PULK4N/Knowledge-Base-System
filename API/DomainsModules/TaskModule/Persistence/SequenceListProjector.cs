@@ -21,7 +21,8 @@ public sealed class SequenceListProjector(ISequenceWriter writer) : IProjector
                 Name = taskStateData.Name,
                 CurrentStepNumber = taskStateData.CurrentStepNumber,
                 StepCount = taskStateData.Steps.Count,
-                IsCompleted = taskStateData.Status == TaskRunStatus.Completed,
+                IsCompleted = taskStateData.Status is TaskRunStatus.Completed or TaskRunStatus.Failed,
+                IsFailed = taskStateData.Status == TaskRunStatus.Failed,
                 CreatedAt = taskStateData.CreatedAt,
                 UpdatedAt = stateInfo.LastUpdateTimestamp,
                 ProjectedOrderNumber = stateInfo.CurrentOrderNumber

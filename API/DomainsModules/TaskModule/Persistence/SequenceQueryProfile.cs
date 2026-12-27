@@ -28,5 +28,5 @@ public sealed class SequenceQueryProfile : IEntityQueryProfile<SequenceEntry, Se
 
     public Expression<Func<SequenceEntry, SequenceSummary>> Projection =>
         entry => new SequenceSummary(entry.Id, entry.ProjectId, entry.Name, entry.CurrentStepNumber,
-            entry.StepCount, entry.IsCompleted, entry.CreatedAt, entry.UpdatedAt);
+            entry.StepCount, entry.IsCompleted, entry.IsFailed, entry.CreatedAt, entry.UpdatedAt);
 }

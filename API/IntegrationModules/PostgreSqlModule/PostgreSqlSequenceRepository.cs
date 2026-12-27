@@ -24,14 +24,15 @@ internal sealed class PostgreSqlSequenceRepository(EventSourcingDbContext contex
         {
             await context.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO "TaskSequences"
-                    ("Id", "ProjectId", "Name", "CurrentStepNumber", "StepCount", "IsCompleted",
+                    ("Id", "ProjectId", "Name", "CurrentStepNumber", "StepCount", "IsCompleted", "IsFailed",
                      "CreatedAt", "UpdatedAt", "ProjectedOrderNumber")
                 VALUES ({entry.Id}, {entry.ProjectId}, {entry.Name}, {entry.CurrentStepNumber}, {entry.StepCount},
-                        {entry.IsCompleted}, {entry.CreatedAt}, {entry.UpdatedAt}, {entry.ProjectedOrderNumber})
+                        {entry.IsCompleted}, {entry.IsFailed}, {entry.CreatedAt}, {entry.UpdatedAt}, {entry.ProjectedOrderNumber})
                 ON CONFLICT ("Id") DO UPDATE SET
                     "ProjectId" = EXCLUDED."ProjectId", "Name" = EXCLUDED."Name",
                     "CurrentStepNumber" = EXCLUDED."CurrentStepNumber", "StepCount" = EXCLUDED."StepCount",
-                    "IsCompleted" = EXCLUDED."IsCompleted", "CreatedAt" = EXCLUDED."CreatedAt",
+                    "IsCompleted" = EXCLUDED."IsCompleted", "IsFailed" = EXCLUDED."IsFailed",
+                    "CreatedAt" = EXCLUDED."CreatedAt",
                     "UpdatedAt" = EXCLUDED."UpdatedAt", "ProjectedOrderNumber" = EXCLUDED."ProjectedOrderNumber"
                 WHERE "TaskSequences"."ProjectedOrderNumber" <= EXCLUDED."ProjectedOrderNumber"
                 """);
