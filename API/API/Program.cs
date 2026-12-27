@@ -49,6 +49,10 @@ using ProjectModule.Application;
 using ProjectModule.Application.Commands;
 using ProjectModule.Domain;
 using ProjectModule.MCP;
+using ScheduleModule.API.Controllers;
+using ScheduleModule.Application;
+using ScheduleModule.Application.Commands;
+using ScheduleModule.Domain;
 using TaskModule.API.Controllers;
 using TaskModule.Application;
 using TaskModule.Application.Commands;
@@ -114,6 +118,7 @@ builder.Services
     .AddApplicationPart(typeof(GeneralPoliciesController).Assembly)
     .AddApplicationPart(typeof(ProjectPoliciesController).Assembly)
     .AddApplicationPart(typeof(SandboxRunnerController).Assembly)
+    .AddApplicationPart(typeof(SchedulesController).Assembly)
     .AddApplicationPart(typeof(TasksController).Assembly);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -146,6 +151,7 @@ builder.Services.RegisterEventSourcingCore(
     typeof(ProjectStateData).Assembly,
     typeof(SettingsStateData).Assembly,
     typeof(AccountStateData).Assembly,
+    typeof(ScheduleStateData).Assembly,
     typeof(TaskStateData).Assembly
 );
 builder.Services.RegisterActions(
@@ -160,6 +166,7 @@ builder.Services.RegisterActions(
     typeof(UpdateCodeReviewSettingsCommand).Assembly,
     typeof(CreateAgentCommand).Assembly,
     typeof(RequestHostActionCommand).Assembly,
+    typeof(SaveScheduleCommand).Assembly,
     typeof(SpawnAgentsCommand).Assembly
 );
 builder.Services.RegisterSettingsModuleApplication();
@@ -169,6 +176,7 @@ builder.Services.AddSingleton(new SandboxServerOptions(
 builder.Services.AddHttpClient<ISandboxServer, HttpSandboxServer>(client => client.Timeout = TimeSpan.FromSeconds(60));
 builder.Services.RegisterSandboxModuleApplication();
 builder.Services.RegisterTaskModuleApplication();
+builder.Services.RegisterScheduleModuleApplication();
 builder.Services.RegisterMemoryModuleApi();
 builder.Services.AddSingleton<
     IPasswordHasher<AccountStateData>,

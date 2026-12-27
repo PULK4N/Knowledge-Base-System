@@ -24,6 +24,7 @@
     <ProjectReference Include="../DomainsModules/SettingsModule/Domain/Domain.csproj" />
     <ProjectReference Include="../DomainsModules/AdministrationModule/API/API.csproj" />
     <ProjectReference Include="../DomainsModules/AdministrationModule/Application/Application.csproj" />
+    <ProjectReference Include="../DomainsModules/ScheduleModule/API/API.csproj" />
     <ProjectReference Include="../DomainsModules/TaskModule/API/API.csproj" />
     <ProjectReference Include="../DomainsModules/TaskModule/Application/Application.csproj" />
     <ProjectReference Include="../DomainsModules/TaskModule/Domain/Domain.csproj" />
