@@ -1,3 +1,4 @@
+using ProjectModule.Shared;
 using System.Collections.Immutable;
 using TaskModule.Shared;
 using EventSourcing.Shared.Interfaces;
@@ -9,9 +10,15 @@ public interface ITaskCreated : IEvent;
 
 public sealed record TaskCreatedV1(ImmutableArray<TaskStepDefinition> Steps) : ITaskCreated
 {
+    public ProjectId ProjectId { get; init; }
+    public string Name { get; init; } = string.Empty;
+
     public object Apply(object stateData, EventExecutionInfo eventExecutionInfo)
     {
         var taskStateData = (TaskStateData)stateData;
+        taskStateData.ProjectId = ProjectId;
+        taskStateData.Name = Name;
+        taskStateData.CreatedAt = eventExecutionInfo.Timestamp;
         foreach (var stepDefinition in Steps)
         {
             var taskStep = new TaskStep();

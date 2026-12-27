@@ -9,6 +9,7 @@ public static class InjectionSetup
     public static IServiceCollection RegisterTaskModuleApplication(this IServiceCollection services)
     {
         services.AddScoped<TaskReader>();
+        services.AddScoped<SequenceFactory>();
         services.AddScoped<CallerSessions>();
         services.AddScoped<DelegationTargets>();
         services.AddScoped<IEventHook, AgentTaskQueueHook>();

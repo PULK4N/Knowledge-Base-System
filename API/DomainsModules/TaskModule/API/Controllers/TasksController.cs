@@ -17,6 +17,7 @@ public sealed class TasksController(IExecutorProvider executorProvider) : Action
         [FromServices] StartAgentSequenceCommand command)
     {
         command.ProjectId = body.ProjectId;
+        command.Name = body.Name;
         command.Steps = body.Steps;
         try
         {
