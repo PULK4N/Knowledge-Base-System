@@ -12,7 +12,10 @@ public static class AgentTaskMcpFunctions
     public static List<AIFunction> Create() =>
     [
         AIFunctionFactory.Create(Spawn, Options("agent_spawn",
-            "Delegate one or more tasks by agent username and prompt. Each starts a new session. Success interrupts this turn.")),
+            "Delegate tasks to agents, by agent username and prompt. Put every task that can run in parallel into one call: "
+            + "a successful call stops your turn, so you cannot spawn more agents until a result arrives. "
+            + "Each task starts its own session and they all run at the same time. "
+            + "Each result arrives as a separate message that lists the tasks still running.")),
         AIFunctionFactory.Create(Send, Options("agent_send",
             "Reopen one finished direct child in its original session. Success interrupts this turn.")),
         AIFunctionFactory.Create(AddNote, Options("task_note_add", "Append a note to your current task.")),

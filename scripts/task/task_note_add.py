@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record a note against the current task. Requires KB_API_KEY and CODEX_THREAD_ID."""
+"""Record a note against the current task."""
 
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Wait for the result of a host action requested with host/action/request.py.
 
-Calls GET /api/sandbox/requests/<requestId>/wait with KB_API_KEY. The call
+Calls GET /api/sandbox/requests/<requestId>/wait. The call
 blocks until the request completes or the Default Wait Time in the Knowledge
 Base settings runs out; the caller cannot choose the wait. For agents outside a
 sandbox container, which get no result message in their thread.

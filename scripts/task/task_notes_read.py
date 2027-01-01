@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read notes for a task or a branch. Requires KB_API_KEY and CODEX_THREAD_ID."""
+"""Read notes for a task or a branch."""
 
 from __future__ import annotations
 

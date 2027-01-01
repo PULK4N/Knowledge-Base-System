@@ -2,9 +2,8 @@
 """Replace a feature's overview with the unchanged content of a UTF-8 Markdown file.
 
 Calls the Knowledge Base MCP tool feature_summary_update. The file's content is
-sent as it is and never passes through the agent's context. Needs KB_API_KEY and
-must run from Claude Code or Codex. Session lookup uses the first nonblank value
-from CLAUDE_CODE_SESSION_ID, CODEX_THREAD_ID, then CODEX_SESSION_ID.
+sent as it is and never passes through the agent's context. Must run
+from Claude Code or Codex.
 
 Example:
     python scripts/feature/summary/update.py <featureId> overview.md

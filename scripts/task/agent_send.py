@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reopen a finished direct child. Requires KB_API_KEY and CODEX_THREAD_ID."""
+"""Reopen a finished direct child."""
 
 from __future__ import annotations
 

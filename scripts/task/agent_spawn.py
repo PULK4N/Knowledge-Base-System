@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Delegate a batch of tasks from the active Codex session. Requires KB_API_KEY and CODEX_THREAD_ID."""
+"""Delegate tasks to agents, by agent username and prompt, from the active Codex session.
+
+Put every task that can run in parallel into one call: a successful call stops your turn, so you cannot
+spawn more agents until a result arrives. Each task starts its own session and they all run at the same
+time. Each result arrives as a separate message that lists the tasks still running.
+"""
 
 from __future__ import annotations
 
