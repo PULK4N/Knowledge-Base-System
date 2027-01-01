@@ -58,19 +58,39 @@ internal sealed class PostgreSqlMemorySearchRepository(
 
     public async Task<IReadOnlyList<MemorySearchCandidate>> SearchText(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int candidateCount,
         MemorySearchFilter? filter = null,
         CancellationToken cancellationToken = default
     )
     {
-        var entries = await CreateTextQuery(
-            keywords,
-            candidateCount,
-            filter
-        ).ToListAsync(cancellationToken);
+        var query = keywordMatch == KeywordMatch.All
+            ? CreateTextQuery(keywords, candidateCount, filter)
+            : CreateAnyKeywordQuery(keywords, candidateCount, filter);
+        var entries = await query.ToListAsync(cancellationToken);
 
         return entries.Select(ToCandidate).ToList();
     }
+
+    private IQueryable<MemorySearchEntry> CreateAnyKeywordQuery(
+        List<string> keywords,
+        int candidateCount,
+        MemorySearchFilter? filter
+    ) =>
+        dbContext.Set<MemorySearchEntry>()
+            .FromSqlRaw(
+                SourceSearchSql.TextCandidates(
+                    Table,
+                    TieBreakers,
+                    KeywordMatch.Any,
+                    FilterSql(filter)
+                ),
+                [
+                    .. SourceSearchSql.TextParameters(keywords, candidateCount, candidateCount),
+                    .. FilterParameters(filter)
+                ]
+            )
+            .AsNoTracking();
 
     internal IQueryable<MemorySearchEntry> CreateTextQuery(
         List<string> keywords,
@@ -138,6 +158,7 @@ internal sealed class PostgreSqlMemorySearchRepository(
 
     public async Task<IReadOnlyList<MemorySearchCandidate>> SearchTextBySource(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int sourceCount,
         int candidateCount,
         MemorySearchFilter? filter = null,
@@ -146,6 +167,7 @@ internal sealed class PostgreSqlMemorySearchRepository(
     {
         var entries = await CreateTextSourceQuery(
             keywords,
+            keywordMatch,
             sourceCount,
             candidateCount,
             filter
@@ -156,6 +178,7 @@ internal sealed class PostgreSqlMemorySearchRepository(
 
     internal IQueryable<MemorySearchEntry> CreateTextSourceQuery(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int sourceCount,
         int candidateCount,
         MemorySearchFilter? filter = null
@@ -166,6 +189,7 @@ internal sealed class PostgreSqlMemorySearchRepository(
                     Table,
                     SourceColumns,
                     TieBreakers,
+                    keywordMatch,
                     FilterSql(filter)
                 ),
                 [

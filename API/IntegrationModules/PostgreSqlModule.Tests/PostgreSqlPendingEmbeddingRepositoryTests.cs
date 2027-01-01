@@ -62,7 +62,7 @@ public sealed class PostgreSqlPendingEmbeddingRepositoryTests
             ]
         );
 
-        Assert.Equal(2, (await repository.SearchText(["shared"], 10)).Count);
+        Assert.Equal(2, (await repository.SearchText(["shared"], KeywordMatch.All, 10)).Count);
         Assert.Equal(_second, Assert.Single(await repository.SearchVector(embedding, 10)).SkillAggregateId);
         Assert.Equal(
             _second,
@@ -85,7 +85,7 @@ public sealed class PostgreSqlPendingEmbeddingRepositoryTests
         var embedding = Enumerable.Repeat(0.1f, 1024).ToImmutableArray();
         var owner = Assert.Single(await pending.ReadOwners(CancellationToken.None));
         Assert.Equal(Owner(nameof(SkillSearchProjector), _first), owner);
-        Assert.NotEmpty(await search.SearchText(["shared"], 10));
+        Assert.NotEmpty(await search.SearchText(["shared"], KeywordMatch.All, 10));
         Assert.Empty(await search.SearchVector(embedding, 10));
 
         var texts = await pending.ReadTexts(owner, CancellationToken.None);

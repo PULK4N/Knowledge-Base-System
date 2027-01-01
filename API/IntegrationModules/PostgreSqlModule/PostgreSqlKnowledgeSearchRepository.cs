@@ -62,15 +62,33 @@ internal sealed class PostgreSqlKnowledgeSearchRepository(
 
     public async Task<List<KnowledgeSearchCandidate>> SearchText(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int candidateCount,
         CancellationToken cancellationToken = default
     )
     {
-        var entries = await CreateTextQuery(keywords, candidateCount)
-            .ToListAsync(cancellationToken);
+        var query = keywordMatch == KeywordMatch.All
+            ? CreateTextQuery(keywords, candidateCount)
+            : CreateAnyKeywordQuery(keywords, candidateCount);
+        var entries = await query.ToListAsync(cancellationToken);
 
         return entries.Select(ToCandidate).ToList();
     }
+
+    private IQueryable<KnowledgeSearchEntry> CreateAnyKeywordQuery(
+        List<string> keywords,
+        int candidateCount
+    ) =>
+        dbContext.Set<KnowledgeSearchEntry>()
+            .FromSqlRaw(
+                SourceSearchSql.TextCandidates(
+                    Table,
+                    TieBreakers,
+                    KeywordMatch.Any
+                ),
+                SourceSearchSql.TextParameters(keywords, candidateCount, candidateCount)
+            )
+            .AsNoTracking();
 
     internal IQueryable<KnowledgeSearchEntry> CreateTextQuery(
         List<string> keywords,
@@ -128,6 +146,7 @@ internal sealed class PostgreSqlKnowledgeSearchRepository(
 
     public async Task<List<KnowledgeSearchCandidate>> SearchTextBySource(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int sourceCount,
         int candidateCount,
         CancellationToken cancellationToken = default
@@ -135,6 +154,7 @@ internal sealed class PostgreSqlKnowledgeSearchRepository(
     {
         var entries = await CreateTextSourceQuery(
             keywords,
+            keywordMatch,
             sourceCount,
             candidateCount
         ).ToListAsync(cancellationToken);
@@ -144,12 +164,13 @@ internal sealed class PostgreSqlKnowledgeSearchRepository(
 
     internal IQueryable<KnowledgeSearchEntry> CreateTextSourceQuery(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int sourceCount,
         int candidateCount
     ) =>
         dbContext.Set<KnowledgeSearchEntry>()
             .FromSqlRaw(
-                SourceSearchSql.Text(Table, SourceColumns, TieBreakers),
+                SourceSearchSql.Text(Table, SourceColumns, TieBreakers, keywordMatch),
                 SourceSearchSql.TextParameters(
                     keywords,
                     sourceCount,

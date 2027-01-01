@@ -81,25 +81,44 @@ public static class InjectionSetup
         };
 
         services.AddSingleton(options);
-        services.AddHttpClient<ITextEmbeddingGenerator, OllamaTextEmbeddingGenerator>(
-            client =>
-            {
-                client.BaseAddress = options.BaseUrl;
-                client.Timeout = TimeSpan.FromMinutes(10);
-            }
-        );
+        if (IsEnabled(configuration))
+        {
+            services.AddHttpClient<ITextEmbeddingGenerator, OllamaTextEmbeddingGenerator>(
+                client =>
+                {
+                    client.BaseAddress = options.BaseUrl;
+                    client.Timeout = TimeSpan.FromMinutes(10);
+                }
+            );
+        }
+        else
+        {
+            services.AddScoped<ITextEmbeddingGenerator, DisabledTextEmbeddingGenerator>();
+        }
         services.AddScoped<IKnowledgeSearch, KnowledgeSearch>();
 
         return services;
     }
 
-    /// <summary>Starts the worker that embeds waiting texts. It needs the registered outbox.</summary>
-    public static IServiceCollection RegisterEmbeddingWorker(this IServiceCollection services)
+    /// <summary>
+    /// Starts the worker that embeds waiting texts, unless embeddings are turned off. The texts
+    /// then keep waiting until they are turned on again. It needs the registered outbox.
+    /// </summary>
+    public static IServiceCollection RegisterEmbeddingWorker(
+        this IServiceCollection services,
+        IConfiguration configuration
+    )
     {
+        if (!IsEnabled(configuration))
+            return services;
+
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<PendingEmbeddingProcessor>();
         services.AddHostedService<EmbeddingWorker>();
 
         return services;
     }
+
+    private static bool IsEnabled(IConfiguration configuration) =>
+        configuration[$"{EmbeddingOptions.SectionName}:Enabled"] is not { } enabled || bool.Parse(enabled);
 }

@@ -51,15 +51,33 @@ internal sealed class PostgreSqlFeatureRecordSearchRepository(
 
     public async Task<List<FeatureRecordSearchCandidate>> SearchText(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int candidateCount,
         CancellationToken cancellationToken = default
     )
     {
-        var entries = await CreateTextQuery(keywords, candidateCount)
-            .ToListAsync(cancellationToken);
+        var query = keywordMatch == KeywordMatch.All
+            ? CreateTextQuery(keywords, candidateCount)
+            : CreateAnyKeywordQuery(keywords, candidateCount);
+        var entries = await query.ToListAsync(cancellationToken);
 
         return entries.Select(ToCandidate).ToList();
     }
+
+    private IQueryable<FeatureRecordSearchEntry> CreateAnyKeywordQuery(
+        List<string> keywords,
+        int candidateCount
+    ) =>
+        dbContext.Set<FeatureRecordSearchEntry>()
+            .FromSqlRaw(
+                SourceSearchSql.TextCandidates(
+                    Table,
+                    TieBreakers,
+                    KeywordMatch.Any
+                ),
+                SourceSearchSql.TextParameters(keywords, candidateCount, candidateCount)
+            )
+            .AsNoTracking();
 
     internal IQueryable<FeatureRecordSearchEntry> CreateTextQuery(
         List<string> keywords,
@@ -121,6 +139,7 @@ internal sealed class PostgreSqlFeatureRecordSearchRepository(
 
     public async Task<List<FeatureRecordSearchCandidate>> SearchTextBySource(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int sourceCount,
         int candidateCount,
         CancellationToken cancellationToken = default
@@ -128,6 +147,7 @@ internal sealed class PostgreSqlFeatureRecordSearchRepository(
     {
         var entries = await CreateTextSourceQuery(
             keywords,
+            keywordMatch,
             sourceCount,
             candidateCount
         ).ToListAsync(cancellationToken);
@@ -137,12 +157,13 @@ internal sealed class PostgreSqlFeatureRecordSearchRepository(
 
     internal IQueryable<FeatureRecordSearchEntry> CreateTextSourceQuery(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int sourceCount,
         int candidateCount
     ) =>
         dbContext.Set<FeatureRecordSearchEntry>()
             .FromSqlRaw(
-                SourceSearchSql.Text(Table, SourceColumns, TieBreakers),
+                SourceSearchSql.Text(Table, SourceColumns, TieBreakers, keywordMatch),
                 SourceSearchSql.TextParameters(
                     keywords,
                     sourceCount,

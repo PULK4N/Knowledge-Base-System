@@ -209,6 +209,7 @@ public sealed class SkillSearchProjectorTests
 
         public Task<IReadOnlyList<SkillSearchCandidate>> SearchText(
             List<string> keywords,
+            KeywordMatch keywordMatch,
             int candidateCount,
             CancellationToken cancellationToken = default
         ) => throw new NotSupportedException();
@@ -221,6 +222,7 @@ public sealed class SkillSearchProjectorTests
 
         public Task<IReadOnlyList<SkillSearchCandidate>> SearchTextBySource(
             List<string> keywords,
+            KeywordMatch keywordMatch,
             int sourceCount,
             int candidateCount,
             CancellationToken cancellationToken = default
@@ -246,9 +248,9 @@ public sealed class SkillSearchProjectorTests
             return Task.CompletedTask;
         }
 
-        public Task<List<KnowledgeSearchCandidate>> SearchText(List<string> keywords, int candidateCount, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<List<KnowledgeSearchCandidate>> SearchText(List<string> keywords, KeywordMatch keywordMatch, int candidateCount, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<List<KnowledgeSearchCandidate>> SearchVector(ImmutableArray<float> embedding, int candidateCount, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<List<KnowledgeSearchCandidate>> SearchTextBySource(List<string> keywords, int sourceCount, int candidateCount, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<List<KnowledgeSearchCandidate>> SearchTextBySource(List<string> keywords, KeywordMatch keywordMatch, int sourceCount, int candidateCount, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<List<KnowledgeSearchCandidate>> SearchVectorBySource(ImmutableArray<float> embedding, int sourceCount, int candidateCount, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 

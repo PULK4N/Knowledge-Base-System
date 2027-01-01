@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Collections.Immutable;
 using System.Text.Json;
 using EventSourcing.Shared.Models;
@@ -40,6 +41,15 @@ public static class SearchKeywordLimits
     /// </summary>
     public static string ToTextQuery(List<string> keywords) =>
         string.Join(' ', keywords);
+
+    /// <summary>Takes the distinct words of a sentence, up to the keyword limits.</summary>
+    public static List<string> FromText(string text) =>
+        Regex.Matches(text, @"\w+")
+            .Select(match => match.Value)
+            .Where(word => word.Length <= MaximumKeywordLength)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(MaximumCount)
+            .ToList();
 }
 
 public static class KnowledgeSearchSourceTypes
@@ -127,6 +137,7 @@ public interface IKnowledgeSearchRepository
 
     Task<List<KnowledgeSearchCandidate>> SearchText(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int candidateCount,
         CancellationToken cancellationToken = default
     );
@@ -144,6 +155,7 @@ public interface IKnowledgeSearchRepository
     /// </summary>
     Task<List<KnowledgeSearchCandidate>> SearchTextBySource(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int sourceCount,
         int candidateCount,
         CancellationToken cancellationToken = default

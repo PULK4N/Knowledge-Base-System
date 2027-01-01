@@ -16,6 +16,7 @@ namespace PostgreSqlModule;
 internal static class SourceSearchSql
 {
     private const string KeywordsParameterName = "keywords";
+    private const string KeywordListParameterName = "keywordList";
     private const string EmbeddingParameterName = "embedding";
     private const string SourceCountParameterName = "sourceCount";
     private const string CandidateCountParameterName = "candidateCount";
@@ -26,6 +27,17 @@ internal static class SourceSearchSql
         $"plainto_tsquery('simple', @{KeywordsParameterName})";
     private const string TextRelevance =
         $"ts_rank_cd(\"SearchVector\", {TextQueryExpression}) DESC";
+
+    // Each keyword is parsed by plainto_tsquery on its own, so operator syntax stays ignored here
+    // too. numnode drops keywords without a searchable word, which would break the joined query.
+    private const string AnyTextQueryExpression =
+        $"(SELECT string_agg(plainto_tsquery('simple', keyword)::text, ' | ')::tsquery "
+        + $"FROM unnest(@{KeywordListParameterName}) AS keyword "
+        + "WHERE numnode(plainto_tsquery('simple', keyword)) > 0)";
+    private const string AnyTextRelevance =
+        $"(SELECT count(*) FROM unnest(@{KeywordListParameterName}) AS keyword "
+        + "WHERE \"SearchVector\" @@ plainto_tsquery('simple', keyword)) DESC, "
+        + $"ts_rank_cd(\"SearchVector\", {AnyTextQueryExpression}) DESC";
     private const string VectorRelevance =
         $"\"Embedding\" <=> @{EmbeddingParameterName}::vector";
 
@@ -37,21 +49,43 @@ internal static class SourceSearchSql
         string table,
         string sourceColumns,
         string tieBreakers,
+        KeywordMatch keywordMatch,
         string? filter = null
-    ) =>
-        $"""
+    )
+    {
+        var relevance = keywordMatch == KeywordMatch.All ? TextRelevance : AnyTextRelevance;
+
+        return $"""
         SELECT * FROM (
             SELECT DISTINCT ON ({sourceColumns}) * FROM (
-                SELECT * FROM "{table}"
-                WHERE "SearchVector" @@ {TextQueryExpression}{(filter is null ? string.Empty : $" AND ({filter})")}
-                ORDER BY {TextRelevance}, {tieBreakers}
-                LIMIT @{CandidateCountParameterName}
+                {TextCandidates(table, tieBreakers, keywordMatch, filter)}
             ) AS candidates
-            ORDER BY {sourceColumns}, {TextRelevance}, {tieBreakers}
+            ORDER BY {sourceColumns}, {relevance}, {tieBreakers}
         ) AS sources
-        ORDER BY {TextRelevance}, {tieBreakers}
+        ORDER BY {relevance}, {tieBreakers}
         LIMIT @{SourceCountParameterName}
         """;
+    }
+
+    /// <summary>The best ranked rows, where one source may appear more than once.</summary>
+    internal static string TextCandidates(
+        string table,
+        string tieBreakers,
+        KeywordMatch keywordMatch,
+        string? filter = null
+    )
+    {
+        var (query, relevance) = keywordMatch == KeywordMatch.All
+            ? (TextQueryExpression, TextRelevance)
+            : (AnyTextQueryExpression, AnyTextRelevance);
+
+        return $"""
+        SELECT * FROM "{table}"
+        WHERE "SearchVector" @@ {query}{(filter is null ? string.Empty : $" AND ({filter})")}
+        ORDER BY {relevance}, {tieBreakers}
+        LIMIT @{CandidateCountParameterName}
+        """;
+    }
 
     /// <param name="filter">
     /// An optional SQL condition on the table's columns that narrows the
@@ -87,6 +121,10 @@ internal static class SourceSearchSql
             new NpgsqlParameter(KeywordsParameterName, NpgsqlDbType.Text)
             {
                 Value = SearchKeywordLimits.ToTextQuery(keywords)
+            },
+            new NpgsqlParameter(KeywordListParameterName, NpgsqlDbType.Array | NpgsqlDbType.Text)
+            {
+                Value = keywords
             },
             SourceCount(sourceCount),
             CandidateCount(candidateCount)

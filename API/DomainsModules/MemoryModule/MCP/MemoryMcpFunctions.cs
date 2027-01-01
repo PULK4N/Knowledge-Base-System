@@ -138,7 +138,7 @@ public static class MemoryMcpFunctions
         IServiceProvider services,
         [Description("A meaningful sentence describing what you need. Only the semantic vector match reads it.")]
         string query,
-        [Description("Words that must all appear in a matching record. Every word is required, so pass only the distinctive terms, and include common words only when the exact wording matters.")]
+        [Description("Words that must all appear in a matching record. Every word is required, so pass only the distinctive terms, and include common words only when the exact wording matters. If semantic search is turned off, only these words are searched, and records with some of them follow those with all.")]
         List<string> keywords,
         int maxTokens = SearchMemoryQuery.DefaultMaximumTokens,
         [Description(FromDescription)]

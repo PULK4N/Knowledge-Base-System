@@ -35,7 +35,7 @@ public static class KnowledgeSearchMcpFunctions
             MinimumLength = 1
         )]
         string query,
-        [Description("Words that must all appear in a matching record. Every word is required, so pass only the distinctive terms, and include common words only when the exact wording matters.")]
+        [Description("Words that must all appear in a matching record. Every word is required, so pass only the distinctive terms, and include common words only when the exact wording matters. If semantic search is turned off, only these words are searched, and records with some of them follow those with all.")]
         List<string> keywords,
         int resultCount = SearchKnowledgeQuery.DefaultResultCount
     )

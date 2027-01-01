@@ -61,6 +61,26 @@ public sealed class MemorySearchTests
         );
     }
 
+    [Theory]
+    [InlineData("What about outbox, outbox retries?", new string[0], new[] { "What", "about", "outbox", "retries" })]
+    [InlineData("What about retries?", new[] { "outbox" }, new[] { "outbox" })]
+    public async Task Without_embeddings_any_keyword_matches_and_a_lone_query_supplies_the_keywords(
+        string query,
+        string[] keywords,
+        string[] expectedKeywords
+    )
+    {
+        var repository = new CapturingRepository();
+        var search = new MemorySearch(new DisabledTextEmbeddingGenerator(), repository);
+
+        await search.Search(query, keywords.ToList());
+        await search.SearchWithSources(query, keywords.ToList());
+
+        Assert.Equal(["SearchText", "SearchText", "SearchTextBySource"], repository.Calls);
+        Assert.All(repository.Keywords, used => Assert.Equal(expectedKeywords, used));
+        Assert.All(repository.KeywordMatches, match => Assert.Equal(KeywordMatch.Any, match));
+    }
+
     [Fact]
     public async Task SearchWithSources_requires_a_query_or_keywords()
     {
@@ -94,6 +114,8 @@ public sealed class MemorySearchTests
     {
         public List<MemorySearchFilter?> Filters { get; } = [];
         public List<string> Calls { get; } = [];
+        public List<List<string>> Keywords { get; } = [];
+        public List<KeywordMatch> KeywordMatches { get; } = [];
 
         public Task Write(
             IReadOnlyCollection<AggregateId> memoryAggregateIds,
@@ -103,10 +125,11 @@ public sealed class MemorySearchTests
 
         public Task<IReadOnlyList<MemorySearchCandidate>> SearchText(
             List<string> keywords,
+            KeywordMatch keywordMatch,
             int candidateCount,
             MemorySearchFilter? filter = null,
             CancellationToken cancellationToken = default
-        ) => Capture(nameof(SearchText), filter);
+        ) => CaptureText(nameof(SearchText), keywords, keywordMatch, filter);
 
         public Task<IReadOnlyList<MemorySearchCandidate>> SearchVector(
             ImmutableArray<float> embedding,
@@ -117,11 +140,12 @@ public sealed class MemorySearchTests
 
         public Task<IReadOnlyList<MemorySearchCandidate>> SearchTextBySource(
             List<string> keywords,
+            KeywordMatch keywordMatch,
             int sourceCount,
             int candidateCount,
             MemorySearchFilter? filter = null,
             CancellationToken cancellationToken = default
-        ) => Capture(nameof(SearchTextBySource), filter);
+        ) => CaptureText(nameof(SearchTextBySource), keywords, keywordMatch, filter);
 
         public Task<IReadOnlyList<MemorySearchCandidate>> SearchVectorBySource(
             ImmutableArray<float> embedding,
@@ -130,6 +154,18 @@ public sealed class MemorySearchTests
             MemorySearchFilter? filter = null,
             CancellationToken cancellationToken = default
         ) => Capture(nameof(SearchVectorBySource), filter);
+
+        private Task<IReadOnlyList<MemorySearchCandidate>> CaptureText(
+            string call,
+            List<string> keywords,
+            KeywordMatch keywordMatch,
+            MemorySearchFilter? filter
+        )
+        {
+            Keywords.Add(keywords);
+            KeywordMatches.Add(keywordMatch);
+            return Capture(call, filter);
+        }
 
         private Task<IReadOnlyList<MemorySearchCandidate>> Capture(
             string call,

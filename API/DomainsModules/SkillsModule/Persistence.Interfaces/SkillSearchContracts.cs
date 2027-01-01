@@ -76,6 +76,7 @@ public interface ISkillSearchRepository
 
     Task<IReadOnlyList<SkillSearchCandidate>> SearchText(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int candidateCount,
         CancellationToken cancellationToken = default
     );
@@ -93,6 +94,7 @@ public interface ISkillSearchRepository
     /// </summary>
     Task<IReadOnlyList<SkillSearchCandidate>> SearchTextBySource(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int sourceCount,
         int candidateCount,
         CancellationToken cancellationToken = default

@@ -11,7 +11,7 @@ import kb_mcp
 NUMBERS = {"limit", "offset", "maxTokens", "orderNumber", "page", "pageSize", "payloadLength", "resultCount"}
 HELP = {
     "query": "a meaningful sentence for semantic search",
-    "keywords": "words that must all occur for a full-text match",
+    "keywords": "a few distinctive words that must all occur; if semantic search is turned off, texts with only some of them follow",
     "relativePath": "exact reference path within the skill",
     "orderNumber": "historical event number (default latest)",
     "planId": "limit to one plan",

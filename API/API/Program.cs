@@ -193,7 +193,7 @@ builder.Services.AddSingleton<SessionKeyProtector>();
 builder.Services.AddScoped<IExecutorProvider, AccountExecutorProvider>();
 
 builder.Services.RegisterOutboxProcessing(builder.Configuration);
-builder.Services.RegisterEmbeddingWorker();
+builder.Services.RegisterEmbeddingWorker(builder.Configuration);
 
 // The queue set is fixed by the YAML definitions, so it is known before the
 // container exists and each queue can get its own worker.

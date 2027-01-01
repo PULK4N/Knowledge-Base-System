@@ -21,12 +21,14 @@ public sealed class FeatureRecordSearch(
             [query],
             cancellationToken
         )).Single();
+        var keywordMatch = queryEmbedding.IsEmpty ? KeywordMatch.Any : KeywordMatch.All;
         var textCandidates = await repository.SearchText(
             keywords,
+            keywordMatch,
             options.CandidateCount,
             cancellationToken
         );
-        var vectorCandidates = await repository.SearchVector(
+        var vectorCandidates = queryEmbedding.IsEmpty ? [] : await repository.SearchVector(
             queryEmbedding,
             options.CandidateCount,
             cancellationToken
@@ -52,23 +54,26 @@ public sealed class FeatureRecordSearch(
             [query],
             cancellationToken
         )).Single();
+        var keywordMatch = queryEmbedding.IsEmpty ? KeywordMatch.Any : KeywordMatch.All;
         var textCandidates = await repository.SearchText(
             keywords,
+            keywordMatch,
             options.CandidateCount,
             cancellationToken
         );
-        var vectorCandidates = await repository.SearchVector(
+        var vectorCandidates = queryEmbedding.IsEmpty ? [] : await repository.SearchVector(
             queryEmbedding,
             options.CandidateCount,
             cancellationToken
         );
         var textSourceCandidates = await repository.SearchTextBySource(
             keywords,
+            keywordMatch,
             options.SourceResultCount,
             options.SourceCandidateCount,
             cancellationToken
         );
-        var vectorSourceCandidates = await repository.SearchVectorBySource(
+        var vectorSourceCandidates = queryEmbedding.IsEmpty ? [] : await repository.SearchVectorBySource(
             queryEmbedding,
             options.SourceResultCount,
             options.SourceCandidateCount,

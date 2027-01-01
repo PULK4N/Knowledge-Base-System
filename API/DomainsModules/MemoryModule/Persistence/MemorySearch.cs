@@ -22,17 +22,22 @@ public sealed class MemorySearch(
         options = Prepare(query, keywords, options);
         var filter = options.Filter;
 
+        var embedding = await Embed(query, cancellationToken);
+        var keywordMatch = MatchFor(embedding);
+        keywords = KeywordsFor(query, keywords, embedding);
+
         var textCandidates = keywords.Count == 0
             ? NoCandidates
             : await repository.SearchText(
                 keywords,
+                keywordMatch,
                 options.CandidateCount,
                 filter,
                 cancellationToken
             );
-        var vectorCandidates = await Embed(query, cancellationToken) is { } embedding
+        var vectorCandidates = embedding is { IsEmpty: false } queryEmbedding
             ? await repository.SearchVector(
-                embedding,
+                queryEmbedding,
                 options.CandidateCount,
                 filter,
                 cancellationToken
@@ -56,18 +61,24 @@ public sealed class MemorySearch(
         options = Prepare(query, keywords, options);
         var filter = options.Filter;
 
+        var embedding = await Embed(query, cancellationToken);
+        var keywordMatch = MatchFor(embedding);
+        keywords = KeywordsFor(query, keywords, embedding);
+
         var textCandidates = NoCandidates;
         var textSourceCandidates = NoCandidates;
         if (keywords.Count > 0)
         {
             textCandidates = await repository.SearchText(
                 keywords,
+                keywordMatch,
                 options.CandidateCount,
                 filter,
                 cancellationToken
             );
             textSourceCandidates = await repository.SearchTextBySource(
                 keywords,
+                keywordMatch,
                 options.SourceResultCount,
                 options.SourceCandidateCount,
                 filter,
@@ -77,16 +88,16 @@ public sealed class MemorySearch(
 
         var vectorCandidates = NoCandidates;
         var vectorSourceCandidates = NoCandidates;
-        if (await Embed(query, cancellationToken) is { } embedding)
+        if (embedding is { IsEmpty: false } queryEmbedding)
         {
             vectorCandidates = await repository.SearchVector(
-                embedding,
+                queryEmbedding,
                 options.CandidateCount,
                 filter,
                 cancellationToken
             );
             vectorSourceCandidates = await repository.SearchVectorBySource(
-                embedding,
+                queryEmbedding,
                 options.SourceResultCount,
                 options.SourceCandidateCount,
                 filter,
@@ -118,6 +129,23 @@ public sealed class MemorySearch(
                 [query],
                 cancellationToken
             )).Single();
+
+    /// <summary>An empty embedding means embeddings are turned off.</summary>
+    private static KeywordMatch MatchFor(ImmutableArray<float>? embedding) =>
+        embedding is { IsEmpty: true } ? KeywordMatch.Any : KeywordMatch.All;
+
+    /// <summary>
+    /// A search that has only a sentence still finds something without embeddings, because the
+    /// words of the sentence then serve as keywords.
+    /// </summary>
+    private static List<string> KeywordsFor(
+        string? query,
+        List<string> keywords,
+        ImmutableArray<float>? embedding
+    ) =>
+        keywords.Count == 0 && embedding is { IsEmpty: true }
+            ? SearchKeywordLimits.FromText(query!)
+            : keywords;
 
     private static HybridMemorySearchOptions Prepare(
         string? query,

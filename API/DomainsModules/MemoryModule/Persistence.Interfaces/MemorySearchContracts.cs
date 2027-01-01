@@ -119,6 +119,7 @@ public interface IMemorySearchRepository
 
     Task<IReadOnlyList<MemorySearchCandidate>> SearchText(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int candidateCount,
         MemorySearchFilter? filter = null,
         CancellationToken cancellationToken = default
@@ -138,6 +139,7 @@ public interface IMemorySearchRepository
     /// </summary>
     Task<IReadOnlyList<MemorySearchCandidate>> SearchTextBySource(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int sourceCount,
         int candidateCount,
         MemorySearchFilter? filter = null,

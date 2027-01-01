@@ -260,6 +260,20 @@ public sealed class KnowledgeSearchTests
         Assert.Equal(["how do I configure routing"], generator.Inputs);
     }
 
+    [Fact]
+    public async Task Without_embeddings_only_the_text_search_runs_and_any_keyword_matches()
+    {
+        var repository = new FakeRepository([], []);
+        var search = new KnowledgeSearch(new DisabledTextEmbeddingGenerator(), repository);
+
+        await search.Search("how do I configure routing", ["routing", "configure"]);
+        await search.SearchWithSources("how do I configure routing", ["routing", "configure"]);
+
+        Assert.Equal(0, repository.VectorSearches);
+        Assert.Equal(
+            [KeywordMatch.Any, KeywordMatch.Any, KeywordMatch.Any], repository.KeywordMatches);
+    }
+
     private sealed class FakeEmbeddingGenerator : ITextEmbeddingGenerator
     {
         public int CallCount { get; private set; }
@@ -288,26 +302,31 @@ public sealed class KnowledgeSearchTests
         public int LastCandidateCount { get; private set; }
         public List<string> LastKeywords { get; private set; } = [];
         public int LastSourceCount { get; private set; }
+        public int VectorSearches { get; private set; }
+        public List<KeywordMatch> KeywordMatches { get; } = [];
         public int LastSourceCandidateCount { get; private set; }
 
         public Task Write(string ownerType, List<AggregateId> ownerAggregateIds, List<KnowledgeSearchDocument> documents, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<List<KnowledgeSearchCandidate>> SearchText(List<string> keywords, int candidateCount, CancellationToken cancellationToken = default)
+        public Task<List<KnowledgeSearchCandidate>> SearchText(List<string> keywords, KeywordMatch keywordMatch, int candidateCount, CancellationToken cancellationToken = default)
         {
             LastKeywords = keywords;
+            KeywordMatches.Add(keywordMatch);
             LastCandidateCount = candidateCount;
             return Task.FromResult(textCandidates);
         }
 
         public Task<List<KnowledgeSearchCandidate>> SearchVector(ImmutableArray<float> embedding, int candidateCount, CancellationToken cancellationToken = default)
         {
+            VectorSearches++;
             LastCandidateCount = candidateCount;
             return Task.FromResult(vectorCandidates);
         }
 
-        public Task<List<KnowledgeSearchCandidate>> SearchTextBySource(List<string> keywords, int sourceCount, int candidateCount, CancellationToken cancellationToken = default)
+        public Task<List<KnowledgeSearchCandidate>> SearchTextBySource(List<string> keywords, KeywordMatch keywordMatch, int sourceCount, int candidateCount, CancellationToken cancellationToken = default)
         {
             LastKeywords = keywords;
+            KeywordMatches.Add(keywordMatch);
             LastSourceCount = sourceCount;
             LastSourceCandidateCount = candidateCount;
             return Task.FromResult(textSourceCandidates ?? []);
@@ -316,6 +335,7 @@ public sealed class KnowledgeSearchTests
         public Task<List<KnowledgeSearchCandidate>> SearchVectorBySource(ImmutableArray<float> embedding, int sourceCount, int candidateCount, CancellationToken cancellationToken = default)
         {
             LastSourceCount = sourceCount;
+            VectorSearches++;
             LastSourceCandidateCount = candidateCount;
             return Task.FromResult(vectorSourceCandidates ?? []);
         }

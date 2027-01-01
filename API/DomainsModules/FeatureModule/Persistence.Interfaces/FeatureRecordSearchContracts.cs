@@ -86,6 +86,7 @@ public interface IFeatureRecordSearchRepository
 
     Task<List<FeatureRecordSearchCandidate>> SearchText(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int candidateCount,
         CancellationToken cancellationToken = default
     );
@@ -103,6 +104,7 @@ public interface IFeatureRecordSearchRepository
     /// </summary>
     Task<List<FeatureRecordSearchCandidate>> SearchTextBySource(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int sourceCount,
         int candidateCount,
         CancellationToken cancellationToken = default

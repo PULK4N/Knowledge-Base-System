@@ -894,6 +894,7 @@ public sealed class InjectionSetupTests
 
         var textSql = repository.CreateTextSourceQuery(
             ["event", "sourcing"],
+            KeywordMatch.All,
             5,
             200
         ).ToQueryString();
@@ -1049,7 +1050,7 @@ public sealed class InjectionSetupTests
                 .ToQueryString(),
             repository.CreateVectorQuery(embedding, 50, filter)
                 .ToQueryString(),
-            repository.CreateTextSourceQuery(["event"], 5, 200, filter)
+            repository.CreateTextSourceQuery(["event"], KeywordMatch.All, 5, 200, filter)
                 .ToQueryString(),
             repository.CreateVectorSourceQuery(embedding, 5, 200, filter)
                 .ToQueryString()
@@ -1088,6 +1089,7 @@ public sealed class InjectionSetupTests
 
         var textSourceSql = repository.CreateTextSourceQuery(
             ["event", "sourcing"],
+            KeywordMatch.All,
             5,
             200
         ).ToQueryString();
@@ -1135,6 +1137,7 @@ public sealed class InjectionSetupTests
 
         var textSourceSql = repository.CreateTextSourceQuery(
             ["event", "sourcing"],
+            KeywordMatch.All,
             5,
             200
         ).ToQueryString();
@@ -1184,6 +1187,7 @@ public sealed class InjectionSetupTests
 
         var textSourceSql = repository.CreateTextSourceQuery(
             ["event", "sourcing"],
+            KeywordMatch.All,
             5,
             200
         ).ToQueryString();

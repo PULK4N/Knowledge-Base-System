@@ -51,15 +51,33 @@ internal sealed class PostgreSqlSkillSearchRepository(
 
     public async Task<IReadOnlyList<SkillSearchCandidate>> SearchText(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int candidateCount,
         CancellationToken cancellationToken = default
     )
     {
-        var entries = await CreateTextQuery(keywords, candidateCount)
-            .ToListAsync(cancellationToken);
+        var query = keywordMatch == KeywordMatch.All
+            ? CreateTextQuery(keywords, candidateCount)
+            : CreateAnyKeywordQuery(keywords, candidateCount);
+        var entries = await query.ToListAsync(cancellationToken);
 
         return entries.Select(ToCandidate).ToList();
     }
+
+    private IQueryable<SkillSearchEntry> CreateAnyKeywordQuery(
+        List<string> keywords,
+        int candidateCount
+    ) =>
+        dbContext.Set<SkillSearchEntry>()
+            .FromSqlRaw(
+                SourceSearchSql.TextCandidates(
+                    Table,
+                    TieBreakers,
+                    KeywordMatch.Any
+                ),
+                SourceSearchSql.TextParameters(keywords, candidateCount, candidateCount)
+            )
+            .AsNoTracking();
 
     internal IQueryable<SkillSearchEntry> CreateTextQuery(
         List<string> keywords,
@@ -119,6 +137,7 @@ internal sealed class PostgreSqlSkillSearchRepository(
 
     public async Task<IReadOnlyList<SkillSearchCandidate>> SearchTextBySource(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int sourceCount,
         int candidateCount,
         CancellationToken cancellationToken = default
@@ -126,6 +145,7 @@ internal sealed class PostgreSqlSkillSearchRepository(
     {
         var entries = await CreateTextSourceQuery(
             keywords,
+            keywordMatch,
             sourceCount,
             candidateCount
         ).ToListAsync(cancellationToken);
@@ -135,12 +155,13 @@ internal sealed class PostgreSqlSkillSearchRepository(
 
     internal IQueryable<SkillSearchEntry> CreateTextSourceQuery(
         List<string> keywords,
+        KeywordMatch keywordMatch,
         int sourceCount,
         int candidateCount
     ) =>
         dbContext.Set<SkillSearchEntry>()
             .FromSqlRaw(
-                SourceSearchSql.Text(Table, SourceColumns, TieBreakers),
+                SourceSearchSql.Text(Table, SourceColumns, TieBreakers, keywordMatch),
                 SourceSearchSql.TextParameters(
                     keywords,
                     sourceCount,
