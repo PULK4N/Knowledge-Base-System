@@ -64,6 +64,7 @@ using SandboxModule.Application;
 using SandboxModule.Application.Commands;
 using SandboxModule.MCP;
 using SharedModule.DistributedMessaging.Consuming;
+using SharedModule.DistributedMessaging.Projections;
 using SharedModule.DistributedMessaging.Queues;
 using SharedModule.Mcp;
 using SkillsModule.API.Controllers;
@@ -153,7 +154,8 @@ builder.Services.RegisterEventSourcingCore(
     typeof(SettingsStateData).Assembly,
     typeof(AccountStateData).Assembly,
     typeof(ScheduleStateData).Assembly,
-    typeof(TaskStateData).Assembly
+    typeof(TaskStateData).Assembly,
+    typeof(ProjectionRefreshRequested).Assembly
 );
 builder.Services.RegisterActions(
     typeof(QueueProjectionReplayCommand).Assembly,

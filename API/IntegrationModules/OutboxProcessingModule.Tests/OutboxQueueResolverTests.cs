@@ -1,6 +1,7 @@
 using EventSourcing.Core.Models;
 using EventSourcing.Shared.Exceptions;
 using OutboxProcessingModule.Application;
+using SharedModule.DistributedMessaging.Projections;
 
 namespace OutboxProcessingModule.Tests;
 
@@ -86,6 +87,24 @@ public sealed class OutboxQueueResolverTests
         var row = TestData.Row(TestData.ExecutionInfo(StateMachineId, EventName));
 
         Assert.Equal(expectedQueues, resolver.ResolveQueues(row));
+    }
+
+    [Fact]
+    public void ARefreshRequestNeverReachesTheHooksQueue()
+    {
+        var resolver = new OutboxQueueResolver(new TestDefinitionProvider(
+            TestData.Definition(
+                StateMachineId,
+                projections: [ "SkillSearchProjector" ],
+                events: new Dictionary<string, StateMachineEventDefinition>
+                {
+                    [EventName] = TestData.Event(hooks: [ "NotifySkillHook" ])
+                }
+            )));
+        var row = TestData.Row(
+            TestData.ExecutionInfo(StateMachineId, nameof(ProjectionRefreshRequested)));
+
+        Assert.Equal([ ProjectionsQueue ], resolver.ResolveQueues(row));
     }
 
     [Fact]

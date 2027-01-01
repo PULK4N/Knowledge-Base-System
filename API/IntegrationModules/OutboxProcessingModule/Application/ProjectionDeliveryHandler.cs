@@ -2,6 +2,8 @@ using System.Text.Json;
 using EventSourcing.Core;
 using EventSourcing.Persistence.Interfaces;
 using EventSourcing.Persistence.Models;
+using EventSourcing.Shared.Interfaces;
+using EventSourcing.Shared.Models;
 using SharedModule.DistributedMessaging.Consuming;
 using SharedModule.DistributedMessaging.Projections;
 using SharedModule.DistributedMessaging.Queues;
@@ -10,7 +12,8 @@ namespace OutboxProcessingModule.Application;
 
 /// <summary>
 /// Rebuilds the aggregate from committed history unless the selected projector
-/// set has already completed a snapshot covering the delivered event.
+/// set has already completed a snapshot covering the delivered event. A refresh
+/// request always runs the projectors it names, because it follows no new event.
 /// </summary>
 public sealed class ProjectionDeliveryHandler(
     ProjectionSelector _selector,
@@ -32,6 +35,12 @@ public sealed class ProjectionDeliveryHandler(
         var payload = wireRow.Deserialize().Payload;
         var info = payload.EventExecutionInfo;
 
+        if (payload.EventData is ProjectionRefreshRequested request)
+        {
+            await Project(_selector.Select(request), payload, cancellationToken);
+            return;
+        }
+
         var projectors = _selector.Select(info);
         if (projectors.Count == 0)
             return;
@@ -45,6 +54,19 @@ public sealed class ProjectionDeliveryHandler(
         if (checkpoint.OrderNumber is { } completed && info.OrderNumber <= completed)
             return;
 
+        var projectedOrderNumber = await Project(projectors, payload, cancellationToken);
+
+        await _checkpoints.Record(checkpoint, projectedOrderNumber, cancellationToken);
+    }
+
+    /// <returns>The order number of the last event the projected state contains.</returns>
+    private async Task<uint> Project(
+        List<IProjector> projectors,
+        EventPayload payload,
+        CancellationToken cancellationToken
+    )
+    {
+        var info = payload.EventExecutionInfo;
         var histories = await _eventStore.GetEvents([ info.AggregateId ]);
 
         if (!histories.TryGetValue(info.AggregateId, out var history)
@@ -65,6 +87,6 @@ public sealed class ProjectionDeliveryHandler(
             await projector.Update([ state ]);
         }
 
-        await _checkpoints.Record(checkpoint, state.CurrentOrderNumber, cancellationToken);
+        return state.CurrentOrderNumber;
     }
 }

@@ -187,6 +187,31 @@ public sealed class ProjectionDeliveryHandlerTests
         Assert.Equal(2, _second.Received.Count);
     }
 
+    [Fact]
+    public async Task ARefreshRequestRunsOnlyItsProjectorsEvenWhenTheStateIsAlreadyProjected()
+    {
+        var handler = CreateHandler(
+            projections: [nameof(RecordingProjector), nameof(SecondRecordingProjector)]);
+        await handler.Handle(Body(), CancellationToken.None);
+
+        await handler.Handle(RefreshBody(nameof(SecondRecordingProjector)), CancellationToken.None);
+
+        Assert.Single(_first.Received);
+        Assert.Equal(2, _second.Received.Count);
+        var refreshed = _second.Received[1];
+        Assert.Equal(2u, refreshed.CurrentOrderNumber);
+        Assert.Equal(_second.Received[0].LastUpdateTimestamp, refreshed.LastUpdateTimestamp);
+        Assert.Equal(
+            OpeningDeposit + DeliveredDeposit, ((AccountStateData)refreshed.StateData).Money);
+    }
+
+    private string RefreshBody(string projectorName) =>
+        JsonSerializer.Serialize(SerializedPayloadMessage.FromPayload(EventPayload.Create(
+            EventExecutor.FromDatabaseGuid(Guid.NewGuid()),
+            _aggregateId,
+            StateMachineId,
+            new ProjectionRefreshRequested([projectorName]))));
+
     private sealed class FailingProjector : IProjector
     {
         public Exception? Failure { get; set; }
@@ -319,6 +344,6 @@ public sealed class EventTypeFixture
         var testAssembly = typeof(EventTypeFixture).Assembly;
 
         services.RegisterStateDataTypes(testAssembly);
-        services.RegisterEventTypes(testAssembly);
+        services.RegisterEventTypes(testAssembly, typeof(ProjectionRefreshRequested).Assembly);
     }
 }

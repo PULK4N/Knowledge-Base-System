@@ -1,6 +1,7 @@
 using EventSourcing.Core.Interfaces;
 using EventSourcing.Shared.Interfaces;
 using EventSourcing.Shared.Models;
+using SharedModule.DistributedMessaging.Projections;
 
 namespace OutboxProcessingModule.Application;
 
@@ -27,4 +28,7 @@ public sealed class ProjectionSelector(
 
     public List<IProjector> Select(EventExecutionInfo info) =>
         SelectNames(info).Select(_projectors.GetRequired).ToList();
+
+    public List<IProjector> Select(ProjectionRefreshRequested request) =>
+        request.ProjectorNames.Select(_projectors.GetRequired).ToList();
 }
