@@ -19,6 +19,7 @@
     <ProjectReference Include="../../SharedModule/Constants/Constants.csproj" />
     <ProjectReference Include="../../SharedModule/DistributedMessagingModule/DistributedMessagingModule.csproj" />
     <ProjectReference Include="../../SharedModule/Exceptions/Exceptions.csproj" />
+    <ProjectReference Include="../../SharedModule/LuaModule/LuaModule.csproj" />
     <ProjectReference Include="../../PolicyModule/Shared/Shared.csproj" />
     <ProjectReference Include="../../MemoryModule/Application/Application.csproj" />
     <ProjectReference Include="../../MemoryModule/Domain/Domain.csproj" />
@@ -35,7 +36,6 @@
 
   <ItemGroup>
     <PackageReference Include="JsonSchema.Net" Version="9.7.1" />
-    <PackageReference Include="MoonSharp" Version="2.0.0" />
   </ItemGroup>
 
 </Project>

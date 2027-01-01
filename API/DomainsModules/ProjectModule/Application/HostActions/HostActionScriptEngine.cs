@@ -1,8 +1,8 @@
-using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Json.Schema;
 using MoonSharp.Interpreter;
+using SharedModule.Lua;
 
 namespace ProjectModule.Application.HostActions;
 
@@ -14,10 +14,9 @@ public static class HostActionScriptEngine
 {
     public static readonly IReadOnlyList<string> Shells = ["bash", "pwsh"];
 
-    private const CoreModules SandboxModules =
-        CoreModules.Preset_HardSandbox & ~CoreModules.LoadMethods;
-
     private static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(1);
+
+    private const string RanTooLong = "The action's Lua script ran longer than one second.";
 
     /// <summary>Null when the schema parses and the script defines <c>build</c>; otherwise the reason.</summary>
     public static string? CheckDefinition(string argsSchema, string luaScript)
@@ -33,11 +32,14 @@ public static class HostActionScriptEngine
 
         try
         {
-            var script = CreateScript();
-            script.DoString(luaScript);
-            return script.Globals.Get("build").Type == DataType.Function
-                ? null
-                : "The Lua script must define a function named build(args, ctx).";
+            return LuaSandbox.LoadFunction(
+                CreateScript(), luaScript, "build", TimeLimit, CancellationToken.None).IsNil()
+                ? "The Lua script must define a function named build(args, ctx)."
+                : null;
+        }
+        catch (LuaTimeoutException)
+        {
+            return RanTooLong;
         }
         catch (InterpreterException error)
         {
@@ -74,6 +76,10 @@ public static class HostActionScriptEngine
         {
             return RunBuild(luaScript, args, context);
         }
+        catch (LuaTimeoutException)
+        {
+            return HostActionBuild.Rejected(RanTooLong);
+        }
         catch (InterpreterException error)
         {
             return HostActionBuild.Rejected($"The action's Lua script failed: {error.DecoratedMessage ?? error.Message}");
@@ -89,19 +95,10 @@ public static class HostActionScriptEngine
     private static HostActionBuild RunBuild(string luaScript, JsonNode? args, HostActionContext context)
     {
         var script = CreateScript();
-        script.DoString(luaScript);
-
-        var coroutine = script.CreateCoroutine(script.Globals.Get("build")).Coroutine;
-        coroutine.AutoYieldCounter = 1000;
-
-        var stopwatch = Stopwatch.StartNew();
-        var result = coroutine.Resume(ToLua(script, args), ContextTable(script, context));
-        while (result.Type == DataType.YieldRequest || coroutine.State == CoroutineState.Suspended)
-        {
-            if (stopwatch.Elapsed > TimeLimit)
-                return HostActionBuild.Rejected("The action's Lua script ran longer than one second.");
-            result = coroutine.Resume();
-        }
+        var build = LuaSandbox.LoadFunction(script, luaScript, "build", TimeLimit, CancellationToken.None);
+        var result = LuaSandbox.Call(
+            script, build, [LuaJson.ToLua(script, args), ContextTable(script, context)],
+            TimeLimit, CancellationToken.None);
 
         return Read(result);
     }
@@ -134,7 +131,7 @@ public static class HostActionScriptEngine
 
     private static Script CreateScript()
     {
-        var script = new Script(SandboxModules);
+        var script = LuaSandbox.Create();
         script.Globals["quote_bash"] = (Func<string, string>)QuoteBash;
         script.Globals["quote_pwsh"] = (Func<string, string>)QuotePwsh;
         return script;
@@ -151,45 +148,6 @@ public static class HostActionScriptEngine
         table["actionId"] = context.ActionId.ToString();
         table["actionName"] = context.ActionName;
         return DynValue.NewTable(table);
-    }
-
-    private static DynValue ToLua(Script script, JsonNode? node) =>
-        node switch
-        {
-            null => DynValue.Nil,
-            JsonObject obj => DynValue.NewTable(ObjectTable(script, obj)),
-            JsonArray array => DynValue.NewTable(ArrayTable(script, array)),
-            JsonValue value => ValueToLua(value),
-            _ => DynValue.Nil
-        };
-
-    private static Table ObjectTable(Script script, JsonObject obj)
-    {
-        var table = new Table(script);
-        foreach (var (key, value) in obj)
-            table.Set(key, ToLua(script, value));
-        return table;
-    }
-
-    private static Table ArrayTable(Script script, JsonArray array)
-    {
-        var table = new Table(script);
-        for (var index = 0; index < array.Count; index++)
-            table.Set(index + 1, ToLua(script, array[index]));
-        return table;
-    }
-
-    private static DynValue ValueToLua(JsonValue value)
-    {
-        var element = value.GetValue<JsonElement>();
-        return element.ValueKind switch
-        {
-            JsonValueKind.String => DynValue.NewString(element.GetString()),
-            JsonValueKind.Number => DynValue.NewNumber(element.GetDouble()),
-            JsonValueKind.True => DynValue.True,
-            JsonValueKind.False => DynValue.False,
-            _ => DynValue.Nil
-        };
     }
 
     private static string Describe(EvaluationResults evaluation) =>
