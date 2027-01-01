@@ -1,0 +1,24 @@
+id: hooks-state-machine
+stateData: LuaHookStateData
+initializationEvents:
+  - LuaHookCreatedV1
+events:
+  LuaHookCreatedV1:
+    preEventValidators:
+      - LuaHookMustNotExistValidator
+      - LuaHookDefinitionValidator
+  LuaHookEditedV1:
+    preEventValidators:
+      - LuaHookMustExistValidator
+      - LuaHookDefinitionValidator
+  LuaHookEnabledV1:
+    preEventValidators:
+      - LuaHookMustExistValidator
+      - LuaHookMustBeDisabledValidator
+  LuaHookDisabledV1:
+    preEventValidators:
+      - LuaHookMustExistValidator
+      - LuaHookMustBeEnabledValidator
+  LuaHookDeletedV1:
+    preEventValidators:
+      - LuaHookMustExistValidator
