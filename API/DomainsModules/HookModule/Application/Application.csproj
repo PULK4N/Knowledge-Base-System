@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>HookModule.Application</AssemblyName>
+    <RootNamespace>HookModule.Application</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Domain/Domain.csproj" />
+    <ProjectReference Include="../../SharedModule/LuaModule/LuaModule.csproj" />
+    <ProjectReference Include="../../SharedModule/DistributedMessagingModule/DistributedMessagingModule.csproj" />
+    <ProjectReference Include="../../../ActionModule/Shared/Shared.csproj" />
+    <ProjectReference Include="../../../EventSourcing/Persistence.Interfaces/Persistence.Interfaces.csproj" />
+  </ItemGroup>
+
+</Project>

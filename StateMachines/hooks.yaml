@@ -2,6 +2,8 @@ id: hooks-state-machine
 stateData: LuaHookStateData
 initializationEvents:
   - LuaHookCreatedV1
+projections:
+  - LuaHookListProjector
 events:
   LuaHookCreatedV1:
     preEventValidators:

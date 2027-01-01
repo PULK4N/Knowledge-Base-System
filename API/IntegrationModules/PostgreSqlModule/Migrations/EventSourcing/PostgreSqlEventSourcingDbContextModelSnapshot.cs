@@ -263,6 +263,33 @@ namespace PostgreSqlModule.Migrations.EventSourcing
                     b.ToTable("FeatureSummaries");
                 });
 
+            modelBuilder.Entity("HookModule.Persistence.Models.LuaHookListEntry", b =>
+                {
+                    b.Property<Guid>("HookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EventName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("ProjectedOrderNumber")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("HookId");
+
+                    b.ToTable("LuaHooks", (string)null);
+                });
+
             modelBuilder.Entity("IdentityModule.Persistence.Models.AccountListEntry", b =>
                 {
                     b.Property<Guid>("AccountId")

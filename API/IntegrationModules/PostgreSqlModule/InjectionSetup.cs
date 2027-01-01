@@ -11,6 +11,7 @@ using EventSourcing.Persistence;
 using EventSourcing.Shared.Models;
 using FeatureModule.Persistence;
 using FeatureModule.Persistence.Interfaces;
+using HookModule.Persistence;
 using IdentityModule.Persistence;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -126,6 +127,12 @@ public static class InjectionSetup
         services.AddScoped<IProjectModuleDbContext>(
             serviceProvider =>
                 (IProjectModuleDbContext)serviceProvider
+                    .GetRequiredService<EventSourcingDbContext>()
+        );
+        services.RegisterHookModulePersistence();
+        services.AddScoped<IHookModuleDbContext>(
+            serviceProvider =>
+                (IHookModuleDbContext)serviceProvider
                     .GetRequiredService<EventSourcingDbContext>()
         );
         services.RegisterIdentityModulePersistence();

@@ -3,6 +3,8 @@ using EventSourcing.Persistence;
 using EventSourcing.Persistence.Models;
 using FeatureModule.Persistence;
 using FeatureModule.Persistence.Models;
+using HookModule.Persistence;
+using HookModule.Persistence.Models;
 using IdentityModule.Persistence;
 using IdentityModule.Persistence.Models;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
@@ -22,6 +24,7 @@ internal sealed class PostgreSqlEventSourcingDbContext(
 ) : EventSourcingDbContext(options),
     IEntityRelationDbContext,
     IFeatureModuleDbContext,
+    IHookModuleDbContext,
     IIdentityModuleDbContext,
     IPolicyModuleDbContext,
     IProjectModuleDbContext,
@@ -51,6 +54,8 @@ internal sealed class PostgreSqlEventSourcingDbContext(
         Set<SkillListEntry>();
     public DbSet<SkillListTagEntry> SkillListTags =>
         Set<SkillListTagEntry>();
+    public DbSet<LuaHookListEntry> LuaHookListEntries =>
+        Set<LuaHookListEntry>();
     public DbSet<AccountListEntry> AccountListEntries =>
         Set<AccountListEntry>();
     public DbSet<DataProtectionKey> DataProtectionKeys =>
@@ -227,6 +232,17 @@ internal sealed class PostgreSqlEventSourcingDbContext(
 
         modelBuilder.Entity<DataProtectionKey>(
             key => key.ToTable("DataProtectionKeys")
+        );
+
+        modelBuilder.Entity<LuaHookListEntry>(
+            hook =>
+            {
+                hook.ToTable("LuaHooks");
+                hook.HasKey(entry => entry.HookId);
+                hook.Property(entry => entry.HookId).ValueGeneratedNever();
+                hook.Property(entry => entry.Name).IsRequired();
+                hook.Property(entry => entry.EventName).IsRequired();
+            }
         );
 
         modelBuilder.Entity<AccountListEntry>(
