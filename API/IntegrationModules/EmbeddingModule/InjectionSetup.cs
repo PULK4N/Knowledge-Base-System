@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -52,6 +53,12 @@ public static class InjectionSetup
         var batchCharacterLimit = configuredBatchCharacterLimit is null
             ? EmbeddingOptions.DefaultBatchCharacterLimit
             : int.Parse(configuredBatchCharacterLimit);
+        var configuredKeepAlive = configuration[
+            $"{EmbeddingOptions.SectionName}:KeepAlive"
+        ];
+        var keepAlive = configuredKeepAlive is null
+            ? EmbeddingOptions.DefaultKeepAlive
+            : TimeSpan.Parse(configuredKeepAlive, CultureInfo.InvariantCulture);
         var options = new EmbeddingOptions
         {
             BaseUrl = new Uri(baseUrl, UriKind.Absolute),
@@ -61,7 +68,8 @@ public static class InjectionSetup
             MainGpu = mainGpu,
             NumCtx = numCtx,
             BatchSize = batchSize,
-            BatchCharacterLimit = batchCharacterLimit
+            BatchCharacterLimit = batchCharacterLimit,
+            KeepAlive = keepAlive
         };
 
         services.AddSingleton(options);

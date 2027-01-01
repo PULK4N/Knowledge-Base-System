@@ -11,6 +11,8 @@ public sealed record EmbeddingOptions
     public const int DefaultBatchSize = 8;
     public const int DefaultBatchCharacterLimit = 16_000;
 
+    public static readonly TimeSpan DefaultKeepAlive = TimeSpan.FromSeconds(30);
+
     public required Uri BaseUrl { get; init; }
     public string Model { get; init; } = DefaultModel;
     public int Dimensions { get; init; } = DefaultDimensions;
@@ -20,4 +22,9 @@ public sealed record EmbeddingOptions
     public int BatchSize { get; init; } = DefaultBatchSize;
     public int BatchCharacterLimit { get; init; } =
         DefaultBatchCharacterLimit;
+
+    /// <summary>
+    /// How long Ollama keeps the model in GPU memory after a call. Every call restarts the time.
+    /// </summary>
+    public TimeSpan KeepAlive { get; init; } = DefaultKeepAlive;
 }

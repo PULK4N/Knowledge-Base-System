@@ -73,6 +73,7 @@ public sealed class OllamaTextEmbeddingGenerator(
             new EmbedRequest(
                 options.Model,
                 inputs,
+                $"{(long)options.KeepAlive.TotalSeconds}s",
                 new EmbedRuntimeOptions(
                     options.NumGpu,
                     options.MainGpu,
@@ -116,6 +117,8 @@ public sealed class OllamaTextEmbeddingGenerator(
     private sealed record EmbedRequest(
         string Model,
         IReadOnlyList<string> Input,
+        [property: JsonPropertyName("keep_alive")]
+        string KeepAlive,
         EmbedRuntimeOptions Options
     );
 

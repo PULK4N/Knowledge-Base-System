@@ -30,6 +30,7 @@ services:
       Embeddings__NumGpu: 999
       Embeddings__MainGpu: 0
       Embeddings__NumCtx: 4096
+      Embeddings__KeepAlive: "00:00:30"
       OutboxProcessing__BrokerUri: amqp://artemis:5672
       OutboxProcessing__UserName: artemis
       OutboxProcessing__Password: artemis

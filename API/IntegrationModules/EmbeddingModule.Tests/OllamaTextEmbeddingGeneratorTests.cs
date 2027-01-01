@@ -26,7 +26,8 @@ public sealed class OllamaTextEmbeddingGeneratorTests
                 Dimensions = 2,
                 NumGpu = numGpu,
                 MainGpu = mainGpu,
-                NumCtx = numCtx
+                NumCtx = numCtx,
+                KeepAlive = TimeSpan.FromMinutes(1)
             }
         );
 
@@ -39,6 +40,7 @@ public sealed class OllamaTextEmbeddingGeneratorTests
             mainGpu,
             runtimeOptions.GetProperty("main_gpu").GetInt32()
         );
+        Assert.Equal("60s", request.RootElement.GetProperty("keep_alive").GetString());
         Assert.Equal(numCtx, runtimeOptions.GetProperty("num_ctx").GetInt32());
     }
 
