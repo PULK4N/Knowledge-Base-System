@@ -55,7 +55,8 @@ public sealed record MemorySearchResults(
 public sealed record MemorySearchProjectionBatch(
     List<AggregateId> MemoryAggregateIds,
     List<MemorySearchDocument> MemoryDocuments,
-    List<KnowledgeSearchDocument> KnowledgeDocuments
+    List<KnowledgeSearchDocument> KnowledgeDocuments,
+    PendingEmbeddingBatch PendingEmbeddings
 );
 
 public interface IMemorySearchProjectionWriter

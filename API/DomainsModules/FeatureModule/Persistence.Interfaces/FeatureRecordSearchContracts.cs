@@ -51,7 +51,8 @@ public sealed record FeatureRecordSearchResults(
 public sealed record FeatureSearchProjectionBatch(
     List<AggregateId> FeatureAggregateIds,
     List<FeatureRecordSearchDocument> RecordDocuments,
-    List<KnowledgeSearchDocument> KnowledgeDocuments
+    List<KnowledgeSearchDocument> KnowledgeDocuments,
+    PendingEmbeddingBatch PendingEmbeddings
 );
 
 public interface IFeatureSearchProjectionWriter

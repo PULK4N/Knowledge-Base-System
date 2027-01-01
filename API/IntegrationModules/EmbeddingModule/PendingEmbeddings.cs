@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using EventSourcing.Shared.Models;
 
 namespace EmbeddingModule;
@@ -13,7 +14,23 @@ public sealed record PendingEmbeddingBatch(
     string StateMachineId,
     List<AggregateId> AggregateIds,
     List<PendingEmbeddingText> Texts
-);
+)
+{
+    /// <summary>Keeps the texts whose embedding at the same position is still empty.</summary>
+    public static PendingEmbeddingBatch Create(
+        string projectorName,
+        string stateMachineId,
+        List<AggregateId> aggregateIds,
+        List<PendingEmbeddingText> texts,
+        IReadOnlyList<ImmutableArray<float>> embeddings
+    ) =>
+        new(
+            projectorName,
+            stateMachineId,
+            aggregateIds,
+            texts.Where((_, index) => embeddings[index].IsEmpty).ToList()
+        );
+}
 
 /// <summary>One aggregate whose projector must run again once its texts are embedded.</summary>
 public sealed record PendingEmbeddingOwner(

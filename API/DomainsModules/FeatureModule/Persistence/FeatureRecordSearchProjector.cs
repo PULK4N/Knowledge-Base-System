@@ -4,6 +4,7 @@ using EventSourcing.Shared.Models;
 using FeatureModule.Domain;
 using FeatureModule.Domain.Models;
 using FeatureModule.Persistence.Interfaces;
+using SharedModule.Constants;
 
 namespace FeatureModule.Persistence;
 
@@ -62,11 +63,15 @@ public sealed class FeatureRecordSearchProjector(
             )
             .ToList();
         var embeddingTexts = chunks
-            .Select(chunk => chunk.EmbeddingText)
-            .Concat(globalOnlyChunks.Select(chunk => chunk.EmbeddingText))
+            .Select(chunk => new PendingEmbeddingText(chunk.FeatureAggregateId, chunk.EmbeddingText))
+            .Concat(
+                globalOnlyChunks.Select(
+                    chunk => new PendingEmbeddingText(chunk.FeatureAggregateId, chunk.EmbeddingText)
+                )
+            )
             .ToList();
         var embeddings = await embeddingGenerator.Generate(
-            embeddingTexts
+            embeddingTexts.Select(pending => pending.Text).ToList()
         );
         var documents = chunks
             .Select(
@@ -118,7 +123,14 @@ public sealed class FeatureRecordSearchProjector(
             new FeatureSearchProjectionBatch(
                 aggregateIds,
                 documents,
-                globalDocuments
+                globalDocuments,
+                PendingEmbeddingBatch.Create(
+                    nameof(FeatureRecordSearchProjector),
+                    StateMachineIds.Features,
+                    aggregateIds,
+                    embeddingTexts,
+                    embeddings
+                )
             )
         );
     }

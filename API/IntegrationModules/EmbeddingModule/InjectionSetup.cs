@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace EmbeddingModule;
 
@@ -59,6 +60,12 @@ public static class InjectionSetup
         var keepAlive = configuredKeepAlive is null
             ? EmbeddingOptions.DefaultKeepAlive
             : TimeSpan.Parse(configuredKeepAlive, CultureInfo.InvariantCulture);
+        var configuredProcessingInterval = configuration[
+            $"{EmbeddingOptions.SectionName}:ProcessingInterval"
+        ];
+        var processingInterval = configuredProcessingInterval is null
+            ? EmbeddingOptions.DefaultProcessingInterval
+            : TimeSpan.Parse(configuredProcessingInterval, CultureInfo.InvariantCulture);
         var options = new EmbeddingOptions
         {
             BaseUrl = new Uri(baseUrl, UriKind.Absolute),
@@ -69,7 +76,8 @@ public static class InjectionSetup
             NumCtx = numCtx,
             BatchSize = batchSize,
             BatchCharacterLimit = batchCharacterLimit,
-            KeepAlive = keepAlive
+            KeepAlive = keepAlive,
+            ProcessingInterval = processingInterval
         };
 
         services.AddSingleton(options);
@@ -81,6 +89,16 @@ public static class InjectionSetup
             }
         );
         services.AddScoped<IKnowledgeSearch, KnowledgeSearch>();
+
+        return services;
+    }
+
+    /// <summary>Starts the worker that embeds waiting texts. It needs the registered outbox.</summary>
+    public static IServiceCollection RegisterEmbeddingWorker(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<PendingEmbeddingProcessor>();
+        services.AddHostedService<EmbeddingWorker>();
 
         return services;
     }

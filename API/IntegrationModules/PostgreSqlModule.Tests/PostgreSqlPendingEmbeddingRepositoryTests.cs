@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using EmbeddingModule;
 using EventSourcing.Shared.Models;
+using SkillsModule.Domain;
+using SkillsModule.Persistence;
 using SkillsModule.Persistence.Interfaces;
 using Xunit;
 
@@ -66,6 +68,52 @@ public sealed class PostgreSqlPendingEmbeddingRepositoryTests
             _second,
             Assert.Single(await repository.SearchVectorBySource(embedding, 10, 10)).SkillAggregateId
         );
+    }
+
+    [PostgreSqlFact]
+    public async Task A_projector_stores_rows_without_embeddings_and_fills_them_once_cached()
+    {
+        await using var database = await TemporaryPostgreSqlDatabase.Create();
+        var skill = new SkillStateData(_first) { Name = "waiting", Description = "shared word" };
+        var state = StateInfo.Create(skill, StateMachine, _first);
+
+        await Project(database, state);
+
+        await using var dbContext = database.CreateDbContext();
+        var pending = new PostgreSqlPendingEmbeddingRepository(dbContext, Options);
+        var search = new PostgreSqlSkillSearchRepository(dbContext);
+        var embedding = Enumerable.Repeat(0.1f, 1024).ToImmutableArray();
+        var owner = Assert.Single(await pending.ReadOwners(CancellationToken.None));
+        Assert.Equal(Owner(nameof(SkillSearchProjector), _first), owner);
+        Assert.NotEmpty(await search.SearchText(["shared"], 10));
+        Assert.Empty(await search.SearchVector(embedding, 10));
+
+        var texts = await pending.ReadTexts(owner, CancellationToken.None);
+        await new PostgreSqlProjectionEmbeddingCache(dbContext).Add(
+            texts.Select(
+                text => new CachedEmbedding(EmbeddingTextHash.Create(Options.Model, text), embedding)
+            ).ToList()
+        );
+        await Project(database, state);
+
+        Assert.Empty(await pending.ReadOwners(CancellationToken.None));
+        Assert.NotEmpty(await search.SearchVector(embedding, 10));
+    }
+
+    private static async Task Project(TemporaryPostgreSqlDatabase database, StateInfo state)
+    {
+        await using var dbContext = database.CreateDbContext();
+        var projector = new SkillSearchProjector(
+            new StoredProjectionEmbeddingGenerator(
+                new PostgreSqlProjectionEmbeddingCache(dbContext), Options),
+            new PostgreSqlSkillSearchProjectionWriter(
+                dbContext,
+                new PostgreSqlSkillSearchRepository(dbContext),
+                new PostgreSqlKnowledgeSearchRepository(dbContext),
+                new PostgreSqlPendingEmbeddingRepository(dbContext, Options)
+            )
+        );
+        await projector.Update([state]);
     }
 
     private static PendingEmbeddingBatch Batch(

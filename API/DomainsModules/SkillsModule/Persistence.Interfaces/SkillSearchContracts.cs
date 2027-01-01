@@ -41,7 +41,8 @@ public sealed record SkillSearchResults(
 public sealed record SkillSearchProjectionBatch(
     List<AggregateId> SkillAggregateIds,
     List<SkillSearchDocument> SkillDocuments,
-    List<KnowledgeSearchDocument> KnowledgeDocuments
+    List<KnowledgeSearchDocument> KnowledgeDocuments,
+    PendingEmbeddingBatch PendingEmbeddings
 );
 
 public interface ISkillSearchProjectionWriter

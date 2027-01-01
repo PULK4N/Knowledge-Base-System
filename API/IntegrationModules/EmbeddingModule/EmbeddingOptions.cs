@@ -13,6 +13,8 @@ public sealed record EmbeddingOptions
 
     public static readonly TimeSpan DefaultKeepAlive = TimeSpan.FromSeconds(30);
 
+    public static readonly TimeSpan DefaultProcessingInterval = TimeSpan.FromMinutes(30);
+
     public required Uri BaseUrl { get; init; }
     public string Model { get; init; } = DefaultModel;
     public int Dimensions { get; init; } = DefaultDimensions;
@@ -27,4 +29,7 @@ public sealed record EmbeddingOptions
     /// How long Ollama keeps the model in GPU memory after a call. Every call restarts the time.
     /// </summary>
     public TimeSpan KeepAlive { get; init; } = DefaultKeepAlive;
+
+    /// <summary>How often the texts that wait for an embedding are embedded.</summary>
+    public TimeSpan ProcessingInterval { get; init; } = DefaultProcessingInterval;
 }

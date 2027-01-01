@@ -4,6 +4,7 @@ using EventSourcing.Shared.Models;
 using MemoryModule.Domain;
 using MemoryModule.Domain.Models;
 using MemoryModule.Persistence.Interfaces;
+using SharedModule.Constants;
 
 namespace MemoryModule.Persistence;
 
@@ -79,8 +80,11 @@ public sealed class MemorySearchProjector(
         var chunks = promptChunks
             .Concat(summaryChunks)
             .ToList();
+        var embeddingTexts = chunks
+            .Select(chunk => new PendingEmbeddingText(chunk.MemoryAggregateId, chunk.Text))
+            .ToList();
         var embeddings = await embeddingGenerator.Generate(
-            chunks.Select(chunk => chunk.Text).ToList()
+            embeddingTexts.Select(pending => pending.Text).ToList()
         );
         var documents = chunks
             .Select(
@@ -107,7 +111,14 @@ public sealed class MemorySearchProjector(
             new MemorySearchProjectionBatch(
                 aggregateIds,
                 documents,
-                documents.Select(ToKnowledgeDocument).ToList()
+                documents.Select(ToKnowledgeDocument).ToList(),
+                PendingEmbeddingBatch.Create(
+                    nameof(MemorySearchProjector),
+                    StateMachineIds.Memory,
+                    aggregateIds,
+                    embeddingTexts,
+                    embeddings
+                )
             )
         );
     }

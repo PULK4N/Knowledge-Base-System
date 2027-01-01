@@ -270,7 +270,7 @@ public sealed class InjectionSetupTests
                 IProjectionReplayRepository
             >()
         );
-        Assert.IsType<CachedProjectionEmbeddingGenerator>(
+        Assert.IsType<StoredProjectionEmbeddingGenerator>(
             scope.ServiceProvider.GetRequiredService<
                 IProjectionEmbeddingGenerator
             >()

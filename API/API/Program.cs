@@ -11,6 +11,7 @@ using SettingsModule.Domain;
 using SettingsModule.Application;
 using SettingsModule.Application.Commands;
 using SettingsModule.API.Controllers;
+using EmbeddingModule;
 using EventSourcing.Core;
 using EventSourcing.Core.Providers;
 using EventSourcing.Optimizations;
@@ -192,6 +193,7 @@ builder.Services.AddSingleton<SessionKeyProtector>();
 builder.Services.AddScoped<IExecutorProvider, AccountExecutorProvider>();
 
 builder.Services.RegisterOutboxProcessing(builder.Configuration);
+builder.Services.RegisterEmbeddingWorker();
 
 // The queue set is fixed by the YAML definitions, so it is known before the
 // container exists and each queue can get its own worker.

@@ -7,7 +7,8 @@ namespace PostgreSqlModule;
 internal sealed class PostgreSqlFeatureSearchProjectionWriter(
     EventSourcingDbContext dbContext,
     IFeatureRecordSearchRepository recordRepository,
-    IKnowledgeSearchRepository knowledgeRepository
+    IKnowledgeSearchRepository knowledgeRepository,
+    IPendingEmbeddingRepository pendingEmbeddingRepository
 ) : IFeatureSearchProjectionWriter
 {
     public async Task Write(
@@ -30,6 +31,7 @@ internal sealed class PostgreSqlFeatureSearchProjectionWriter(
             batch.KnowledgeDocuments,
             cancellationToken
         );
+        await pendingEmbeddingRepository.Replace(batch.PendingEmbeddings, cancellationToken);
 
         if (transaction is not null)
             await transaction.CommitAsync(cancellationToken);

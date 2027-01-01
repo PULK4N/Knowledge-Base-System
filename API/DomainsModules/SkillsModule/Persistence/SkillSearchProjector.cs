@@ -1,6 +1,7 @@
 using EmbeddingModule;
 using EventSourcing.Shared.Interfaces;
 using EventSourcing.Shared.Models;
+using SharedModule.Constants;
 using SkillsModule.Domain;
 using SkillsModule.Persistence.Interfaces;
 
@@ -45,8 +46,11 @@ public sealed class SkillSearchProjector(
                 )
             )
             .ToList();
+        var embeddingTexts = chunks
+            .Select(chunk => new PendingEmbeddingText(chunk.SkillAggregateId, chunk.EmbeddingText))
+            .ToList();
         var embeddings = await embeddingGenerator.Generate(
-            chunks.Select(chunk => chunk.EmbeddingText).ToList()
+            embeddingTexts.Select(pending => pending.Text).ToList()
         );
         var documents = chunks
             .Select(
@@ -91,7 +95,14 @@ public sealed class SkillSearchProjector(
             new SkillSearchProjectionBatch(
                 aggregateIds,
                 documents,
-                globalDocuments
+                globalDocuments,
+                PendingEmbeddingBatch.Create(
+                    nameof(SkillSearchProjector),
+                    StateMachineIds.Skills,
+                    aggregateIds,
+                    embeddingTexts,
+                    embeddings
+                )
             )
         );
     }

@@ -33,6 +33,25 @@ public sealed class CachedProjectionEmbeddingGeneratorTests
         Assert.Equal(2, inner.Calls.Count);
     }
 
+    [Fact]
+    public async Task Stored_generator_returns_cached_embeddings_and_leaves_the_others_empty()
+    {
+        var cache = new MemoryCache();
+        var inner = new RecordingGenerator();
+        var cached = await CreateGenerator(cache, inner).Generate(["known"]);
+        var stored = new StoredProjectionEmbeddingGenerator(
+            cache,
+            new EmbeddingOptions { BaseUrl = new Uri("http://localhost"), Model = "model" }
+        );
+
+        var embeddings = await stored.Generate(["new", "known", "new"]);
+
+        Assert.True(embeddings[0].IsEmpty);
+        Assert.Equal(cached[0], embeddings[1]);
+        Assert.True(embeddings[2].IsEmpty);
+        Assert.Single(inner.Calls);
+    }
+
     private static CachedProjectionEmbeddingGenerator CreateGenerator(
         IProjectionEmbeddingCache cache,
         ITextEmbeddingGenerator inner,

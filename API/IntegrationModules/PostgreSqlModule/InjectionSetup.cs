@@ -171,8 +171,9 @@ public static class InjectionSetup
         >();
         services.AddScoped<
             IProjectionEmbeddingGenerator,
-            CachedProjectionEmbeddingGenerator
+            StoredProjectionEmbeddingGenerator
         >();
+        services.AddScoped<CachedProjectionEmbeddingGenerator>();
         services.AddScoped<
             IEmbeddingCacheAdministrationRepository,
             EmbeddingCacheAdministrationRepository
