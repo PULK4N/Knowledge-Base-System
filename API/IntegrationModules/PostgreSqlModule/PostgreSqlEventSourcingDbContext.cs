@@ -83,6 +83,24 @@ internal sealed class PostgreSqlEventSourcingDbContext(
             }
         );
 
+        modelBuilder.Entity<PendingEmbeddingEntry>(
+            entry =>
+            {
+                entry.ToTable("PendingEmbeddings");
+                entry.HasKey(
+                    pending => new
+                    {
+                        pending.ProjectorName,
+                        pending.AggregateId,
+                        pending.TextHash
+                    }
+                );
+                entry.Property(pending => pending.ProjectorName).HasMaxLength(200);
+                entry.Property(pending => pending.TextHash).HasMaxLength(64);
+                entry.Property(pending => pending.StateMachineId).HasMaxLength(200);
+            }
+        );
+
         modelBuilder.Entity<EntityRelation>(
             relation =>
             {
@@ -418,8 +436,7 @@ internal sealed class PostgreSqlEventSourcingDbContext(
                 memory.Property(entry => entry.Text).IsRequired();
                 memory
                     .Property(entry => entry.Embedding)
-                    .HasColumnType("vector(1024)")
-                    .IsRequired();
+                    .HasColumnType("vector(1024)");
                 memory
                     .HasGeneratedTsVectorColumn(
                         entry => entry.SearchVector,
@@ -587,8 +604,7 @@ internal sealed class PostgreSqlEventSourcingDbContext(
                 skill.Property(entry => entry.Text).IsRequired();
                 skill
                     .Property(entry => entry.Embedding)
-                    .HasColumnType("vector(1024)")
-                    .IsRequired();
+                    .HasColumnType("vector(1024)");
                 skill
                     .HasGeneratedTsVectorColumn(
                         entry => entry.SearchVector,
@@ -631,8 +647,7 @@ internal sealed class PostgreSqlEventSourcingDbContext(
                 record.Property(entry => entry.Text).IsRequired();
                 record
                     .Property(entry => entry.Embedding)
-                    .HasColumnType("vector(1024)")
-                    .IsRequired();
+                    .HasColumnType("vector(1024)");
                 record
                     .HasGeneratedTsVectorColumn(
                         entry => entry.SearchVector,
@@ -673,8 +688,7 @@ internal sealed class PostgreSqlEventSourcingDbContext(
                 knowledge.Property(entry => entry.Text).IsRequired();
                 knowledge
                     .Property(entry => entry.Embedding)
-                    .HasColumnType("vector(1024)")
-                    .IsRequired();
+                    .HasColumnType("vector(1024)");
                 knowledge
                     .HasIndex(
                         entry => new

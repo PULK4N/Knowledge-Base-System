@@ -119,7 +119,8 @@ internal sealed class PostgreSqlKnowledgeSearchRepository(
 
         return dbContext.Set<KnowledgeSearchEntry>()
             .AsNoTracking()
-            .OrderBy(entry => entry.Embedding.CosineDistance(vector))
+            .Where(entry => entry.Embedding != null)
+            .OrderBy(entry => entry.Embedding!.CosineDistance(vector))
             .ThenByDescending(entry => entry.Timestamp)
             .ThenBy(entry => entry.Id)
             .Take(candidateCount);
@@ -203,7 +204,7 @@ internal sealed class PostgreSqlKnowledgeSearchRepository(
             MetadataJson = document.Metadata.GetRawText(),
             SearchableMetadata = document.SearchableMetadata,
             Text = document.Text,
-            Embedding = new Vector(document.Embedding.ToArray())
+            Embedding = EmbeddingVector.From(document.Embedding)
         };
 
     private static KnowledgeSearchCandidate ToCandidate(

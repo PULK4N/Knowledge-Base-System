@@ -1,6 +1,4 @@
 using System.Collections.Immutable;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace EmbeddingModule;
 
@@ -77,11 +75,7 @@ public sealed class CachedProjectionEmbeddingGenerator(
             .ToList();
     }
 
-    private string CreateHash(string text)
-    {
-        var bytes = Encoding.UTF8.GetBytes($"{options.Model}\0{text}");
-        return Convert.ToHexString(SHA256.HashData(bytes));
-    }
+    private string CreateHash(string text) => EmbeddingTextHash.Create(options.Model, text);
 
     private sealed record HashedInput(string Hash, string Text);
 }

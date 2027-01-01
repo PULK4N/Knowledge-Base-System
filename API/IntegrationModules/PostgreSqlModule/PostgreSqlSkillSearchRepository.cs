@@ -109,7 +109,8 @@ internal sealed class PostgreSqlSkillSearchRepository(
 
         return dbContext.Set<SkillSearchEntry>()
             .AsNoTracking()
-            .OrderBy(entry => entry.Embedding.CosineDistance(vector))
+            .Where(entry => entry.Embedding != null)
+            .OrderBy(entry => entry.Embedding!.CosineDistance(vector))
             .ThenBy(entry => entry.SkillName)
             .ThenBy(entry => entry.SourcePath)
             .ThenBy(entry => entry.ChunkIndex)
@@ -190,7 +191,7 @@ internal sealed class PostgreSqlSkillSearchRepository(
             SourcePath = document.SourcePath,
             ChunkIndex = document.ChunkIndex,
             Text = document.Text,
-            Embedding = new Vector(document.Embedding.ToArray())
+            Embedding = EmbeddingVector.From(document.Embedding)
         };
 
     private static SkillSearchCandidate ToCandidate(

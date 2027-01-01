@@ -66,7 +66,8 @@ internal static class SourceSearchSql
         $"""
         SELECT * FROM (
             SELECT DISTINCT ON ({sourceColumns}) * FROM (
-                SELECT * FROM "{table}"{(filter is null ? string.Empty : $" WHERE {filter}")}
+                SELECT * FROM "{table}"
+                WHERE "Embedding" IS NOT NULL{(filter is null ? string.Empty : $" AND ({filter})")}
                 ORDER BY {VectorRelevance}, {tieBreakers}
                 LIMIT @{CandidateCountParameterName}
             ) AS candidates

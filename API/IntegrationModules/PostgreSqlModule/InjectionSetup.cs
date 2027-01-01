@@ -166,6 +166,10 @@ public static class InjectionSetup
             PostgreSqlProjectionEmbeddingCache
         >();
         services.AddScoped<
+            IPendingEmbeddingRepository,
+            PostgreSqlPendingEmbeddingRepository
+        >();
+        services.AddScoped<
             IProjectionEmbeddingGenerator,
             CachedProjectionEmbeddingGenerator
         >();

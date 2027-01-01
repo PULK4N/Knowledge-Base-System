@@ -427,7 +427,6 @@ namespace PostgreSqlModule.Migrations.EventSourcing
                         .HasColumnType("integer");
 
                     b.Property<Vector>("Embedding")
-                        .IsRequired()
                         .HasColumnType("vector(1024)");
 
                     b.Property<string>("FeatureName")
@@ -490,7 +489,6 @@ namespace PostgreSqlModule.Migrations.EventSourcing
                         .HasColumnType("integer");
 
                     b.Property<Vector>("Embedding")
-                        .IsRequired()
                         .HasColumnType("vector(1024)");
 
                     b.Property<string>("MetadataJson")
@@ -645,7 +643,6 @@ namespace PostgreSqlModule.Migrations.EventSourcing
                         .HasColumnType("integer");
 
                     b.Property<Vector>("Embedding")
-                        .IsRequired()
                         .HasColumnType("vector(1024)");
 
                     b.Property<string>("HookEventName")
@@ -848,6 +845,33 @@ namespace PostgreSqlModule.Migrations.EventSourcing
                     b.ToTable("MemoryToolCallEntries", (string)null);
                 });
 
+            modelBuilder.Entity("PostgreSqlModule.PendingEmbeddingEntry", b =>
+                {
+                    b.Property<string>("ProjectorName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("AggregateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TextHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("StateMachineId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("ProjectorName", "AggregateId", "TextHash");
+
+                    b.ToTable("PendingEmbeddings", (string)null);
+                });
+
             modelBuilder.Entity("PostgreSqlModule.SkillSearchEntry", b =>
                 {
                     b.Property<Guid>("SkillAggregateId")
@@ -860,7 +884,6 @@ namespace PostgreSqlModule.Migrations.EventSourcing
                         .HasColumnType("integer");
 
                     b.Property<Vector>("Embedding")
-                        .IsRequired()
                         .HasColumnType("vector(1024)");
 
                     b.Property<NpgsqlTsVector>("SearchVector")
@@ -1010,24 +1033,6 @@ namespace PostgreSqlModule.Migrations.EventSourcing
                     b.ToTable("EntityRelations", (string)null);
                 });
 
-            modelBuilder.Entity("TaskModule.Persistence.SequenceEntry", b =>
-                {
-                    b.Property<Guid>("Id").HasColumnType("uuid");
-                    b.Property<DateTime>("CreatedAt").HasColumnType("timestamp with time zone");
-                    b.Property<int>("CurrentStepNumber").HasColumnType("integer");
-                    b.Property<bool>("IsCompleted").HasColumnType("boolean");
-                    b.Property<bool>("IsFailed").HasColumnType("boolean");
-                    b.Property<string>("Name").IsRequired().HasColumnType("text");
-                    b.Property<long>("ProjectedOrderNumber").HasColumnType("bigint");
-                    b.Property<Guid>("ProjectId").HasColumnType("uuid");
-                    b.Property<int>("StepCount").HasColumnType("integer");
-                    b.Property<DateTime>("UpdatedAt").HasColumnType("timestamp with time zone");
-                    b.HasKey("Id");
-                    b.HasIndex("IsCompleted", "UpdatedAt");
-                    b.HasIndex("ProjectId", "IsCompleted", "UpdatedAt");
-                    b.ToTable("TaskSequences");
-                });
-
             modelBuilder.Entity("SkillsModule.Persistence.Models.SkillListEntry", b =>
                 {
                     b.Property<int>("Id")
@@ -1153,6 +1158,48 @@ namespace PostgreSqlModule.Migrations.EventSourcing
                         .IsUnique();
 
                     b.ToTable("SkillSummaries");
+                });
+
+            modelBuilder.Entity("TaskModule.Persistence.SequenceEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CurrentStepNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsFailed")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("ProjectedOrderNumber")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("StepCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsCompleted", "UpdatedAt");
+
+                    b.HasIndex("ProjectId", "IsCompleted", "UpdatedAt");
+
+                    b.ToTable("TaskSequences", (string)null);
                 });
 
             modelBuilder.Entity("SkillsModule.Persistence.Models.SkillListTagEntry", b =>

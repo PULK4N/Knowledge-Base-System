@@ -130,7 +130,8 @@ internal sealed class PostgreSqlMemorySearchRepository(
                 dbContext.Set<MemorySearchEntry>().AsNoTracking(),
                 filter
             )
-            .OrderBy(entry => entry.Embedding.CosineDistance(vector))
+            .Where(entry => entry.Embedding != null)
+            .OrderBy(entry => entry.Embedding!.CosineDistance(vector))
             .ThenByDescending(entry => entry.PromptStartTimestamp)
             .Take(candidateCount);
     }
@@ -341,7 +342,7 @@ internal sealed class PostgreSqlMemorySearchRepository(
             HookEventName = document.HookEventName,
             Model = document.Model,
             Text = document.Text,
-            Embedding = new Vector(document.Embedding.ToArray())
+            Embedding = EmbeddingVector.From(document.Embedding)
         };
 
     private static MemorySearchCandidate ToCandidate(

@@ -110,7 +110,8 @@ internal sealed class PostgreSqlFeatureRecordSearchRepository(
 
         return dbContext.Set<FeatureRecordSearchEntry>()
             .AsNoTracking()
-            .OrderBy(entry => entry.Embedding.CosineDistance(vector))
+            .Where(entry => entry.Embedding != null)
+            .OrderBy(entry => entry.Embedding!.CosineDistance(vector))
             .ThenByDescending(entry => entry.UpdatedAt)
             .ThenBy(entry => entry.FeatureAggregateId)
             .ThenBy(entry => entry.RecordId)
@@ -197,7 +198,7 @@ internal sealed class PostgreSqlFeatureRecordSearchRepository(
             UpdatedAt = document.UpdatedAt,
             ChunkIndex = document.ChunkIndex,
             Text = document.Text,
-            Embedding = new Vector(document.Embedding.ToArray())
+            Embedding = EmbeddingVector.From(document.Embedding)
         };
 
     private static FeatureRecordSearchCandidate ToCandidate(
