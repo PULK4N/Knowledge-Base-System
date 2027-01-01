@@ -15,8 +15,11 @@ namespace OutboxProcessingModule.IntegrationTests;
 /// </summary>
 public static class ArtemisBroker
 {
-    public const string Uri = "amqp://localhost:5673";
-    public const string ManagementUri = "http://localhost:8162/console/jolokia/";
+    /// <summary>Point both at a separate broker to keep the tests away from a running installation.</summary>
+    public static readonly string Uri =
+        Environment.GetEnvironmentVariable("ARTEMIS_TEST_URI") ?? "amqp://localhost:5673";
+    public static readonly string ManagementUri =
+        Environment.GetEnvironmentVariable("ARTEMIS_TEST_MANAGEMENT_URI") ?? "http://localhost:8162/console/jolokia/";
     public const string UserName = "artemis";
     public const string Password = "artemis";
 

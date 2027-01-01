@@ -119,7 +119,7 @@ public sealed class ProjectionAdministrationTests
     }
 
     [Fact]
-    public async Task Replay_writes_one_last_event_per_aggregate_to_outbox()
+    public async Task Replay_asks_for_every_projector_of_each_aggregate_without_sending_its_last_event()
     {
         const string stateMachineId = "skills-state-machine";
         var first = CreatePayload(
@@ -160,15 +160,18 @@ public sealed class ProjectionAdministrationTests
         Assert.Collection(
             outbox.StateInfos
                 .OrderBy(stateInfo => stateInfo.CurrentOrderNumber),
-            stateInfo => Assert.Same(
-                first,
-                Assert.Single(stateInfo.LastExecutedPayloads)
-            ),
-            stateInfo => Assert.Same(
-                second,
-                Assert.Single(stateInfo.LastExecutedPayloads)
-            )
+            stateInfo => AssertRefresh(first, stateInfo),
+            stateInfo => AssertRefresh(second, stateInfo)
         );
+
+        static void AssertRefresh(EventPayload lastEvent, StateInfo stateInfo)
+        {
+            var payload = Assert.Single(stateInfo.LastExecutedPayloads);
+            Assert.Equal(lastEvent.EventExecutionInfo.AggregateId, payload.EventExecutionInfo.AggregateId);
+            Assert.Equal(
+                ["SkillSummaryProjector"],
+                Assert.IsType<ProjectionRefreshRequested>(payload.EventData).ProjectorNames);
+        }
     }
 
     [Fact]

@@ -9,6 +9,7 @@ using EventSourcing.Shared.Interfaces;
 using EventSourcing.Shared.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
 using SharedModule.DistributedMessaging.Projections;
 using Moq;
 using OutboxProcessingModule.Application;
@@ -205,6 +206,35 @@ public sealed class ProjectionDeliveryHandlerTests
             OpeningDeposit + DeliveredDeposit, ((AccountStateData)refreshed.StateData).Money);
     }
 
+    [Fact]
+    public async Task AFailedProjectorIsRetriedWithoutRunningTheOthersAgain()
+    {
+        _failing.Failure = new InvalidOperationException("Projection failed");
+        var handler = CreateHandler(projections: [nameof(RecordingProjector), nameof(FailingProjector)]);
+
+        await handler.Handle(Body(nameof(RecordingProjector)), CancellationToken.None);
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.Handle(Body(nameof(FailingProjector)), CancellationToken.None));
+        _failing.Failure = null;
+        await handler.Handle(Body(nameof(FailingProjector)), CancellationToken.None);
+
+        Assert.Single(_first.Received);
+        Assert.Equal(2, _failing.Calls);
+    }
+
+    [Fact]
+    public async Task AProjectorThatLeftTheYamlIsSkipped()
+    {
+        await CreateHandler(projections: [nameof(RecordingProjector)])
+            .Handle(Body(nameof(SecondRecordingProjector)), CancellationToken.None);
+
+        Assert.Empty(_first.Received);
+        Assert.Empty(_second.Received);
+    }
+
+    private string Body(string projectorName) => JsonSerializer.Serialize(
+        new HandlerMessage(projectorName, SerializedPayloadMessage.FromPayload(Payload(DeliveredDeposit, 2))));
+
     private string RefreshBody(string projectorName) =>
         JsonSerializer.Serialize(SerializedPayloadMessage.FromPayload(EventPayload.Create(
             EventExecutor.FromDatabaseGuid(Guid.NewGuid()),
@@ -280,7 +310,8 @@ public sealed class ProjectionDeliveryHandlerTests
                 definitions, new ProjectorRegistry([ _first, _second, _failing ])),
             eventStore ?? CreateEventStore(history ?? CommittedHistory()),
             CreateCalculator(definitions),
-            checkpoints ?? new LocalProjectionCheckpointCache(new MemoryCache(new MemoryCacheOptions()))
+            checkpoints ?? new LocalProjectionCheckpointCache(new MemoryCache(new MemoryCacheOptions())),
+            NullLogger<ProjectionDeliveryHandler>.Instance
         );
     }
 

@@ -29,9 +29,9 @@ public sealed class OutboxDispatchStep(
         {
             // Routing runs before any send, so an unknown state machine fails
             // the whole set instead of publishing part of it.
-            var dispatches = _resolver.Resolve(rows);
+            var dispatches = await _resolver.Resolve(rows, cancellationToken);
 
-            if (dispatches.Any(dispatch => dispatch.Queues.Count > 0))
+            if (dispatches.Any(dispatch => dispatch.Deliveries.Count > 0))
                 await _publisher.Publish(dispatches, cancellationToken);
 
             await _repository.Complete(rows, cancellationToken);

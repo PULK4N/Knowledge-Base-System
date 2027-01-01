@@ -1,9 +1,8 @@
-using System.Text.Json;
 using EventSourcing.Core;
 using EventSourcing.Persistence.Interfaces;
-using EventSourcing.Persistence.Models;
 using EventSourcing.Shared.Interfaces;
 using EventSourcing.Shared.Models;
+using Microsoft.Extensions.Logging;
 using SharedModule.DistributedMessaging.Consuming;
 using SharedModule.DistributedMessaging.Projections;
 using SharedModule.DistributedMessaging.Queues;
@@ -11,39 +10,43 @@ using SharedModule.DistributedMessaging.Queues;
 namespace OutboxProcessingModule.Application;
 
 /// <summary>
-/// Rebuilds the aggregate from committed history unless the selected projector
-/// set has already completed a snapshot covering the delivered event. A refresh
+/// Runs the one projector a message names. Rebuilds the aggregate from committed history
+/// unless that projector has already completed a snapshot covering the delivered event. A refresh
 /// request always runs the projectors it names, because it follows no new event.
 /// </summary>
 public sealed class ProjectionDeliveryHandler(
     ProjectionSelector _selector,
     IEventStore _eventStore,
     StateCalculator _calculator,
-    IProjectionCheckpointCache _checkpoints
+    IProjectionCheckpointCache _checkpoints,
+    ILogger<ProjectionDeliveryHandler> _logger
 ) : IDeliveryHandler
 {
     public DeliveryRole Role => DeliveryRole.Projections;
 
     public async Task Handle(string body, CancellationToken cancellationToken)
     {
-        var wireRow = JsonSerializer.Deserialize<SerializedPayloadMessage>(body)
-            ?? throw new InvalidOperationException(
-                "The delivered body is not an outbox row.");
+        var message = HandlerMessage.Read(body);
 
         // Status, ExecutionAttempts and Version arrive as a send-time snapshot
         // and are never read or saved here.
-        var payload = wireRow.Deserialize().Payload;
+        var payload = message.Row.Deserialize().Payload;
         var info = payload.EventExecutionInfo;
 
-        if (payload.EventData is ProjectionRefreshRequested request)
+        var projectors = _selector.Select(message, payload);
+        if (projectors.Count == 0)
         {
-            await Project(_selector.Select(request), payload, cancellationToken);
+            _logger.LogWarning(
+                "Skipped projector {ProjectorName} for {EventName}: it is no longer selected for this event.",
+                message.HandlerName, info.EventName);
             return;
         }
 
-        var projectors = _selector.Select(info);
-        if (projectors.Count == 0)
+        if (payload.EventData is ProjectionRefreshRequested)
+        {
+            await Project(projectors, payload, cancellationToken);
             return;
+        }
 
         var checkpoint = await _checkpoints.Get(
             info.StateMachineId,

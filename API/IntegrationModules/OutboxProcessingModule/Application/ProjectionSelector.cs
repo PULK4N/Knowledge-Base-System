@@ -1,4 +1,5 @@
 using EventSourcing.Core.Interfaces;
+using EventSourcing.Core.Models;
 using EventSourcing.Shared.Interfaces;
 using EventSourcing.Shared.Models;
 using SharedModule.DistributedMessaging.Projections;
@@ -15,10 +16,12 @@ public sealed class ProjectionSelector(
     ProjectorRegistry _projectors
 )
 {
-    public List<string> SelectNames(EventExecutionInfo info)
+    public List<string> SelectNames(EventExecutionInfo info) =>
+        SelectNames(_definitions.Get(info.StateMachineId), info.EventName);
+
+    public static List<string> SelectNames(StateMachineDefinition definition, string eventName)
     {
-        var definition = _definitions.Get(info.StateMachineId);
-        definition.Events.TryGetValue(info.EventName, out var eventDefinition);
+        definition.Events.TryGetValue(eventName, out var eventDefinition);
 
         return definition.Projections
             .Concat(eventDefinition?.Projections ?? [ ])
@@ -29,6 +32,17 @@ public sealed class ProjectionSelector(
     public List<IProjector> Select(EventExecutionInfo info) =>
         SelectNames(info).Select(_projectors.GetRequired).ToList();
 
-    public List<IProjector> Select(ProjectionRefreshRequested request) =>
-        request.ProjectorNames.Select(_projectors.GetRequired).ToList();
+    /// <summary>The projectors one message runs; empty when its projector left the YAML since it was sent.</summary>
+    public List<IProjector> Select(HandlerMessage message, EventPayload payload)
+    {
+        var selected = payload.EventData is ProjectionRefreshRequested request
+            ? request.ProjectorNames
+            : SelectNames(payload.EventExecutionInfo);
+
+        return selected
+            .Where(name => message.IsForEveryHandler || name == message.HandlerName)
+            .Distinct(StringComparer.Ordinal)
+            .Select(_projectors.GetRequired)
+            .ToList();
+    }
 }

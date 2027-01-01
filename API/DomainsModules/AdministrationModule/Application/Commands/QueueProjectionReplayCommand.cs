@@ -44,9 +44,10 @@ public sealed class QueueProjectionReplayCommand(
         var lastEvents = await replayRepository.GetLastEvents(
             StateMachineId
         );
+        var projectorNames = ProjectorNames();
         var stateInfos = lastEvents.ToDictionary(
             payload => payload.EventExecutionInfo.AggregateId,
-            CreateStateInfo
+            payload => CreateStateInfo(payload, projectorNames)
         );
 
         if (stateInfos.Count > 0)
@@ -60,7 +61,20 @@ public sealed class QueueProjectionReplayCommand(
         );
     }
 
-    private static StateInfo CreateStateInfo(EventPayload payload)
+    private List<string> ProjectorNames()
+    {
+        var definition = definitionProvider.Get(StateMachineId);
+        return definition.Projections
+            .Concat(definition.Events.Values.SelectMany(eventDefinition => eventDefinition.Projections))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Asks for the projectors instead of sending the aggregate's last event again, because that
+    /// event would also start its hooks a second time.
+    /// </summary>
+    private static StateInfo CreateStateInfo(EventPayload payload, List<string> projectorNames)
     {
         var executionInfo = payload.EventExecutionInfo;
         var stateInfo = StateInfo.Create(
@@ -70,7 +84,15 @@ public sealed class QueueProjectionReplayCommand(
         );
         stateInfo.CurrentOrderNumber = executionInfo.OrderNumber;
         stateInfo.LastUpdateTimestamp = executionInfo.Timestamp;
-        stateInfo.LastExecutedPayloads = [payload];
+        stateInfo.LastExecutedPayloads =
+        [
+            EventPayload.Create(
+                executionInfo.EventExecutor,
+                executionInfo.AggregateId,
+                executionInfo.StateMachineId,
+                new ProjectionRefreshRequested(projectorNames)
+            )
+        ];
 
         return stateInfo;
     }

@@ -5,6 +5,7 @@ using OutboxProcessingModule.Application;
 using OutboxProcessingModule.Hosting;
 using OutboxProcessingModule.Persistence;
 using SharedModule.DistributedMessaging.Consuming;
+using SharedModule.DistributedMessaging.Hooks;
 using SharedModule.DistributedMessaging.Projections;
 using SharedModule.DistributedMessaging.Publishing;
 
@@ -25,6 +26,7 @@ public static class Registration
         services.AddMemoryCache();
         services.TryAddSingleton<IProjectionCheckpointCache, LocalProjectionCheckpointCache>();
         services.AddScoped<ProjectionSelector>();
+        services.AddScoped<IHookSource, StateMachineHookSource>();
         services.AddScoped<IOutboxQueueResolver, OutboxQueueResolver>();
         services.AddScoped<IOutboxDispatchRepository, OutboxDispatchRepository>();
         services.AddScoped<OutboxDispatchStep>();

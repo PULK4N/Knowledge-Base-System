@@ -1,11 +1,11 @@
 using System.Text.Json;
-using EventSourcing.Core.Interfaces;
 using EventSourcing.Persistence.Models;
 using EventSourcing.Shared.Interfaces;
 using EventSourcing.Shared.Models;
-using Moq;
+using Microsoft.Extensions.Logging.Abstractions;
 using OutboxProcessingModule.Application;
 using OutboxProcessingModule.Tests.TestModels;
+using SharedModule.DistributedMessaging.Hooks;
 using SharedModule.DistributedMessaging.Queues;
 
 namespace OutboxProcessingModule.Tests;
@@ -14,21 +14,31 @@ namespace OutboxProcessingModule.Tests;
 public sealed class HookDeliveryHandlerTests
 {
     private readonly AggregateId _aggregateId = new(Guid.NewGuid());
+    private readonly RecordingHook _first = new();
+    private readonly RecordingHook _second = new();
 
     [Fact]
     public void TheHandlerOnlyServesTheHooksRole() =>
-        Assert.Equal(DeliveryRole.Hooks, new HookDeliveryHandler(Mock.Of<IEventHookProvider>()).Role);
+        Assert.Equal(DeliveryRole.Hooks, Handler().Role);
+
+    [Theory]
+    [InlineData("First", 1, 0)]
+    [InlineData("Second", 0, 1)]
+    [InlineData("Removed", 0, 0)]
+    public async Task AMessageRunsOnlyTheHookItNames(string hookName, int firstRuns, int secondRuns)
+    {
+        await Handler().Handle(Body(hookName), CancellationToken.None);
+
+        Assert.Equal(firstRuns, _first.Received.Count);
+        Assert.Equal(secondRuns, _second.Received.Count);
+    }
 
     [Fact]
-    public async Task EverySelectedHookRunsWithTheDeliveredEvent()
+    public async Task AMessageSentBeforeTheUpdateRunsEveryHookWithTheDeliveredEvent()
     {
-        var first = new RecordingHook();
-        var second = new RecordingHook();
-        var handler = new HookDeliveryHandler(Provider(first, second));
+        await Handler().Handle(JsonSerializer.Serialize(Row()), CancellationToken.None);
 
-        await handler.Handle(Body(), CancellationToken.None);
-
-        foreach (var hook in new[] { first, second })
+        foreach (var hook in new[] { _first, _second })
         {
             var payload = Assert.Single(hook.Received);
             Assert.Equal(_aggregateId, payload.EventExecutionInfo.AggregateId);
@@ -37,30 +47,32 @@ public sealed class HookDeliveryHandlerTests
     }
 
     [Fact]
-    public async Task AFailingHookFailsTheDelivery()
+    public async Task AFailingHookFailsOnlyItsOwnDelivery()
     {
-        var hook = new Mock<IEventHook>();
-        hook.Setup(value => value.Execute(It.IsAny<EventPayload>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("The hook failed."));
-        var handler = new HookDeliveryHandler(Provider(hook.Object));
+        _second.Failure = new InvalidOperationException("The hook failed.");
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(Body(), CancellationToken.None));
+        await Handler().Handle(Body("First"), CancellationToken.None);
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Handler().Handle(Body("Second"), CancellationToken.None));
+
+        Assert.Single(_first.Received);
     }
 
     [Fact]
     public async Task ABodyThatIsNotAnOutboxRowFails() =>
         await Assert.ThrowsAnyAsync<Exception>(
-            () => new HookDeliveryHandler(Provider()).Handle("null", CancellationToken.None));
+            () => Handler().Handle("null", CancellationToken.None));
 
-    private static IEventHookProvider Provider(params IEventHook[] hooks)
-    {
-        var provider = new Mock<IEventHookProvider>();
-        provider.Setup(value => value.GetHooks(It.IsAny<EventPayload>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(hooks.ToList());
-        return provider.Object;
-    }
+    private HookDeliveryHandler Handler() => new(
+        [
+            new FixedHookSource(new() { ["First"] = _first }),
+            new FixedHookSource(new() { ["Second"] = _second })
+        ],
+        NullLogger<HookDeliveryHandler>.Instance);
 
-    private string Body()
+    private string Body(string hookName) => JsonSerializer.Serialize(new HandlerMessage(hookName, Row()));
+
+    private SerializedPayloadMessage Row()
     {
         var row = SerializedPayloadMessage.FromPayload(new EventPayload
         {
@@ -77,17 +89,27 @@ public sealed class HookDeliveryHandlerTests
             }
         });
         row.Id = 3;
-        return JsonSerializer.Serialize(row);
+        return row;
+    }
+
+    private sealed class FixedHookSource(Dictionary<string, IEventHook> hooks) : IHookSource
+    {
+        public Task<List<string>> GetHookNames(EventExecutionInfo info, CancellationToken cancellationToken) =>
+            Task.FromResult(hooks.Keys.ToList());
+
+        public Task<IEventHook?> Find(string hookName, EventPayload payload, CancellationToken cancellationToken) =>
+            Task.FromResult(hooks.GetValueOrDefault(hookName));
     }
 
     private sealed class RecordingHook : IEventHook
     {
+        public Exception? Failure { get; set; }
         public List<EventPayload> Received { get; } = [];
 
         public Task Execute(EventPayload payload, CancellationToken cancellationToken = default)
         {
             Received.Add(payload);
-            return Task.CompletedTask;
+            return Failure is null ? Task.CompletedTask : Task.FromException(Failure);
         }
     }
 }

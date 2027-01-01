@@ -30,20 +30,18 @@ public sealed class TransactionalOutboxPublisher(
 
             foreach (var dispatch in dispatches)
             {
-                if (dispatch.Queues.Count == 0)
-                    continue;
-
-                // The stored row is the message. Copying it never re-serializes
-                // the event, so dispatch cannot change the event schema.
-                var body = JsonSerializer.Serialize(dispatch.Row);
-
-                foreach (var queueName in dispatch.Queues)
+                foreach (var delivery in dispatch.Deliveries)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
                     using var producer = session.CreateProducer(
-                        session.GetQueue(queueName));
+                        session.GetQueue(delivery.QueueName));
                     producer.DeliveryMode = MsgDeliveryMode.Persistent;
+
+                    // The stored row travels unchanged. Copying it never re-serializes
+                    // the event, so dispatch cannot change the event schema.
+                    var body = JsonSerializer.Serialize(
+                        new HandlerMessage(delivery.HandlerName, dispatch.Row));
 
                     await producer.SendAsync(session.CreateTextMessage(body));
                 }

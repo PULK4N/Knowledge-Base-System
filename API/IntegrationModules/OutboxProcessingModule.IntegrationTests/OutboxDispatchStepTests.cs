@@ -145,8 +145,10 @@ public sealed class OutboxDispatchStepTests : IDisposable
 /// </summary>
 internal sealed class FixedQueueResolver(List<string> _queues) : IOutboxQueueResolver
 {
-    public List<string> ResolveQueues(SerializedPayloadMessage row) => _queues;
-
-    public List<OutboxDispatch> Resolve(List<SerializedPayloadMessage> rows) =>
-        rows.Select(row => new OutboxDispatch(row, _queues)).ToList();
+    public Task<List<OutboxDispatch>> Resolve(
+        List<SerializedPayloadMessage> rows, CancellationToken cancellationToken) =>
+        Task.FromResult(rows
+            .Select(row => new OutboxDispatch(
+                row, _queues.Select(queue => new HandlerDelivery(queue, "Handler")).ToList()))
+            .ToList());
 }

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using EventSourcing.Persistence.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 using OutboxProcessingModule.Application;
@@ -35,7 +34,7 @@ public sealed class TransactionalOutboxPublisherTests : IDisposable
         await _publisher.Publish(
             [
                 new OutboxDispatch(
-                    row, [ ArtemisBroker.ProjectionsQueue, ArtemisBroker.HooksQueue ])
+                    row, [ Delivery(ArtemisBroker.ProjectionsQueue), Delivery(ArtemisBroker.HooksQueue) ])
             ],
             CancellationToken.None);
 
@@ -57,9 +56,9 @@ public sealed class TransactionalOutboxPublisherTests : IDisposable
                 [
                     new OutboxDispatch(
                         delivered,
-                        [ ArtemisBroker.ProjectionsQueue, ArtemisBroker.HooksQueue ]),
+                        [ Delivery(ArtemisBroker.ProjectionsQueue), Delivery(ArtemisBroker.HooksQueue) ]),
                     new OutboxDispatch(
-                        undeliverable, [ ArtemisBroker.UnprovisionedQueue ])
+                        undeliverable, [ Delivery(ArtemisBroker.UnprovisionedQueue) ])
                 ],
                 CancellationToken.None));
 
@@ -74,8 +73,8 @@ public sealed class TransactionalOutboxPublisherTests : IDisposable
 
         var task = _publisher.Publish(
             [
-                new OutboxDispatch(Row(), [ ArtemisBroker.ProjectionsQueue ]),
-                new OutboxDispatch(Row(), [ ArtemisBroker.ProjectionsQueue ])
+                new OutboxDispatch(Row(), [ Delivery(ArtemisBroker.ProjectionsQueue) ]),
+                new OutboxDispatch(Row(), [ Delivery(ArtemisBroker.ProjectionsQueue) ])
             ],
             cancellation.Token);
 
@@ -101,13 +100,15 @@ public sealed class TransactionalOutboxPublisherTests : IDisposable
         var row = Row();
 
         await _publisher.Publish(
-            [ new OutboxDispatch(row, [ ArtemisBroker.ProjectionsQueue ]) ],
+            [ new OutboxDispatch(row, [ Delivery(ArtemisBroker.ProjectionsQueue) ]) ],
             CancellationToken.None);
 
         var body = Assert.Single(
             ArtemisBroker.ReceiveAll(ArtemisBroker.ProjectionsQueue, 1));
-        var wireRow = JsonSerializer.Deserialize<SerializedPayloadMessage>(body)
-            ?? throw new InvalidOperationException("The message body was not a row.");
+        var message = HandlerMessage.Read(body);
+        var wireRow = message.Row;
+
+        Assert.Equal("Handler", message.HandlerName);
 
         Assert.Equal(row.Id, wireRow.Id);
         Assert.Equal(row.AggregateId, wireRow.AggregateId);
@@ -128,7 +129,7 @@ public sealed class TransactionalOutboxPublisherTests : IDisposable
 
         var first = Row();
         await _publisher.Publish(
-            [ new OutboxDispatch(first, [ ArtemisBroker.ProjectionsQueue ]) ],
+            [ new OutboxDispatch(first, [ Delivery(ArtemisBroker.ProjectionsQueue) ]) ],
             CancellationToken.None);
 
         var mine = (await ArtemisBroker.ConnectionIds()).Except(others).ToList();
@@ -137,7 +138,7 @@ public sealed class TransactionalOutboxPublisherTests : IDisposable
 
         var second = Row();
         await _publisher.Publish(
-            [ new OutboxDispatch(second, [ ArtemisBroker.ProjectionsQueue ]) ],
+            [ new OutboxDispatch(second, [ Delivery(ArtemisBroker.ProjectionsQueue) ]) ],
             CancellationToken.None);
 
         var bodies = ArtemisBroker.ReceiveAll(ArtemisBroker.ProjectionsQueue, 2);
@@ -154,6 +155,7 @@ public sealed class TransactionalOutboxPublisherTests : IDisposable
         return row;
     }
 
-    private static long IdOf(string body) =>
-        JsonSerializer.Deserialize<SerializedPayloadMessage>(body)!.Id;
+    private static HandlerDelivery Delivery(string queueName) => new(queueName, "Handler");
+
+    private static long IdOf(string body) => HandlerMessage.Read(body).Row.Id;
 }

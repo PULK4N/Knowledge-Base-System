@@ -77,13 +77,11 @@ public sealed class NmsQueueSubscriptionTests : IDisposable
             _connections, NullLogger<TransactionalOutboxPublisher>.Instance);
 
         await publisher.Publish(
-            [ new OutboxDispatch(row, [ ArtemisBroker.ProjectionsQueue ]) ],
+            [ new OutboxDispatch(row, [ new HandlerDelivery(ArtemisBroker.ProjectionsQueue, "Handler") ]) ],
             CancellationToken.None);
 
         return row;
     }
 
-    private static long IdOf(string? body) =>
-        System.Text.Json.JsonSerializer
-            .Deserialize<SerializedPayloadMessage>(body!)!.Id;
+    private static long IdOf(string? body) => HandlerMessage.Read(body!).Row.Id;
 }

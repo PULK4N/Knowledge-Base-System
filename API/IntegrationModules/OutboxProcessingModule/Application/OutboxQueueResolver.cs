@@ -1,46 +1,53 @@
 using EventSourcing.Core.Interfaces;
-using EventSourcing.Core.Models;
 using EventSourcing.Persistence.Models;
 using EventSourcing.Persistence.Serialization;
 using EventSourcing.Shared.Models;
+using SharedModule.DistributedMessaging.Hooks;
+using SharedModule.DistributedMessaging.Projections;
 using SharedModule.DistributedMessaging.Queues;
 
 namespace OutboxProcessingModule.Application;
 
 /// <summary>
-/// Decides which queues an outbox row is published to, reading only the stored
-/// execution info and the state machine definition. Handler instances and event
-/// data are never touched here, so routing costs one deserialization per row.
+/// Decides which handlers an outbox row must reach. Every projector and hook gets its own message,
+/// so a failure retries only the handler that failed. Handler instances are never touched here.
 /// </summary>
 public sealed class OutboxQueueResolver(
-    IStateMachineDefinitionProvider _definitions
+    IStateMachineDefinitionProvider _definitions,
+    IEnumerable<IHookSource> _hookSources
 ) : IOutboxQueueResolver
 {
-    public List<OutboxDispatch> Resolve(List<SerializedPayloadMessage> rows) =>
-        rows.Select(row => new OutboxDispatch(row, ResolveQueues(row))).ToList();
-
-    public List<string> ResolveQueues(SerializedPayloadMessage row)
+    public async Task<List<OutboxDispatch>> Resolve(
+        List<SerializedPayloadMessage> rows, CancellationToken cancellationToken)
     {
-        var info = EventJsonSerializer.Deserialize<EventExecutionInfo>(
-            row.SerializedEventExecutionInfo
-        );
-
-        var definition = _definitions.Get(info.StateMachineId);
-        definition.Events.TryGetValue(info.EventName, out var eventDefinition);
-
-        var queues = new List<string>();
-
-        if (HasProjections(definition, eventDefinition))
-            queues.Add(QueueNames.For(info.StateMachineId, DeliveryRole.Projections));
-
-        if (eventDefinition is { Hooks.Count: > 0 })
-            queues.Add(QueueNames.For(info.StateMachineId, DeliveryRole.Hooks));
-
-        return queues;
+        var dispatches = new List<OutboxDispatch>();
+        foreach (var row in rows)
+            dispatches.Add(new OutboxDispatch(row, await ResolveDeliveries(row, cancellationToken)));
+        return dispatches;
     }
 
-    private static bool HasProjections(
-        StateMachineDefinition definition,
-        StateMachineEventDefinition? eventDefinition
-    ) => definition.Projections.Count > 0 || eventDefinition?.Projections.Count > 0;
+    private async Task<List<HandlerDelivery>> ResolveDeliveries(
+        SerializedPayloadMessage row, CancellationToken cancellationToken)
+    {
+        var info = EventJsonSerializer.Deserialize<EventExecutionInfo>(row.SerializedEventExecutionInfo);
+        var projectionsQueue = QueueNames.For(info.StateMachineId, DeliveryRole.Projections);
+
+        if (info.EventName == nameof(ProjectionRefreshRequested))
+            return EventJsonSerializer.Deserialize<ProjectionRefreshRequested>(row.SerializedEventData)
+                .ProjectorNames
+                .Distinct(StringComparer.Ordinal)
+                .Select(name => new HandlerDelivery(projectionsQueue, name))
+                .ToList();
+
+        var deliveries = ProjectionSelector.SelectNames(_definitions.Get(info.StateMachineId), info.EventName)
+            .Select(name => new HandlerDelivery(projectionsQueue, name))
+            .ToList();
+
+        var hooksQueue = QueueNames.For(info.StateMachineId, DeliveryRole.Hooks);
+        foreach (var source in _hookSources)
+            deliveries.AddRange((await source.GetHookNames(info, cancellationToken))
+                .Select(name => new HandlerDelivery(hooksQueue, name)));
+
+        return deliveries;
+    }
 }

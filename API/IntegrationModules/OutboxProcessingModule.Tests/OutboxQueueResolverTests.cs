@@ -1,7 +1,10 @@
 using EventSourcing.Core.Models;
+using EventSourcing.Persistence.Models;
+using EventSourcing.Persistence.Serialization;
 using EventSourcing.Shared.Exceptions;
 using OutboxProcessingModule.Application;
 using SharedModule.DistributedMessaging.Projections;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace OutboxProcessingModule.Tests;
 
@@ -15,7 +18,7 @@ public sealed class OutboxQueueResolverTests
     private const string HooksQueue =
         "knowledge-base.skills-state-machine.hooks";
 
-    public static TheoryData<StateMachineDefinition, List<string>> RoutingCases() => new()
+    public static TheoryData<StateMachineDefinition, List<HandlerDelivery>> RoutingCases() => new()
     {
         {
             TestData.Definition(
@@ -26,7 +29,7 @@ public sealed class OutboxQueueResolverTests
                     [EventName] = TestData.Event()
                 }
             ),
-            [ ProjectionsQueue ]
+            [ new HandlerDelivery(ProjectionsQueue, "SkillSummaryProjector") ]
         },
         {
             TestData.Definition(
@@ -37,7 +40,7 @@ public sealed class OutboxQueueResolverTests
                         projections: [ "SkillSearchProjector" ])
                 }
             ),
-            [ ProjectionsQueue ]
+            [ new HandlerDelivery(ProjectionsQueue, "SkillSearchProjector") ]
         },
         {
             TestData.Definition(
@@ -48,7 +51,7 @@ public sealed class OutboxQueueResolverTests
                     [EventName] = TestData.Event(hooks: [ "NotifySkillHook" ])
                 }
             ),
-            [ ProjectionsQueue, HooksQueue ]
+            [ new HandlerDelivery(ProjectionsQueue, "SkillSummaryProjector"), new HandlerDelivery(HooksQueue, "NotifySkillHook") ]
         },
         {
             TestData.Definition(
@@ -58,7 +61,7 @@ public sealed class OutboxQueueResolverTests
                     [EventName] = TestData.Event(hooks: [ "NotifySkillHook" ])
                 }
             ),
-            [ HooksQueue ]
+            [ new HandlerDelivery(HooksQueue, "NotifySkillHook") ]
         },
         {
             TestData.Definition(
@@ -73,78 +76,97 @@ public sealed class OutboxQueueResolverTests
         {
             TestData.Definition(StateMachineId),
             [ ]
+        },
+        {
+            TestData.Definition(
+                StateMachineId,
+                projections: [ "SkillSummaryProjector", "SkillListProjector" ],
+                events: new Dictionary<string, StateMachineEventDefinition>
+                {
+                    [EventName] = TestData.Event(hooks: [ "NotifySkillHook", "IndexSkillHook" ])
+                }
+            ),
+            [
+                new HandlerDelivery(ProjectionsQueue, "SkillSummaryProjector"),
+                new HandlerDelivery(ProjectionsQueue, "SkillListProjector"),
+                new HandlerDelivery(HooksQueue, "NotifySkillHook"),
+                new HandlerDelivery(HooksQueue, "IndexSkillHook")
+            ]
         }
     };
 
     [Theory]
     [MemberData(nameof(RoutingCases))]
-    public void ResolveQueuesRoutesByDeclaredProjectionsAndHooks(
+    public async Task EveryDeclaredProjectorAndHookGetsItsOwnDelivery(
         StateMachineDefinition definition,
-        List<string> expectedQueues
+        List<HandlerDelivery> expected
     )
     {
-        var resolver = new OutboxQueueResolver(new TestDefinitionProvider(definition));
         var row = TestData.Row(TestData.ExecutionInfo(StateMachineId, EventName));
 
-        Assert.Equal(expectedQueues, resolver.ResolveQueues(row));
+        Assert.Equal(expected, await Deliveries(row, definition));
     }
 
     [Fact]
-    public void ARefreshRequestNeverReachesTheHooksQueue()
-    {
-        var resolver = new OutboxQueueResolver(new TestDefinitionProvider(
-            TestData.Definition(
-                StateMachineId,
-                projections: [ "SkillSearchProjector" ],
-                events: new Dictionary<string, StateMachineEventDefinition>
-                {
-                    [EventName] = TestData.Event(hooks: [ "NotifySkillHook" ])
-                }
-            )));
-        var row = TestData.Row(
-            TestData.ExecutionInfo(StateMachineId, nameof(ProjectionRefreshRequested)));
-
-        Assert.Equal([ ProjectionsQueue ], resolver.ResolveQueues(row));
-    }
-
-    [Fact]
-    public void ResolveQueuesThrowsForAnUnknownStateMachine()
-    {
-        var resolver = new OutboxQueueResolver(new TestDefinitionProvider());
-        var row = TestData.Row(TestData.ExecutionInfo("missing-state-machine", EventName));
-
-        Assert.Throws<StateMachineNotRegisteredException>(
-            () => resolver.ResolveQueues(row));
-    }
-
-    [Fact]
-    public void ResolvePairsEveryRowWithItsQueues()
+    public async Task ARefreshRequestReachesOnlyTheProjectorsItNames()
     {
         var definition = TestData.Definition(
+            StateMachineId,
+            projections: [ "SkillSummaryProjector", "SkillSearchProjector" ],
+            events: new Dictionary<string, StateMachineEventDefinition>
+            {
+                [EventName] = TestData.Event(hooks: [ "NotifySkillHook" ])
+            });
+        var row = TestData.Row(
+            TestData.ExecutionInfo(StateMachineId, nameof(ProjectionRefreshRequested)));
+        row.SerializedEventData = EventJsonSerializer.SerializeRuntimeObject(
+            new ProjectionRefreshRequested([ "SkillSearchProjector" ]));
+
+        Assert.Equal(
+            [ new HandlerDelivery(ProjectionsQueue, "SkillSearchProjector") ],
+            await Deliveries(row, definition));
+    }
+
+    [Fact]
+    public async Task AnUnknownStateMachineFailsTheWholeSet()
+    {
+        var row = TestData.Row(TestData.ExecutionInfo("missing-state-machine", EventName));
+
+        await Assert.ThrowsAsync<StateMachineNotRegisteredException>(() => Deliveries(row));
+    }
+
+    [Fact]
+    public async Task EveryRowKeepsItsOwnDeliveries()
+    {
+        var resolver = Resolver(TestData.Definition(
             StateMachineId,
             projections: [ "SkillSummaryProjector" ],
             events: new Dictionary<string, StateMachineEventDefinition>
             {
                 [EventName] = TestData.Event(),
                 ["SkillDeletedV1"] = TestData.Event(hooks: [ "NotifySkillHook" ])
-            }
-        );
-        var resolver = new OutboxQueueResolver(new TestDefinitionProvider(definition));
+            }));
 
-        var dispatches = resolver.Resolve(
+        var dispatches = await resolver.Resolve(
             [
                 TestData.Row(TestData.ExecutionInfo(StateMachineId, EventName)),
                 TestData.Row(TestData.ExecutionInfo(StateMachineId, "SkillDeletedV1"))
-            ]
-        );
+            ],
+            CancellationToken.None);
 
-        Assert.Equal(
-            [ ProjectionsQueue ],
-            dispatches[0].Queues
-        );
-        Assert.Equal(
-            [ ProjectionsQueue, HooksQueue ],
-            dispatches[1].Queues
-        );
+        Assert.Single(dispatches[0].Deliveries);
+        Assert.Equal(2, dispatches[1].Deliveries.Count);
+    }
+
+    private static async Task<List<HandlerDelivery>> Deliveries(
+        SerializedPayloadMessage row, params StateMachineDefinition[] definitions) =>
+        Assert.Single(await Resolver(definitions).Resolve([ row ], CancellationToken.None)).Deliveries;
+
+    private static OutboxQueueResolver Resolver(params StateMachineDefinition[] definitions)
+    {
+        var provider = new TestDefinitionProvider(definitions);
+        return new OutboxQueueResolver(
+            provider,
+            [ new StateMachineHookSource(provider, new ServiceCollection().BuildServiceProvider()) ]);
     }
 }
