@@ -18,7 +18,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 import kb_mcp
 
-GROUPS = "feature policy skill memory project host task schedule knowledge".split()
+GROUPS = "feature policy skill memory project host task schedule lua_hook knowledge".split()
 ID = "00000000-0000-0000-0000-000000000001"
 
 
@@ -62,6 +62,9 @@ class AgentScriptTests(unittest.TestCase):
              {"cron": "0 7 * * 1", "timeZone": "Europe/Belgrade"}),
             ("schedule/run/list", [ID, "--page", "2"], "schedule_run_list", {"scheduleId": ID, "page": 2}),
             ("schedule/pause", [ID, "3"], "schedule_pause", {"scheduleId": ID, "revision": 3}),
+            ("lua_hook/get", [ID], "lua_hook_get", {"hookId": ID}),
+            ("lua_hook/disable", [ID], "lua_hook_disable", {"hookId": ID}),
+            ("lua_hook/event/list", ["--search", "task"], "lua_hook_event_list", {"search": "task"}),
             ("schedule/run/start", [ID, "3"], "schedule_run_start", {"scheduleId": ID, "revision": 3}),
         ]
         for path, args, name, expected in cases:

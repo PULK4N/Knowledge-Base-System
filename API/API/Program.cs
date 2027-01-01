@@ -23,6 +23,11 @@ using FeatureModule.Application.Commands;
 using FeatureModule.Domain;
 using FeatureModule.MCP;
 using Microsoft.AspNetCore.Authorization;
+using HookModule.API.Controllers;
+using HookModule.Application;
+using HookModule.Application.Commands;
+using HookModule.Domain;
+using HookModule.MCP;
 using Microsoft.AspNetCore.Identity;
 using IdentityModule.API.Authentication;
 using IdentityModule.API.Controllers;
@@ -122,6 +127,7 @@ builder.Services
     .AddApplicationPart(typeof(ProjectPoliciesController).Assembly)
     .AddApplicationPart(typeof(SandboxRunnerController).Assembly)
     .AddApplicationPart(typeof(SchedulesController).Assembly)
+    .AddApplicationPart(typeof(LuaHooksController).Assembly)
     .AddApplicationPart(typeof(TasksController).Assembly);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -155,6 +161,7 @@ builder.Services.RegisterEventSourcingCore(
     typeof(SettingsStateData).Assembly,
     typeof(AccountStateData).Assembly,
     typeof(ScheduleStateData).Assembly,
+    typeof(LuaHookStateData).Assembly,
     typeof(TaskStateData).Assembly,
     typeof(ProjectionRefreshRequested).Assembly
 );
@@ -171,6 +178,7 @@ builder.Services.RegisterActions(
     typeof(CreateAgentCommand).Assembly,
     typeof(RequestHostActionCommand).Assembly,
     typeof(SaveScheduleCommand).Assembly,
+    typeof(CreateLuaHookCommand).Assembly,
     typeof(SpawnAgentsCommand).Assembly
 );
 builder.Services.RegisterSettingsModuleApplication();
@@ -181,6 +189,7 @@ builder.Services.AddHttpClient<ISandboxServer, HttpSandboxServer>(client => clie
 builder.Services.RegisterSandboxModuleApplication();
 builder.Services.RegisterTaskModuleApplication();
 builder.Services.RegisterScheduleModuleApplication();
+builder.Services.RegisterHookModuleApplication(builder.Configuration);
 builder.Services.RegisterMemoryModuleApi();
 builder.Services.AddSingleton<
     IPasswordHasher<AccountStateData>,
@@ -215,6 +224,7 @@ builder.Services
             .Concat(SandboxMcpFunctions.Create())
             .Concat(AgentTaskMcpFunctions.Create())
             .Concat(ScheduleMcpFunctions.Create())
+            .Concat(LuaHookMcpFunctions.Create())
             .Select(
                 function =>
                     ModelContextProtocol.Server.McpServerTool.Create(

@@ -63,6 +63,10 @@ The schedule scripts (`scripts/schedule/`) need an administrator's key and are r
 schedule can run scripts on the host. `create.py` and `update.py` read the schedule from a JSON file; `create.py --help`
 shows its format. Changes take the revision that `get.py` prints.
 
+The Lua hook scripts (`scripts/lua_hook/`) need an administrator's key. `create.py`, `update.py` and `test.py` read the
+Lua from a file; their `--help` shows what the script receives. `update.py` keeps every field not given. `test.py` runs
+a script once with an event and a state from JSON files, and really sends its HTTP requests.
+
 A script that makes several calls takes the path of its main tool. Every tool that
 edits content also gets `append.py` and `prepend.py` next to its `update.py`
 (`scripts/skill/append.py`, `scripts/skill/reference/prepend.py`). Read scripts use positional arguments for required values and named options for optional filters. For instance, run `python scripts/skill/search.py "how to write a plan" plan` from this repository. Use `--help` for the script’s arguments.
@@ -125,6 +129,7 @@ python -m unittest scripts/tests/test_runtime_scripts.py
 ```
 
 `python -m unittest scripts/tests/test_schedule_scripts.py` checks the schedule file without the Knowledge Base.
+`python -m unittest scripts/tests/test_lua_hook_scripts.py` does the same for the Lua hook scripts.
 
 The refused-key test is skipped while the API runs with `Authentication__Enabled=false`.
 
