@@ -27,6 +27,18 @@
   </a>
   <a
     role="tab"
+    id="hooks-tab"
+    aria-controls="administration-panel"
+    routerLink="hooks"
+    routerLinkActive="active"
+    #hooksLink="routerLinkActive"
+    [routerLinkActiveOptions]="tabMatch"
+    [attr.aria-selected]="hooksLink.isActive"
+  >
+    Hooks
+  </a>
+  <a
+    role="tab"
     id="projections-tab"
     aria-controls="administration-panel"
     routerLink="projections"

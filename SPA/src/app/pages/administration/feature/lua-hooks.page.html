@@ -1,0 +1,52 @@
+@if (vm$ | async; as vm) {
+  <section class="settings-panel surface-card">
+    <div class="panel-heading">
+      <div>
+        <h2>Hooks</h2>
+        <p>Lua scripts that run after a backend event is saved. Changes take effect immediately.</p>
+      </div>
+      <button type="button" class="primary-action" (click)="openCreate()">+ Create hook</button>
+    </div>
+
+    @if (vm.state.command.status === 'done') {
+      <p class="panel-result success" role="status">{{ vm.state.command.message }}</p>
+    } @else if (vm.state.command.status === 'error') {
+      <p class="panel-result error" role="alert">{{ vm.state.command.message }}</p>
+    }
+
+    @if (vm.state.editor.mode !== 'none') {
+      <div class="editor">
+        <h3>{{ vm.state.editor.mode === 'create' ? 'New hook' : 'Edit hook' }}</h3>
+        <app-lua-hook-form
+          [hook]="vm.state.editor.mode === 'edit' ? vm.state.editor.hook : null"
+          [events]="vm.events"
+          [saving]="vm.state.command.status === 'busy'"
+          [test]="vm.test"
+          (saved)="save(vm.state.editor.mode === 'edit' ? vm.state.editor.hook.id : null, $event)"
+          (testRequested)="runTest($event)"
+          (cancelled)="closeEditor()"
+        />
+      </div>
+    }
+
+    @if (vm.load.status === 'loading') {
+      <p class="panel-message" role="status">Loading hooks…</p>
+    } @else if (vm.load.status === 'error') {
+      <div class="panel-result error" role="alert">
+        <strong>Hooks could not be loaded</strong>
+        <span>{{ vm.load.message }}</span>
+        <button type="button" class="retry-button" (click)="reload()">Try again</button>
+      </div>
+    } @else if (vm.load.data.length === 0) {
+      <p class="panel-message">No hooks yet.</p>
+    } @else {
+      <app-lua-hook-list
+        [hooks]="vm.load.data"
+        [disabled]="vm.state.command.status === 'busy'"
+        (editRequested)="openEdit($event)"
+        (switchRequested)="switchHook($event)"
+        (deleteConfirmed)="deleteHook($event)"
+      />
+    }
+  </section>
+}

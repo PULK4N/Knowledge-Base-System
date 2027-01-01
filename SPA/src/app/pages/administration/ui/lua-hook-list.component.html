@@ -1,0 +1,26 @@
+<ul>
+  @for (hook of hooks; track hook.id) {
+    <li [class.off]="!hook.isEnabled">
+      <div class="hook-name">
+        <strong>{{ hook.name }}</strong>
+        <small>{{ hook.eventName }} · changed {{ hook.updatedAt | date: 'medium' }}</small>
+      </div>
+      <div class="hook-actions">
+        @if (confirmingId() === hook.id) {
+          <span>Delete this hook?</span>
+          <button type="button" class="danger" [disabled]="disabled" (click)="confirmDelete(hook)">Confirm</button>
+          <button type="button" (click)="confirmingId.set(null)">Cancel</button>
+        } @else {
+          <button type="button" role="switch" [attr.aria-checked]="hook.isEnabled" [disabled]="disabled"
+            [attr.aria-label]="'Hook ' + hook.name" (click)="switchRequested.emit(hook)">
+            {{ hook.isEnabled ? 'On' : 'Off' }}
+          </button>
+          <button type="button" [disabled]="disabled" [attr.aria-label]="'Edit hook ' + hook.name"
+            (click)="editRequested.emit(hook)">Edit</button>
+          <button type="button" class="danger" [disabled]="disabled" [attr.aria-label]="'Delete hook ' + hook.name"
+            (click)="confirmingId.set(hook.id)">Delete</button>
+        }
+      </div>
+    </li>
+  }
+</ul>

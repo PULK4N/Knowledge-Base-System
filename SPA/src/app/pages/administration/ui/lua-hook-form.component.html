@@ -1,0 +1,91 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <label class="form-field">
+    Name
+    <input formControlName="name" autocomplete="off" />
+    @if (form.controls.name.touched && form.controls.name.invalid) {
+      <small class="field-error">Enter a name.</small>
+    }
+  </label>
+
+  <label class="form-field">
+    Event
+    <input formControlName="eventName" list="lua-hook-events" autocomplete="off" spellcheck="false" />
+    <small>Without a version, such as AgentTaskCompleted, the hook also runs on later versions of the event.</small>
+    @if (form.controls.eventName.touched && form.controls.eventName.invalid) {
+      <small class="field-error">Choose an event.</small>
+    }
+  </label>
+  <datalist id="lua-hook-events">
+    @for (event of events; track event.stateMachineId + event.family) {
+      <option [value]="event.family">All versions</option>
+      @for (version of event.versions; track version) {
+        @if (version !== event.family) { <option [value]="version"></option> }
+      }
+    }
+  </datalist>
+
+  <label class="form-field">
+    Lua script
+    <textarea class="code-field" formControlName="script" rows="16" spellcheck="false"></textarea>
+    @if (form.controls.script.touched && form.controls.script.invalid) {
+      <small class="field-error">Enter a script.</small>
+    }
+  </label>
+  <details>
+    <summary>What the script can use</summary>
+    <ul>
+      <li><code>event</code>: id, name, aggregateId, stateMachineId, orderNumber, timestamp, executor, data</li>
+      <li><code>state</code>: the state right after the event</li>
+      <li><code>config</code>: the values under <code>Hooks:Values</code> in appsettings</li>
+      <li><code>http.request({{ '{' }} method, url, headers, json or body {{ '}' }})</code>: returns status, headers, body</li>
+      <li><code>log.info</code>, <code>log.warning</code>, <code>log.error</code>: write to the API log</li>
+      <li><code>error("reason")</code>: fails the run. It is tried 5 times, so a request can be sent more than once.</li>
+    </ul>
+  </details>
+
+  @if (isNew) {
+    <label><input type="checkbox" formControlName="isEnabled" /> Turn on after saving</label>
+  }
+
+  <div class="form-actions">
+    <button type="submit" [disabled]="saving">{{ saving ? 'Saving…' : 'Save hook' }}</button>
+    <button type="button" (click)="cancelled.emit()">Cancel</button>
+  </div>
+</form>
+
+<section class="test-panel" aria-labelledby="lua-hook-test-title" [formGroup]="testValues">
+  <h3 id="lua-hook-test-title">Test</h3>
+  <p>Runs the script above once with these values. HTTP requests are really sent; nothing is saved.</p>
+  <div class="test-values">
+    <label class="form-field">
+      Event JSON
+      <textarea class="code-field" formControlName="event" rows="7" spellcheck="false"></textarea>
+      @if (testValues.controls.event.invalid) { <small class="field-error">This is not valid JSON.</small> }
+    </label>
+    <label class="form-field">
+      State JSON
+      <textarea class="code-field" formControlName="state" rows="7" spellcheck="false"></textarea>
+      @if (testValues.controls.state.invalid) { <small class="field-error">This is not valid JSON.</small> }
+    </label>
+  </div>
+  <div>
+    <button type="button" [disabled]="testValues.invalid || test.status === 'running'" (click)="runTest()">
+      {{ test.status === 'running' ? 'Running…' : 'Run test' }}
+    </button>
+  </div>
+  @if (test.status === 'error') {
+    <p class="panel-result error" role="alert">{{ test.message }}</p>
+  } @else if (test.status === 'finished') {
+    <div class="panel-result" [class.success]="test.result.succeeded" [class.error]="!test.result.succeeded" role="status">
+      <strong>{{ test.result.succeeded ? 'Succeeded' : 'Failed' }} in {{ test.result.durationMs }} ms</strong>
+      @if (test.result.error) { <span>{{ test.result.error }}</span> }
+    </div>
+    @if (test.result.log.length > 0) {
+      <ol class="test-log" aria-label="Log">
+        @for (line of test.result.log; track $index) {
+          <li><strong>{{ line.level }}</strong> {{ line.message }}</li>
+        }
+      </ol>
+    }
+  }
+</section>

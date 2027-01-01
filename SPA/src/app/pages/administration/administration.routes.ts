@@ -23,6 +23,12 @@ export const ADMINISTRATION_ROUTES: Routes = [
           ),
       },
       {
+        path: 'hooks',
+        data: { directory: true },
+        loadComponent: () =>
+          import('./feature/lua-hooks.page').then(module => module.LuaHooksPage),
+      },
+      {
         path: '',
         pathMatch: 'full',
         redirectTo: 'projections',
