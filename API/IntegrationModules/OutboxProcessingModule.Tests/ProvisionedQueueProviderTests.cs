@@ -7,7 +7,7 @@ namespace OutboxProcessingModule.Tests;
 public sealed class ProvisionedQueueProviderTests
 {
     [Fact]
-    public void EachStateMachineGetsAQueueOnlyForWhatItDeclares()
+    public void EveryStateMachineGetsAHooksQueueAndAProjectionsQueueOnlyWhenItDeclaresOne()
     {
         var provider = new ProvisionedQueueProvider(
             new TestDefinitionProvider(
@@ -40,10 +40,13 @@ public sealed class ProvisionedQueueProviderTests
         Assert.Equal(
             [
                 new ProvisionedQueue("projections-only", DeliveryRole.Projections),
+                new ProvisionedQueue("projections-only", DeliveryRole.Hooks),
                 new ProvisionedQueue("event-projections-only", DeliveryRole.Projections),
+                new ProvisionedQueue("event-projections-only", DeliveryRole.Hooks),
                 new ProvisionedQueue("both", DeliveryRole.Projections),
                 new ProvisionedQueue("both", DeliveryRole.Hooks),
-                new ProvisionedQueue("hooks-only", DeliveryRole.Hooks)
+                new ProvisionedQueue("hooks-only", DeliveryRole.Hooks),
+                new ProvisionedQueue("neither", DeliveryRole.Hooks)
             ],
             provider.GetAll()
         );

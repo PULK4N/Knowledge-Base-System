@@ -315,6 +315,127 @@ under the License.
             <auto-delete-addresses>false</auto-delete-addresses>
             <auto-delete-queues>false</auto-delete-queues>
          </address-setting>
+         <address-setting match="knowledge-base.agent-coordination-state-machine.hooks">
+            <dead-letter-address>knowledge-base.agent-coordination-state-machine.hooks.dlq</dead-letter-address>
+            <max-delivery-attempts>5</max-delivery-attempts>
+            <redelivery-delay>5000</redelivery-delay>
+            <redelivery-delay-multiplier>2.0</redelivery-delay-multiplier>
+            <max-redelivery-delay>60000</max-redelivery-delay>
+            <auto-create-addresses>false</auto-create-addresses>
+            <auto-create-queues>false</auto-create-queues>
+            <auto-delete-addresses>false</auto-delete-addresses>
+            <auto-delete-queues>false</auto-delete-queues>
+         </address-setting>
+         <address-setting match="knowledge-base.features-state-machine.hooks">
+            <dead-letter-address>knowledge-base.features-state-machine.hooks.dlq</dead-letter-address>
+            <max-delivery-attempts>5</max-delivery-attempts>
+            <redelivery-delay>5000</redelivery-delay>
+            <redelivery-delay-multiplier>2.0</redelivery-delay-multiplier>
+            <max-redelivery-delay>60000</max-redelivery-delay>
+            <auto-create-addresses>false</auto-create-addresses>
+            <auto-create-queues>false</auto-create-queues>
+            <auto-delete-addresses>false</auto-delete-addresses>
+            <auto-delete-queues>false</auto-delete-queues>
+         </address-setting>
+         <address-setting match="knowledge-base.general-policies-state-machine.hooks">
+            <dead-letter-address>knowledge-base.general-policies-state-machine.hooks.dlq</dead-letter-address>
+            <max-delivery-attempts>5</max-delivery-attempts>
+            <redelivery-delay>5000</redelivery-delay>
+            <redelivery-delay-multiplier>2.0</redelivery-delay-multiplier>
+            <max-redelivery-delay>60000</max-redelivery-delay>
+            <auto-create-addresses>false</auto-create-addresses>
+            <auto-create-queues>false</auto-create-queues>
+            <auto-delete-addresses>false</auto-delete-addresses>
+            <auto-delete-queues>false</auto-delete-queues>
+         </address-setting>
+         <address-setting match="knowledge-base.hooks-state-machine.hooks">
+            <dead-letter-address>knowledge-base.hooks-state-machine.hooks.dlq</dead-letter-address>
+            <max-delivery-attempts>5</max-delivery-attempts>
+            <redelivery-delay>5000</redelivery-delay>
+            <redelivery-delay-multiplier>2.0</redelivery-delay-multiplier>
+            <max-redelivery-delay>60000</max-redelivery-delay>
+            <auto-create-addresses>false</auto-create-addresses>
+            <auto-create-queues>false</auto-create-queues>
+            <auto-delete-addresses>false</auto-delete-addresses>
+            <auto-delete-queues>false</auto-delete-queues>
+         </address-setting>
+         <address-setting match="knowledge-base.identity-state-machine.hooks">
+            <dead-letter-address>knowledge-base.identity-state-machine.hooks.dlq</dead-letter-address>
+            <max-delivery-attempts>5</max-delivery-attempts>
+            <redelivery-delay>5000</redelivery-delay>
+            <redelivery-delay-multiplier>2.0</redelivery-delay-multiplier>
+            <max-redelivery-delay>60000</max-redelivery-delay>
+            <auto-create-addresses>false</auto-create-addresses>
+            <auto-create-queues>false</auto-create-queues>
+            <auto-delete-addresses>false</auto-delete-addresses>
+            <auto-delete-queues>false</auto-delete-queues>
+         </address-setting>
+         <address-setting match="knowledge-base.memory-session-aggregate-map-state-machine.hooks">
+            <dead-letter-address>knowledge-base.memory-session-aggregate-map-state-machine.hooks.dlq</dead-letter-address>
+            <max-delivery-attempts>5</max-delivery-attempts>
+            <redelivery-delay>5000</redelivery-delay>
+            <redelivery-delay-multiplier>2.0</redelivery-delay-multiplier>
+            <max-redelivery-delay>60000</max-redelivery-delay>
+            <auto-create-addresses>false</auto-create-addresses>
+            <auto-create-queues>false</auto-create-queues>
+            <auto-delete-addresses>false</auto-delete-addresses>
+            <auto-delete-queues>false</auto-delete-queues>
+         </address-setting>
+         <address-setting match="knowledge-base.project-state-machine.hooks">
+            <dead-letter-address>knowledge-base.project-state-machine.hooks.dlq</dead-letter-address>
+            <max-delivery-attempts>5</max-delivery-attempts>
+            <redelivery-delay>5000</redelivery-delay>
+            <redelivery-delay-multiplier>2.0</redelivery-delay-multiplier>
+            <max-redelivery-delay>60000</max-redelivery-delay>
+            <auto-create-addresses>false</auto-create-addresses>
+            <auto-create-queues>false</auto-create-queues>
+            <auto-delete-addresses>false</auto-delete-addresses>
+            <auto-delete-queues>false</auto-delete-queues>
+         </address-setting>
+         <address-setting match="knowledge-base.repository-to-project-map-state-machine.hooks">
+            <dead-letter-address>knowledge-base.repository-to-project-map-state-machine.hooks.dlq</dead-letter-address>
+            <max-delivery-attempts>5</max-delivery-attempts>
+            <redelivery-delay>5000</redelivery-delay>
+            <redelivery-delay-multiplier>2.0</redelivery-delay-multiplier>
+            <max-redelivery-delay>60000</max-redelivery-delay>
+            <auto-create-addresses>false</auto-create-addresses>
+            <auto-create-queues>false</auto-create-queues>
+            <auto-delete-addresses>false</auto-delete-addresses>
+            <auto-delete-queues>false</auto-delete-queues>
+         </address-setting>
+         <address-setting match="knowledge-base.schedules-state-machine.hooks">
+            <dead-letter-address>knowledge-base.schedules-state-machine.hooks.dlq</dead-letter-address>
+            <max-delivery-attempts>5</max-delivery-attempts>
+            <redelivery-delay>5000</redelivery-delay>
+            <redelivery-delay-multiplier>2.0</redelivery-delay-multiplier>
+            <max-redelivery-delay>60000</max-redelivery-delay>
+            <auto-create-addresses>false</auto-create-addresses>
+            <auto-create-queues>false</auto-create-queues>
+            <auto-delete-addresses>false</auto-delete-addresses>
+            <auto-delete-queues>false</auto-delete-queues>
+         </address-setting>
+         <address-setting match="knowledge-base.settings-state-machine.hooks">
+            <dead-letter-address>knowledge-base.settings-state-machine.hooks.dlq</dead-letter-address>
+            <max-delivery-attempts>5</max-delivery-attempts>
+            <redelivery-delay>5000</redelivery-delay>
+            <redelivery-delay-multiplier>2.0</redelivery-delay-multiplier>
+            <max-redelivery-delay>60000</max-redelivery-delay>
+            <auto-create-addresses>false</auto-create-addresses>
+            <auto-create-queues>false</auto-create-queues>
+            <auto-delete-addresses>false</auto-delete-addresses>
+            <auto-delete-queues>false</auto-delete-queues>
+         </address-setting>
+         <address-setting match="knowledge-base.hooks-state-machine.projections">
+            <dead-letter-address>knowledge-base.hooks-state-machine.projections.dlq</dead-letter-address>
+            <max-delivery-attempts>5</max-delivery-attempts>
+            <redelivery-delay>5000</redelivery-delay>
+            <redelivery-delay-multiplier>2.0</redelivery-delay-multiplier>
+            <max-redelivery-delay>60000</max-redelivery-delay>
+            <auto-create-addresses>false</auto-create-addresses>
+            <auto-create-queues>false</auto-create-queues>
+            <auto-delete-addresses>false</auto-delete-addresses>
+            <auto-delete-queues>false</auto-delete-queues>
+         </address-setting>
          <address-setting match="knowledge-base.agent-task-state-machine.hooks">
             <dead-letter-address>knowledge-base.agent-task-state-machine.hooks.dlq</dead-letter-address>
             <max-delivery-attempts>5</max-delivery-attempts>
@@ -500,6 +621,160 @@ under the License.
          <address name="knowledge-base.skills-state-machine.hooks.dlq">
             <anycast>
                <queue name="knowledge-base.skills-state-machine.hooks.dlq">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.agent-coordination-state-machine.hooks">
+            <anycast>
+               <queue name="knowledge-base.agent-coordination-state-machine.hooks">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.agent-coordination-state-machine.hooks.dlq">
+            <anycast>
+               <queue name="knowledge-base.agent-coordination-state-machine.hooks.dlq">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.features-state-machine.hooks">
+            <anycast>
+               <queue name="knowledge-base.features-state-machine.hooks">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.features-state-machine.hooks.dlq">
+            <anycast>
+               <queue name="knowledge-base.features-state-machine.hooks.dlq">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.general-policies-state-machine.hooks">
+            <anycast>
+               <queue name="knowledge-base.general-policies-state-machine.hooks">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.general-policies-state-machine.hooks.dlq">
+            <anycast>
+               <queue name="knowledge-base.general-policies-state-machine.hooks.dlq">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.hooks-state-machine.hooks">
+            <anycast>
+               <queue name="knowledge-base.hooks-state-machine.hooks">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.hooks-state-machine.hooks.dlq">
+            <anycast>
+               <queue name="knowledge-base.hooks-state-machine.hooks.dlq">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.identity-state-machine.hooks">
+            <anycast>
+               <queue name="knowledge-base.identity-state-machine.hooks">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.identity-state-machine.hooks.dlq">
+            <anycast>
+               <queue name="knowledge-base.identity-state-machine.hooks.dlq">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.memory-session-aggregate-map-state-machine.hooks">
+            <anycast>
+               <queue name="knowledge-base.memory-session-aggregate-map-state-machine.hooks">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.memory-session-aggregate-map-state-machine.hooks.dlq">
+            <anycast>
+               <queue name="knowledge-base.memory-session-aggregate-map-state-machine.hooks.dlq">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.project-state-machine.hooks">
+            <anycast>
+               <queue name="knowledge-base.project-state-machine.hooks">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.project-state-machine.hooks.dlq">
+            <anycast>
+               <queue name="knowledge-base.project-state-machine.hooks.dlq">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.repository-to-project-map-state-machine.hooks">
+            <anycast>
+               <queue name="knowledge-base.repository-to-project-map-state-machine.hooks">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.repository-to-project-map-state-machine.hooks.dlq">
+            <anycast>
+               <queue name="knowledge-base.repository-to-project-map-state-machine.hooks.dlq">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.schedules-state-machine.hooks">
+            <anycast>
+               <queue name="knowledge-base.schedules-state-machine.hooks">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.schedules-state-machine.hooks.dlq">
+            <anycast>
+               <queue name="knowledge-base.schedules-state-machine.hooks.dlq">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.settings-state-machine.hooks">
+            <anycast>
+               <queue name="knowledge-base.settings-state-machine.hooks">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.settings-state-machine.hooks.dlq">
+            <anycast>
+               <queue name="knowledge-base.settings-state-machine.hooks.dlq">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.hooks-state-machine.projections">
+            <anycast>
+               <queue name="knowledge-base.hooks-state-machine.projections">
+                  <durable>true</durable>
+               </queue>
+            </anycast>
+         </address>
+         <address name="knowledge-base.hooks-state-machine.projections.dlq">
+            <anycast>
+               <queue name="knowledge-base.hooks-state-machine.projections.dlq">
                   <durable>true</durable>
                </queue>
             </anycast>

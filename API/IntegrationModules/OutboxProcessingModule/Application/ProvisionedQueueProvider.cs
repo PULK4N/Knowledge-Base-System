@@ -5,8 +5,8 @@ namespace OutboxProcessingModule.Application;
 
 /// <summary>
 /// The queues the broker must hold, derived from the state machine definitions.
-/// A state machine that declares no projections and no hooks gets no queue and
-/// its rows are marked Sent without publishing.
+/// Every state machine gets a hooks queue; only those that declare projections
+/// get a projections queue.
 /// </summary>
 public sealed class ProvisionedQueueProvider(
     IStateMachineDefinitionProvider _definitions
@@ -23,15 +23,12 @@ public sealed class ProvisionedQueueProvider(
                 || definition.Events.Values.Any(
                     eventDefinition => eventDefinition.Projections.Count > 0);
 
-            var declaresHooks = definition.Events.Values.Any(
-                eventDefinition => eventDefinition.Hooks.Count > 0);
-
             if (declaresProjections)
                 queues.Add(new ProvisionedQueue(
                     definition.Id, DeliveryRole.Projections));
 
-            if (declaresHooks)
-                queues.Add(new ProvisionedQueue(definition.Id, DeliveryRole.Hooks));
+            // Administrators can link a Lua hook to any event, so the YAML cannot tell who needs this queue.
+            queues.Add(new ProvisionedQueue(definition.Id, DeliveryRole.Hooks));
         }
 
         return queues;
