@@ -24,6 +24,8 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__ApplicationDatabase: Host=postgres;Port=5432;Database=skill_memory;Username=skill_memory;Password=skill_memory
+      # To run without Ollama, put EMBEDDINGS_ENABLED=false and OLLAMA_REPLICAS=0 in .env.
+      Embeddings__Enabled: "${EMBEDDINGS_ENABLED:-true}"
       Embeddings__BaseUrl: http://ollama:11434
       Embeddings__Model: qwen3-embedding:0.6b
       Embeddings__Dimensions: 1024
@@ -49,6 +51,7 @@ services:
         condition: service_healthy
       ollama-model-init:
         condition: service_completed_successfully
+        required: false
 
   artemis:
     image: apache/activemq-artemis:2.44.0-alpine
@@ -127,6 +130,7 @@ services:
     container_name: knowledge-base-ollama
     restart: always
     deploy:
+      replicas: ${OLLAMA_REPLICAS:-1}
       resources:
         reservations:
           devices:
@@ -156,6 +160,8 @@ services:
     image: ollama/ollama:latest
     container_name: knowledge-base-ollama-model-init
     restart: "no"
+    deploy:
+      replicas: ${OLLAMA_REPLICAS:-1}
     environment:
       OLLAMA_HOST: http://ollama:11434
     depends_on:

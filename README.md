@@ -39,7 +39,7 @@ The application combines an Angular frontend, an ASP.NET Core API, an event-sour
 | Available host ports | `4200`, `5231`, `5432`, `5673`, `8162`, `8081`, and `11435`. |
 | Persistent storage | Store PostgreSQL data, broker data, container images, and the downloaded model. |
 
-The default Compose configuration **requires CUDA and deliberately refuses CPU fallback**. Its Ollama entrypoint also stops the service if GPU access is lost or a model runs on the CPU. A CPU-only machine or a machine without NVIDIA GPU passthrough cannot run this configuration unchanged.
+The default Compose configuration **requires CUDA and deliberately refuses CPU fallback**. Its Ollama entrypoint also stops the service if GPU access is lost or a model runs on the CPU. A CPU-only machine or a machine without NVIDIA GPU passthrough cannot run this configuration unchanged, but it can run [without embeddings](#running-without-embeddings).
 
 The commands below use Bash. On Windows, run them in a WSL environment with Docker integration and NVIDIA GPU access configured. Native macOS does not satisfy the supplied stack's NVIDIA requirement.
 
@@ -77,6 +77,17 @@ docker compose ps --all
 The first startup downloads the embedding model. The API waits for PostgreSQL and Artemis health checks and for `ollama-model-init` to finish successfully. The API then applies its database migrations automatically. No separate migration command is needed for normal startup.
 
 `docker compose up --detach` returning does not guarantee that the application is ready. Check the container status and logs if the UI is not yet available. The model-init container exiting with code `0` is expected.
+
+### Running without embeddings
+
+To run without Ollama and without a GPU, create a `.env` file next to `docker-compose.yml` and start the stack again:
+
+```bash
+EMBEDDINGS_ENABLED=false
+OLLAMA_REPLICAS=0
+```
+
+Searches then use only the keywords. Texts with all keywords come first, followed by texts with some of them. New texts are remembered, so after you remove both lines and start the stack again, they are embedded without a projection replay. Set only `EMBEDDINGS_ENABLED=false` to keep the Ollama container running but unused.
 
 Open **[http://localhost:4200](http://localhost:4200)** for the web interface and **[http://localhost:5231/swagger](http://localhost:5231/swagger)** for REST API documentation.
 
