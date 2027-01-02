@@ -7,7 +7,13 @@ export interface LuaHookListItem {
   readonly updatedAt: string;
 }
 
-export interface LuaHook extends LuaHookListItem {
+/** JSON text; empty when nothing was saved. */
+export interface LuaHookTestData {
+  readonly testEvent: string;
+  readonly testState: string;
+}
+
+export interface LuaHook extends LuaHookListItem, LuaHookTestData {
   readonly script: string;
 }
 

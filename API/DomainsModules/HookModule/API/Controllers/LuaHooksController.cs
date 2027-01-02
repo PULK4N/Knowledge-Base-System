@@ -76,6 +76,17 @@ public sealed class LuaHooksController(IExecutorProvider executorProvider) : Act
         return Respond(command);
     }
 
+    /// <summary>Keeps the values to test the hook with; running a test does not save them.</summary>
+    [HttpPut("{id:guid}/test-data")]
+    public Task<ActionResult<LuaHookDto>> SaveTestData(
+        Guid id, [FromBody] SaveLuaHookTestDataRequest request, [FromServices] SaveLuaHookTestDataCommand command)
+    {
+        command.Id = id;
+        command.TestEvent = request.TestEvent;
+        command.TestState = request.TestState;
+        return Respond(command);
+    }
+
     private Task<ActionResult<LuaHookDto>> SetEnabled(Guid id, bool isEnabled, SetLuaHookEnabledCommand command)
     {
         command.Id = id;

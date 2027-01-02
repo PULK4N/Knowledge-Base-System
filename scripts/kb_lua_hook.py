@@ -1,4 +1,11 @@
-"""The script format that the lua_hook scripts explain in their help."""
+"""What the lua_hook scripts share: the script format for their help, and reading JSON files."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import kb_mcp
 
 SCRIPT_FORMAT = """The file is Lua and defines one function:
 
@@ -18,3 +25,10 @@ json or body, and returns status, headers and body. log has info, warning and er
 error("reason") fails the run; a failed run is tried 5 times, so a request can be sent
 more than once. event.id stays the same on every try.
 """
+
+
+def read_json(path: Path) -> object:
+    try:
+        return json.loads(kb_mcp.read_text(path))
+    except json.JSONDecodeError as error:
+        raise kb_mcp.KbMcpError(f"{path} is not valid JSON: {error}") from None

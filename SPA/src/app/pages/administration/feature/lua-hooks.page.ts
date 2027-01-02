@@ -4,15 +4,20 @@ import {
   Observable, Subject, catchError, combineLatest, exhaustMap, map, merge, of, scan, shareReplay, startWith, switchMap,
 } from 'rxjs';
 import { LoadState, toCommandErrorMessage, toUserMessage } from '../../../core/http/load-state';
-import { LuaHook, LuaHookDraft, LuaHookListItem, LuaHookTest } from '../data-access/lua-hooks.models';
+import { LuaHook, LuaHookDraft, LuaHookListItem, LuaHookTest, LuaHookTestData } from '../data-access/lua-hooks.models';
 import { LuaHooksService } from '../data-access/lua-hooks.service';
-import { LuaHookFormComponent, LuaHookTestState } from '../ui/lua-hook-form.component';
+import { LuaHookFormComponent, LuaHookTestState, TestDataSaveState } from '../ui/lua-hook-form.component';
 import { LuaHookListComponent } from '../ui/lua-hook-list.component';
 import { LuaHooksEvent, initialLuaHooksState, reduceLuaHooks } from './lua-hooks-state';
 
 interface SaveRequest {
   readonly id: string | null;
   readonly draft: LuaHookDraft;
+}
+
+interface TestDataRequest {
+  readonly id: string;
+  readonly data: LuaHookTestData;
 }
 
 @Component({
@@ -31,6 +36,7 @@ export class LuaHooksPage {
   private readonly switchRequests = new Subject<LuaHookListItem>();
   private readonly deleteRequests = new Subject<LuaHookListItem>();
   private readonly testRequests = new Subject<LuaHookTest>();
+  private readonly testDataRequests = new Subject<TestDataRequest>();
 
   private readonly load$ = this.reloadRequests.pipe(
     startWith(undefined),
@@ -67,8 +73,24 @@ export class LuaHooksPage {
     startWith<LuaHookTestState>({ status: 'idle' }),
   );
 
+  /** Kept apart from the editor's hook, so saving test data never resets a script that is being edited. */
+  private readonly testDataSave$: Observable<TestDataSaveState> = merge(
+    this.testDataRequests,
+    merge(this.editorEvents, this.editRequests).pipe(map(() => null)),
+  ).pipe(
+    switchMap(request => request === null
+      ? of<TestDataSaveState>({ status: 'idle' })
+      : this.hooks.saveTestData(request.id, request.data).pipe(
+        map((): TestDataSaveState => ({ status: 'saved' })),
+        startWith<TestDataSaveState>({ status: 'saving' }),
+        catchError(error => of<TestDataSaveState>({ status: 'error', message: toCommandErrorMessage(error) })),
+      )),
+    startWith<TestDataSaveState>({ status: 'idle' }),
+  );
+
   protected readonly vm$ = combineLatest({
     load: this.load$, events: this.events$, state: this.state$, test: this.test$,
+    testDataSave: this.testDataSave$,
   }).pipe(shareReplay({ bufferSize: 1, refCount: true }));
 
   protected reload(): void { this.reloadRequests.next(); }
@@ -79,6 +101,8 @@ export class LuaHooksPage {
   protected switchHook(hook: LuaHookListItem): void { this.switchRequests.next(hook); }
   protected deleteHook(hook: LuaHookListItem): void { this.deleteRequests.next(hook); }
   protected runTest(request: LuaHookTest): void { this.testRequests.next(request); }
+
+  protected saveTestData(id: string, data: LuaHookTestData): void { this.testDataRequests.next({ id, data }); }
 
   private command(
     request$: Observable<LuaHook>, type: 'edit-opened' | 'saved' | 'switched' | 'deleted',

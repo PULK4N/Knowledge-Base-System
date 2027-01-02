@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, filter, ignoreElements, map, merge, switchMap, take, tap } from 'rxjs';
 import { EntityStore, PagedResult } from '../../../core/store/entity-store.service';
-import { HookEvent, LuaHook, LuaHookDraft, LuaHookListItem, LuaHookRunResult, LuaHookTest } from './lua-hooks.models';
+import { HookEvent, LuaHook, LuaHookDraft, LuaHookListItem, LuaHookRunResult, LuaHookTest, LuaHookTestData } from './lua-hooks.models';
 
 const ENTITY_TYPE = 'lua-hook';
 const QUERY_KEY = 'lua-hooks';
@@ -61,6 +61,12 @@ export class LuaHooksService {
   /** Runs the script once without saving it; its HTTP requests are really sent. */
   test(request: LuaHookTest): Observable<LuaHookRunResult> {
     return this.http.post<LuaHookRunResult>(`${this.path}/test`, request);
+  }
+
+  saveTestData(id: string, data: LuaHookTestData): Observable<LuaHook> {
+    return this.http.put<LuaHook>(`${this.url(id)}/test-data`, data).pipe(
+      tap(hook => this.store.upsert(ENTITY_TYPE, hook)),
+    );
   }
 
   private cached$(): Observable<readonly LuaHookListItem[]> {

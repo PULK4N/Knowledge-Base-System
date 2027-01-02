@@ -15,4 +15,8 @@ public sealed class LuaHookStateData(AggregateId id) : ISharedStateData
     public string EventName { get; set; } = string.Empty;
 
     public string Script { get; set; } = string.Empty;
+
+    /// <summary>JSON text for testing the script; empty until an administrator saves some.</summary>
+    public string TestEvent { get; set; } = string.Empty;
+    public string TestState { get; set; } = string.Empty;
 }

@@ -13,6 +13,9 @@ events:
     preEventValidators:
       - LuaHookMustExistValidator
       - LuaHookDefinitionValidator
+  LuaHookTestDataSavedV1:
+    preEventValidators:
+      - LuaHookMustExistValidator
   LuaHookEnabledV1:
     preEventValidators:
       - LuaHookMustExistValidator

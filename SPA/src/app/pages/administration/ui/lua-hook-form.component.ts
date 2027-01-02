@@ -1,10 +1,14 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
-import { HookEvent, LuaHook, LuaHookDraft, LuaHookRunResult, LuaHookTest } from '../data-access/lua-hooks.models';
+import { HookEvent, LuaHook, LuaHookDraft, LuaHookRunResult, LuaHookTest, LuaHookTestData } from '../data-access/lua-hooks.models';
 
 export type LuaHookTestState =
   | { readonly status: 'idle' | 'running' }
   | { readonly status: 'finished'; readonly result: LuaHookRunResult }
+  | { readonly status: 'error'; readonly message: string };
+
+export type TestDataSaveState =
+  | { readonly status: 'idle' | 'saving' | 'saved' }
   | { readonly status: 'error'; readonly message: string };
 
 const SCRIPT_TEMPLATE = `function run(event, state, config)
@@ -42,6 +46,7 @@ export class LuaHookFormComponent {
   @Input() saving = false;
   @Input() events: readonly HookEvent[] = [];
   @Input() test: LuaHookTestState = { status: 'idle' };
+  @Input() testDataSave: TestDataSaveState = { status: 'idle' };
   @Input() set hook(value: LuaHook | null) {
     this.isNew = value === null;
     this.form.reset({
@@ -50,9 +55,11 @@ export class LuaHookFormComponent {
       script: value?.script ?? SCRIPT_TEMPLATE,
       isEnabled: value?.isEnabled ?? true,
     });
+    this.testValues.reset({ event: value?.testEvent || EVENT_TEMPLATE, state: value?.testState || '{}' });
   }
   @Output() readonly saved = new EventEmitter<LuaHookDraft>();
   @Output() readonly testRequested = new EventEmitter<LuaHookTest>();
+  @Output() readonly testDataSaved = new EventEmitter<LuaHookTestData>();
   @Output() readonly cancelled = new EventEmitter<void>();
 
   protected isNew = true;
@@ -84,5 +91,13 @@ export class LuaHookFormComponent {
     this.testRequested.emit({
       script: this.form.controls.script.value, event: JSON.parse(event), state: JSON.parse(state),
     });
+  }
+
+  /** Pristine again means: the values on screen are the ones sent to be saved. */
+  protected saveTestData(): void {
+    if (this.testValues.invalid || this.testDataSave.status === 'saving') return;
+    const { event, state } = this.testValues.getRawValue();
+    this.testValues.markAsPristine();
+    this.testDataSaved.emit({ testEvent: event, testState: state });
   }
 }

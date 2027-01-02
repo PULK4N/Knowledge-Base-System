@@ -64,12 +64,35 @@ public sealed class LuaHookCommandTests
     }
 
     [Fact]
+    public async Task TestDataIsSavedOnItsOwnAndStaysWhenTheHookIsEdited()
+    {
+        const string text = "{ \"id\": 1 }";
+        var hook = await Create("Notify", "LuaHookEdited", Script).Execute(LuaHookTestWorld.Administrator);
+
+        await Save(text, "{}").Execute(LuaHookTestWorld.Administrator);
+        var edited = await new UpdateLuaHookCommand(_world.Hooks)
+            { Id = hook.Id, Name = "Slack", EventName = "LuaHookEdited", Script = Script }
+            .Execute(LuaHookTestWorld.Administrator);
+
+        Assert.Equal((text, "{}"), (edited.TestEvent, edited.TestState));
+        var written = _world.Stream.Written.Count;
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Save("{}", "{").Execute(LuaHookTestWorld.Administrator));
+        Assert.Equal("The test state is not valid JSON.", error.Message);
+        Assert.Equal(written, _world.Stream.Written.Count);
+
+        SaveLuaHookTestDataCommand Save(string testEvent, string testState) =>
+            new(_world.Hooks) { Id = hook.Id, TestEvent = testEvent, TestState = testState };
+    }
+
+    [Fact]
     public async Task EventsAreListedByFamilyWithTheirVersions()
     {
         var events = await new ListHookEventsQuery(_world.Events).Execute(LuaHookTestWorld.Administrator);
 
         Assert.Equal(
-            ["LuaHookCreated", "LuaHookDeleted", "LuaHookDisabled", "LuaHookEdited", "LuaHookEnabled"],
+            ["LuaHookCreated", "LuaHookDeleted", "LuaHookDisabled", "LuaHookEdited", "LuaHookEnabled",
+                "LuaHookTestDataSaved"],
             events.Select(hookEvent => hookEvent.Family));
         Assert.Equal(["LuaHookEditedV1"], events.Single(hookEvent => hookEvent.Family == "LuaHookEdited").Versions);
     }
@@ -82,7 +105,8 @@ public sealed class LuaHookCommandTests
         [
             new CreateLuaHookCommand(null!).IsAuthorized, new UpdateLuaHookCommand(null!).IsAuthorized,
             new SetLuaHookEnabledCommand(null!).IsAuthorized, new DeleteLuaHookCommand(null!).IsAuthorized,
-            new TestLuaHookCommand(null!).IsAuthorized, new ListLuaHooksQuery(null!).IsAuthorized,
+            new TestLuaHookCommand(null!).IsAuthorized, new SaveLuaHookTestDataCommand(null!).IsAuthorized,
+            new ListLuaHooksQuery(null!).IsAuthorized,
             new GetLuaHookQuery(null!).IsAuthorized, new ListHookEventsQuery(null!).IsAuthorized
         ];
 

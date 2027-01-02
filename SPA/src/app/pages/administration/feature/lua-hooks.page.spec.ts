@@ -6,7 +6,7 @@ import { LuaHooksPage } from './lua-hooks.page';
 
 const hook: LuaHook = {
   id: 'hook-1', name: 'Slack', eventName: 'AgentTaskCompleted', script: 'function run() end',
-  isEnabled: true, updatedAt: '2027-01-02T00:00:00Z',
+  isEnabled: true, updatedAt: '2027-01-02T00:00:00Z', testEvent: '{"id": "saved"}', testState: '',
 };
 
 describe('LuaHooksPage', () => {
@@ -20,7 +20,7 @@ describe('LuaHooksPage', () => {
     http = TestBed.inject(HttpTestingController);
     page = fixture.nativeElement;
     fixture.detectChanges();
-    const { script, ...item } = hook;
+    const { script, testEvent, testState, ...item } = hook;
     http.expectOne('/api/lua-hooks').flush([item]);
     http.expectOne('/api/lua-hooks/events').flush([
       { family: 'AgentTaskCompleted', stateMachineId: 'agent-task', versions: ['AgentTaskCompletedV1'] },
@@ -70,6 +70,28 @@ describe('LuaHooksPage', () => {
     expect(page.textContent).toContain('boom');
     expect(page.querySelector('.test-log')?.textContent).toContain('started');
     expect(page.querySelector<HTMLTextAreaElement>('[formcontrolname=script]')?.value).toBe('changed');
+  });
+
+  it('keeps test data only when asked, without touching the script being edited', () => {
+    click('+ Create hook');
+    expect(button('Save test data').disabled).toBe(true);
+    click('Edit');
+    http.expectOne('/api/lua-hooks/hook-1').flush(hook);
+    fixture.detectChanges();
+    expect(page.querySelector<HTMLTextAreaElement>('[formcontrolname=event]')?.value).toBe(hook.testEvent);
+
+    type('[formcontrolname=script]', 'unsaved');
+    type('[formcontrolname=state]', '{"Open": true}');
+    click('Save test data');
+    const request = http.expectOne({ url: '/api/lua-hooks/hook-1/test-data', method: 'PUT' });
+    expect(request.request.body).toEqual({ testEvent: hook.testEvent, testState: '{"Open": true}' });
+    request.flush({ ...hook, testState: '{"Open": true}' });
+    fixture.detectChanges();
+    expect(page.textContent).toContain('Test data saved.');
+    expect(page.querySelector<HTMLTextAreaElement>('[formcontrolname=script]')?.value).toBe('unsaved');
+
+    type('[formcontrolname=state]', '{}');
+    expect(page.textContent).not.toContain('Test data saved.');
   });
 
   it('turns a hook off and deletes it after a confirm', () => {

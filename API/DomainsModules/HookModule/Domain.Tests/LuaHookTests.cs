@@ -14,11 +14,12 @@ public sealed class LuaHookTests
     public async Task ReplayGivesTheLastSavedHook()
     {
         await _stream.Write(Created, new LuaHookEditedV1("Notify Slack", "AgentTaskCompletedV1", "-- new"),
-            new LuaHookDisabledV1());
+            new LuaHookTestDataSavedV1("{}", "[]"), new LuaHookDisabledV1());
 
         var hook = await _stream.Replay();
 
         Assert.Equal(("Notify Slack", "AgentTaskCompletedV1", "-- new"), (hook.Name, hook.EventName, hook.Script));
+        Assert.Equal(("{}", "[]"), (hook.TestEvent, hook.TestState));
         Assert.False(hook.IsEnabled);
         Assert.False(hook.IsDeleted);
     }
@@ -47,6 +48,7 @@ public sealed class LuaHookTests
         { [ Created ], new LuaHookEnabledV1(), "already on" },
         { [ Created, new LuaHookDisabledV1() ], new LuaHookDisabledV1(), "already off" },
         { [ Created, new LuaHookDeletedV1() ], new LuaHookEditedV1("a", "b", "c"), "does not exist" },
+        { [ Created, new LuaHookDeletedV1() ], new LuaHookTestDataSavedV1("{}", "{}"), "does not exist" },
         { [ Created, new LuaHookDeletedV1() ], new LuaHookDeletedV1(), "does not exist" }
     };
 

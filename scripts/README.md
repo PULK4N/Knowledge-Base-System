@@ -66,6 +66,7 @@ shows its format. Changes take the revision that `get.py` prints.
 The Lua hook scripts (`scripts/lua_hook/`) need an administrator's key. `create.py`, `update.py` and `test.py` read the
 Lua from a file; their `--help` shows what the script receives. `update.py` keeps every field not given. `test.py` runs
 a script once with an event and a state from JSON files, and really sends its HTTP requests.
+`test_data/save.py` keeps an event and a state with a hook for later tests.
 
 A script that makes several calls takes the path of its main tool. Every tool that
 edits content also gets `append.py` and `prepend.py` next to its `update.py`

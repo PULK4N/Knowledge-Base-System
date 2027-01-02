@@ -8,7 +8,9 @@ const item: LuaHookListItem = {
   id: 'hook-1', name: 'Slack', eventName: 'AgentTaskCompleted', isEnabled: true, updatedAt: '2027-01-02T00:00:00Z',
 };
 const draft = { name: 'Discord', eventName: 'AgentTaskCompletedV1', script: 'function run() end', isEnabled: false };
-const created: LuaHook = { ...draft, id: 'hook-2', updatedAt: '2027-01-02T01:00:00Z' };
+const created: LuaHook = {
+  ...draft, id: 'hook-2', updatedAt: '2027-01-02T01:00:00Z', testEvent: '', testState: '',
+};
 
 describe('LuaHooksService', () => {
   let http: HttpTestingController;

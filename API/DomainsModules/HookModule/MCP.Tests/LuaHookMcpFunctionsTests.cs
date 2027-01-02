@@ -24,6 +24,7 @@ public sealed class LuaHookMcpFunctionsTests
     [InlineData("lua_hook_disable", "hookId", "")]
     [InlineData("lua_hook_delete", "hookId", "")]
     [InlineData("lua_hook_test", "script", "event,state")]
+    [InlineData("lua_hook_test_data_save", "hookId,event,state", "")]
     public void Each_tool_asks_only_for_what_the_agent_chooses(string name, string required, string optional)
     {
         var schema = Assert.Single(LuaHookMcpFunctions.Create(), tool => tool.Name == name).JsonSchema;
@@ -58,6 +59,12 @@ public sealed class LuaHookMcpFunctionsTests
         Assert.True(test.GetProperty("succeeded").GetBoolean());
         Assert.Equal("Custom", test.GetProperty("log")[0].GetProperty("message").GetString());
 
+        await Call(services, "lua_hook_test_data_save",
+            new { hookId, @event = new { name = "č" }, state = new { Open = true } });
+        var saved = await Call(services, "lua_hook_get", new { hookId });
+        Assert.Contains("\"name\": \"č\"", saved.GetProperty("testEvent").GetString());
+        Assert.Contains("\"Open\": true", saved.GetProperty("testState").GetString());
+
         await Call(services, "lua_hook_delete", new { hookId });
         Assert.Equal(0, (await Call(services, "lua_hook_list", new { })).GetArrayLength());
     }
@@ -82,7 +89,7 @@ public sealed class LuaHookMcpFunctionsTests
             .AddSingleton<ILuaHookListRepository>(world)
             .AddTransient<CreateLuaHookCommand>().AddTransient<UpdateLuaHookCommand>()
             .AddTransient<SetLuaHookEnabledCommand>().AddTransient<DeleteLuaHookCommand>()
-            .AddTransient<TestLuaHookCommand>().AddTransient<ListLuaHooksQuery>()
+            .AddTransient<TestLuaHookCommand>().AddTransient<SaveLuaHookTestDataCommand>().AddTransient<ListLuaHooksQuery>()
             .AddTransient<GetLuaHookQuery>().AddTransient<ListHookEventsQuery>()
             .AddSingleton<IExecutorProvider>(new FixedExecutor(executor))
             .BuildServiceProvider();

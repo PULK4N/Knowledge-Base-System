@@ -69,6 +69,11 @@ class LuaHookScriptTests(unittest.TestCase):
         _, calls, _ = self.run_script("test.py", self.lua, "--event", event, "--state", state)
         self.assertEqual([("lua_hook_test", {"script": LUA, "event": {"id": "1:2"}, "state": {"Open": True}})], calls)
 
+    def test_test_data_is_saved_for_a_hook(self) -> None:
+        event = self.write("event.json", '{"id": "1:2"}')
+        _, calls, _ = self.run_script("test_data/save.py", ID, event, self.write("state.json", "{}"))
+        self.assertEqual([("lua_hook_test_data_save", {"hookId": ID, "event": {"id": "1:2"}, "state": {}})], calls)
+
     def test_broken_json_is_not_sent(self) -> None:
         code, calls, errors = self.run_script("test.py", self.lua, "--event", self.write("event.json", "{"))
         self.assertEqual(1, code)

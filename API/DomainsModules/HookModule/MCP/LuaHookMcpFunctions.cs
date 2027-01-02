@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using ActionModule.Shared;
 using ActionModule.Shared.Models;
@@ -13,6 +14,12 @@ namespace HookModule.MCP;
 /// <summary>Lua hooks for administrator agents; the commands and queries refuse everyone else.</summary>
 public static class LuaHookMcpFunctions
 {
+    /// <summary>The Hooks page shows the saved JSON as it is, so keep it readable.</summary>
+    private static readonly JsonSerializerOptions Indented = new()
+    {
+        WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
     private const string ScriptRules =
         " The script defines run(event, state, config). event has id, name, aggregateId, stateMachineId, orderNumber, "
         + "timestamp, executor and data; state is the aggregate's state right after the event; config holds the values "
@@ -27,7 +34,7 @@ public static class LuaHookMcpFunctions
     public static List<AIFunction> Create() =>
     [
         Create(List, "lua_hook_list", "Lists the Lua hooks that run on backend events, without their scripts, last changed first."),
-        Create(Get, "lua_hook_get", "Gets one Lua hook with its script."),
+        Create(Get, "lua_hook_get", "Gets one Lua hook with its script and its saved test event and state, which are JSON text."),
         Create(ListEvents, "lua_hook_event_list",
             "Lists the backend events a Lua hook can run on, by family with its versions. Filter by text to keep the list short."),
         Create(Add, "lua_hook_create",
@@ -40,7 +47,9 @@ public static class LuaHookMcpFunctions
         Create(Delete, "lua_hook_delete", "Deletes a Lua hook."),
         Create(Test, "lua_hook_test",
             "Runs a Lua script once with the event and state you give, and returns its error and log lines. HTTP requests "
-            + "are really sent; nothing is saved or tried again." + ScriptRules)
+            + "are really sent; nothing is saved or tried again." + ScriptRules),
+        Create(SaveTestData, "lua_hook_test_data_save",
+            "Saves the event and state to test a Lua hook with, in place of the ones saved before. lua_hook_get returns them.")
     ];
 
     private static AIFunction Create(Delegate method, string name, string description) =>
@@ -109,6 +118,19 @@ public static class LuaHookMcpFunctions
         command.Script = script;
         command.Event = @event ?? default;
         command.State = state ?? default;
+        return Execute(services, command);
+    }
+
+    private static Task<LuaHookDto> SaveTestData(
+        IServiceProvider services,
+        Guid hookId,
+        [Description("JSON for the script's event.")] JsonElement @event,
+        [Description("JSON for the script's state.")] JsonElement state)
+    {
+        var command = services.GetRequiredService<SaveLuaHookTestDataCommand>();
+        command.Id = hookId;
+        command.TestEvent = JsonSerializer.Serialize(@event, Indented);
+        command.TestState = JsonSerializer.Serialize(state, Indented);
         return Execute(services, command);
     }
 

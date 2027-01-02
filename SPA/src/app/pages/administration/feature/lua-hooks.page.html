@@ -22,8 +22,10 @@
           [events]="vm.events"
           [saving]="vm.state.command.status === 'busy'"
           [test]="vm.test"
+          [testDataSave]="vm.testDataSave"
           (saved)="save(vm.state.editor.mode === 'edit' ? vm.state.editor.hook.id : null, $event)"
           (testRequested)="runTest($event)"
+          (testDataSaved)="vm.state.editor.mode === 'edit' && saveTestData(vm.state.editor.hook.id, $event)"
           (cancelled)="closeEditor()"
         />
       </div>

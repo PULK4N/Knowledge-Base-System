@@ -14,7 +14,6 @@ Prints the tool result as JSON. On failure prints the error to stderr and exits 
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -31,19 +30,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def read_json(path: Path) -> object:
-    try:
-        return json.loads(kb_mcp.read_text(path))
-    except json.JSONDecodeError as error:
-        raise kb_mcp.KbMcpError(f"{path} is not valid JSON: {error}") from None
-
-
 def test(args: argparse.Namespace) -> object:
     values = {"script": kb_mcp.read_text(args.file)}
     if args.event:
-        values["event"] = read_json(args.event)
+        values["event"] = kb_lua_hook.read_json(args.event)
     if args.state:
-        values["state"] = read_json(args.state)
+        values["state"] = kb_lua_hook.read_json(args.state)
     return kb_mcp.call_tool("lua_hook_test", values)
 
 

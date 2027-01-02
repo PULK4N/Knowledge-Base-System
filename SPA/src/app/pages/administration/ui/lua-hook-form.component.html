@@ -55,7 +55,7 @@
 
 <section class="test-panel" aria-labelledby="lua-hook-test-title" [formGroup]="testValues">
   <h3 id="lua-hook-test-title">Test</h3>
-  <p>Runs the script above once with these values. HTTP requests are really sent; nothing is saved.</p>
+  <p>Runs the script above once with these values. HTTP requests are really sent; running it saves nothing.</p>
   <div class="test-values">
     <label class="form-field">
       Event JSON
@@ -68,10 +68,19 @@
       @if (testValues.controls.state.invalid) { <small class="field-error">This is not valid JSON.</small> }
     </label>
   </div>
-  <div>
+  <div class="form-actions">
     <button type="button" [disabled]="testValues.invalid || test.status === 'running'" (click)="runTest()">
       {{ test.status === 'running' ? 'Running…' : 'Run test' }}
     </button>
+    <button type="button" [disabled]="isNew || testValues.invalid || testDataSave.status === 'saving'"
+      (click)="saveTestData()">Save test data</button>
+    @if (isNew) {
+      <span>Save the hook first to keep test data with it.</span>
+    } @else if (testDataSave.status === 'saved' && testValues.pristine) {
+      <span role="status">Test data saved.</span>
+    } @else if (testDataSave.status === 'error') {
+      <span class="error" role="alert">{{ testDataSave.message }}</span>
+    }
   </div>
   @if (test.status === 'error') {
     <p class="panel-result error" role="alert">{{ test.message }}</p>
